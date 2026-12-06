@@ -42,7 +42,8 @@ install -m 644 deploy/systemd/*.service deploy/systemd/*.timer /etc/systemd/syst
 systemctl daemon-reload
 systemctl enable --quiet sprzedanoza.service sprzedanoza-update.timer sprzedanoza-backup.timer
 systemctl start --quiet sprzedanoza-update.timer sprzedanoza-backup.timer
-nginx -t -q && systemctl reload nginx
+nginx -t -q   # osobno: przy błędzie set -e przerywa (w „a && b” by nie przerwał)
+systemctl reload nginx
 
 log "Restart aplikacji"
 systemctl restart sprzedanoza.service

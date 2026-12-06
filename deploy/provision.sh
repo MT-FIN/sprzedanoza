@@ -36,7 +36,8 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
 CONF
-sshd -t && systemctl reload ssh
+sshd -t
+systemctl reload ssh
 
 log "Zapora: 22, 80, 443"
 ufw allow OpenSSH >/dev/null
@@ -124,6 +125,7 @@ log "Cloudflare: prawdziwe IP odwiedzających w logach nginx"
   echo "real_ip_header CF-Connecting-IP;"
 } > /etc/nginx/conf.d/cloudflare-realip.conf
 rm -f /etc/nginx/sites-enabled/default
-nginx -t -q && systemctl reload nginx
+nginx -t -q   # osobno: przy błędzie set -e przerywa (w „a && b” by nie przerwał)
+systemctl reload nginx
 
 log "Gotowe. Dalej: git clone (po dodaniu deploy key) i deploy/deploy.sh"
