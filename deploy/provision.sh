@@ -103,6 +103,7 @@ sudo -u postgres psql -q -d sprzedanoza -c "CREATE EXTENSION IF NOT EXISTS postg
 sudo -u postgres psql -qtAc "SELECT 'PostgreSQL ' || current_setting('server_version') || ', PostGIS ' || postgis_lib_version()" -d sprzedanoza
 
 log "uv + Python 3.13 + venv"
+cd $APP  # uv szuka uv.toml w katalogu bieżącym – /root jest niedostępny dla użytkownika aplikacji
 if ! command -v uv >/dev/null; then
   curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh >/dev/null
 fi
