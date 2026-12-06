@@ -1,0 +1,55 @@
+from django.conf import settings
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from django.utils import timezone
+
+from geo.models import Area, Street
+from pages.models import Page
+from stats.models import PriceStat
+
+
+class Command(BaseCommand):
+    help = "Przelicza kwalifikację stron (próg transakcji) i tworzy nowe strony jako szkice do przeglądu."
+
+    def add_arguments(self, p):
+        p.add_argument("--city", required=True)
+
+    @transaction.atomic
+    def handle(self, *args, **o):
+        city = Area.objects.get(kind=Area.Kind.CITY, slug=o["city"])
+        threshold, now = settings.MIN_TRANSACTIONS_PER_PAGE, timezone.now()
+        area_n = dict(PriceStat.objects.filter(period="R12", market="all", segment="all", area__isnull=False)
+                      .filter(area__in=list(Area.objects.filter(city=city).values_list("id", flat=True)) + [city.id])
+                      .values_list("area_id", "n"))
+        street_n = dict(PriceStat.objects.filter(period="R24", market="all", segment="all", street__city=city)
+                        .values_list("street_id", "n"))
+        subjects = [(city, None, "miasto", f"/{city.slug}/")]
+        subjects += [(a, None, a.kind, f"/{city.slug}/{a.kind}/{a.slug}/") for a in Area.objects.filter(city=city)]
+        subjects += [(None, s, "ulica", f"/{city.slug}/ulica/{s.slug}/") for s in Street.objects.filter(city=city)]
+
+        live = {(p.area_id, p.street_id): p for p in Page.objects.exclude(status=Page.Status.RETIRED)
+                .filter(path__startswith=f"/{city.slug}/")}
+        created = updated = 0
+        for area, street, kind, path in subjects:
+            n = area_n.get(area.id, 0) if area else street_n.get(street.id, 0)
+            eligible = n >= threshold
+            page = live.get((area.id if area else None, street.id if street else None))
+            if page is None:
+                if not eligible:
+                    continue  # strony bez danych nie tworzymy
+                Page.objects.create(kind=kind, area=area, street=street, path=path, eligible=True,
+                                    eligibility_n=n, eligibility_checked_at=now)
+                created += 1
+            elif page.eligible != eligible or page.eligibility_n != n:
+                page.eligible, page.eligibility_n, page.eligibility_checked_at = eligible, n, now
+                page.save(update_fields=["eligible", "eligibility_n", "eligibility_checked_at"])
+                updated += 1
+        totals = Page.objects.filter(path__startswith=f"/{city.slug}/").values_list("kind", "eligible")
+        summary = {}
+        for kind, el in totals:
+            summary.setdefault(kind, [0, 0])
+            summary[kind][0] += 1
+            summary[kind][1] += el
+        self.stdout.write(self.style.SUCCESS(
+            f"{city.name}: nowe {created}, zaktualizowane {updated}; "
+            + ", ".join(f"{k}: {v[1]}/{v[0]} kwalifikuje się" for k, v in sorted(summary.items()))))

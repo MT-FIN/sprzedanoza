@@ -1,0 +1,78 @@
+"""Strony portalu i proces zatwierdzania (na starcie człowiek zatwierdza publikacje)."""
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+
+from geo.models import Area, Street
+
+
+class Page(models.Model):
+    class Kind(models.TextChoices):
+        CITY = "miasto"
+        DISTRICT = "dzielnica"
+        NEIGHBOURHOOD = "osiedle"
+        CLUSTER = "zespol"
+        STREET = "ulica"
+        TOOL = "narzedzie"  # kalkulatory
+        STATIC = "statyczna"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft"  # czeka na przegląd człowieka
+        APPROVED = "approved"
+        RETIRED = "retired"  # wycofana – 301 na redirect_to
+
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    area = models.ForeignKey(Area, null=True, blank=True, on_delete=models.PROTECT, related_name="pages")
+    street = models.ForeignKey(Street, null=True, blank=True, on_delete=models.PROTECT, related_name="pages")
+    path = models.CharField(max_length=300, unique=True)  # np. /krakow/osiedle/ruczaj/
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    # Proces redakcyjny (status) jest oddzielony od indeksowania: indexable = approved AND eligible.
+    # Gdy n spadnie poniżej progu, strona sama przechodzi na noindex; zmiana intro -> needs_review.
+    needs_review = models.BooleanField(default=True)
+    # kwalifikacja do indeksowania – przeliczana automatycznie (próg z settings.MIN_TRANSACTIONS_PER_PAGE)
+    eligible = models.BooleanField(default=False)
+    eligibility_n = models.PositiveIntegerField(default=0)
+    eligibility_checked_at = models.DateTimeField(null=True, blank=True)
+    # treść redakcyjna (AI + człowiek)
+    title_override = models.CharField(max_length=200, blank=True)
+    meta_description = models.CharField(max_length=300, blank=True)
+    intro = models.TextField(blank=True)  # bez liczb – liczby wstawia wyłącznie szablon z PriceStat
+    intro_ai_generated = models.BooleanField(default=False)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    content_updated_at = models.DateTimeField(null=True, blank=True)  # do <lastmod> w sitemap
+    redirect_to = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(kind__in=["ulica"], street__isnull=False, area__isnull=True)
+                           | Q(kind__in=["miasto", "dzielnica", "osiedle", "zespol"], area__isnull=False, street__isnull=True)
+                           | Q(kind__in=["narzedzie", "statyczna"], area__isnull=True, street__isnull=True)),
+                name="page_subject_matches_kind"),
+            models.UniqueConstraint(fields=["area"], condition=Q(area__isnull=False) & ~Q(status="retired"),
+                                    name="page_one_live_per_area"),
+            models.UniqueConstraint(fields=["street"], condition=Q(street__isnull=False) & ~Q(status="retired"),
+                                    name="page_one_live_per_street"),
+        ]
+        indexes = [models.Index(fields=["status", "kind"])]
+
+    def __str__(self):
+        return self.path
+
+    @property
+    def indexable(self):
+        return self.status == self.Status.APPROVED and self.eligible and not self.needs_review
+
+
+class Parameter(models.Model):
+    """Parametry kalkulatorów z historią: PCC, taksa notarialna, WIBOR/WIRON, marże, opłaty sądowe."""
+
+    key = models.SlugField(max_length=60)  # np. pcc_rate, notary_fee_table, wiron_3m
+    value = models.JSONField()  # liczba albo tabela progów
+    valid_from = models.DateField()
+    source_url = models.URLField(max_length=500, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["key", "valid_from"], name="parameter_unique_version")]

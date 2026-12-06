@@ -1,0 +1,10 @@
+[Unit]
+Description=SprzedanoZa.pl – aktualizacja RCN co tydzień (poniedziałek 3:30)
+
+[Timer]
+OnCalendar=Mon *-*-* 03:30:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

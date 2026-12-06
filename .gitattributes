@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.geojson -diff
+*.png binary
+*.xlsx binary

@@ -1,0 +1,5 @@
+# Biblioteki Pythona dla serwera (lokalnie: środowisko micromamba „seo”, patrz docs/dev-setup.md).
+# GDAL, GEOS i PROJ to biblioteki systemowe (apt: gdal-bin; conda-forge: gdal).
+Django==6.1.4
+psycopg[binary]==3.2.10
+gunicorn==27.0.1

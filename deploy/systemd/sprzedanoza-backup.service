@@ -1,0 +1,9 @@
+[Unit]
+Description=SprzedanoZa.pl – nocna kopia bazy
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=sprzedanoza
+ExecStart=/srv/sprzedanoza/app/deploy/backup.sh daily
+Nice=10

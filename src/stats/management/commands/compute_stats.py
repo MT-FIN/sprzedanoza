@@ -1,0 +1,94 @@
+"""PriceStat dla miasta: R12 (miasto/dzielnice/osiedla), R24 (ulice), Y (miasto/dzielnice/osiedla), Q (miasto/dzielnice).
+Tylko lokale „czyste” z kompletnych miesięcy (FeedMonth.is_complete); zapisujemy wyłącznie n ≥ MIN_N_STAT."""
+from datetime import date
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import connection, transaction
+
+from geo.models import Area
+from rcn.dates import add_months, month_end
+from rcn.models import RULES_VERSION, Feed, FeedMonth
+from stats.models import MIN_N_STAT, PriceStat
+
+SUBJECTS = {"city": "u.city_id", "district": "u.district_id", "neighbourhood": "u.neighbourhood_id", "street": "u.street_id"}
+
+SQL = """
+SELECT {subject} AS sid, {market_sel} AS market, count(*) AS n,
+       count(*) FILTER (WHERE u.market IS NULL) AS n_unknown,
+       percentile_cont(0.5)  WITHIN GROUP (ORDER BY u.ppm) AS med,
+       percentile_cont(0.25) WITHIN GROUP (ORDER BY u.ppm) AS p25,
+       percentile_cont(0.75) WITHIN GROUP (ORDER BY u.ppm) AS p75,
+       avg(u.ppm) AS mean,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY u.ppm * u.area_m2) AS med_price,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY u.area_m2) AS med_area
+FROM rcn_unit u
+JOIN rcn_transaction t ON t.id = u.transaction_id
+JOIN rcn_feedmonth fm ON fm.feed_id = t.feed_id AND fm.month = date_trunc('month', u.doc_date)::date AND fm.is_complete
+WHERE u.is_clean AND u.city_id = %(city)s AND u.doc_date BETWEEN %(start)s AND %(end)s
+  AND {subject} IS NOT NULL {market_where}
+GROUP BY 1, 2
+HAVING count(*) >= %(min_n)s
+"""
+
+
+def complete_months(feed):
+    return set(FeedMonth.objects.filter(feed=feed, is_complete=True).values_list("month", flat=True))
+
+
+class Command(BaseCommand):
+    help = "Przelicza statystyki cen (PriceStat) dla miasta."
+
+    def add_arguments(self, p):
+        p.add_argument("--city", required=True)
+
+    def handle(self, *args, **o):
+        city = Area.objects.get(kind=Area.Kind.CITY, slug=o["city"])
+        feed = Feed.objects.filter(city=city).first()
+        if not feed or not feed.data_until:
+            raise CommandError("Brak zasilania albo data_until – uruchom refresh_feed_months.")
+        until = feed.data_until
+        months = complete_months(feed)
+        jobs = []
+        # okna kroczące (kończą się na ostatnim kompletnym miesiącu)
+        r12 = (add_months(until.replace(day=1), -11), until)
+        r24 = (add_months(until.replace(day=1), -23), until)
+        for s in ("city", "district", "neighbourhood"):
+            jobs.append((s, "R12", *r12, True))
+        jobs.append(("street", "R24", *r24, False))
+        # pełne lata i kwartały (tylko gdy wszystkie miesiące kompletne)
+        for y in range(min(months).year, until.year + 1):
+            if all(date(y, m, 1) in months for m in range(1, 13)):
+                for s in ("city", "district", "neighbourhood"):
+                    jobs.append((s, "Y", date(y, 1, 1), date(y, 12, 31), True))
+            for q in range(4):
+                qm = [date(y, 3 * q + k, 1) for k in (1, 2, 3)]
+                if all(m in months for m in qm):
+                    for s in ("city", "district"):
+                        jobs.append((s, "Q", qm[0], month_end(qm[2]), True))
+
+        objs = []
+        with connection.cursor() as c:
+            for subject, period, start, end, by_market in jobs:
+                variants = [("'all'", "")]
+                if by_market:
+                    variants.append(("u.market", "AND u.market IS NOT NULL"))
+                for market_sel, market_where in variants:
+                    c.execute(SQL.format(subject=SUBJECTS[subject], market_sel=market_sel, market_where=market_where),
+                              {"city": city.id, "start": start, "end": end, "min_n": MIN_N_STAT})
+                    for sid, market, n, n_unk, med, p25, p75, mean, med_price, med_area in c.fetchall():
+                        objs.append(PriceStat(
+                            area_id=None if subject == "street" else sid, street_id=sid if subject == "street" else None,
+                            period=period, period_start=start, period_end=end, market=market, segment="all", n=n,
+                            n_unknown_market=n_unk if market == "all" else 0, median_ppm=round(med, 2),
+                            p25_ppm=round(p25, 2), p75_ppm=round(p75, 2), mean_ppm=round(mean, 2),
+                            median_price=round(med_price, 2), median_area_m2=round(med_area, 2),
+                            rules_version=RULES_VERSION))
+        with transaction.atomic():
+            PriceStat.objects.filter(area__in=Area.objects.filter(city=city)).delete()
+            PriceStat.objects.filter(area=city).delete()
+            PriceStat.objects.filter(street__city=city).delete()
+            PriceStat.objects.bulk_create(objs, batch_size=2000)
+        by_period = {}
+        for x in objs:
+            by_period[x.period] = by_period.get(x.period, 0) + 1
+        self.stdout.write(self.style.SUCCESS(f"{city.name}: {len(objs)} statystyk {by_period}, dane do {until}"))

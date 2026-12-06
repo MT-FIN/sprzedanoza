@@ -1,0 +1,117 @@
+# Plan wdrożenia SprzedanoZa.pl na VPS (6.12.2026)
+
+Serwer: VPS Linux S (2 vCore, 4 GB RAM, 120 GB NVMe), Berlin, Ubuntu 24.04 LTS. Domena: sprzedanoza.pl.
+Kto robi co: **Ty**: kroki w panelach (dostawca, rejestrator, Cloudflare, GitHub), bo wymagają logowania na Twoje konta. **Claude**: wszystko w kodzie i na serwerze przez SSH z tego komputera; każde polecenie zatwierdzasz.
+
+## Architektura
+```
+Użytkownik ─► Cloudflare (DNS, HTTPS, cache, ochrona) ─► VPS Berlin
+                                                         ├─ nginx (TLS Let's Encrypt, pliki statyczne, nagłówki)
+                                                         ├─ gunicorn + Django (3 procesy, systemd)
+                                                         ├─ PostgreSQL 17 + PostGIS (tylko localhost)
+                                                         └─ timery systemd: import RCN, statystyki, kopie zapasowe
+Kopie bazy ─► Cloudflare R2 (poza serwerem, darmowe do 10 GB)
+Poczta kontakt@sprzedanoza.pl ─► Cloudflare Email Routing ─► Twoja obecna skrzynka
+```
+Dodatkowe koszty: 0 zł. Cloudflare Free, R2 do 10 GB, Email Routing, UptimeRobot i GitHub (repozytorium prywatne) są bezpłatne.
+
+## Do czasu startu serwis jest niewidoczny dla Google
+Na razie mamy tylko panel admina i szkice stron, bez szablonów publicznych. Do startu:
+- `robots.txt` blokuje wszystko, a nginx dodaje nagłówek `X-Robots-Tag: noindex`;
+- pod `/` stoi strona „Wkrótce”;
+- panel admina jest pod nieoczywistym adresem i za Cloudflare Access (logowanie kodem z e-maila).
+
+Dzięki temu Google nie zaindeksuje pustej ani roboczej wersji. Złe pierwsze wrażenie przy scaled content trudno potem odkręcić.
+
+---
+
+## Etap 0. Dostępy i decyzje (Ty, ok. 30 min)
+- [ ] **Adres IP serwera** i potwierdzenie, że zainstalowany jest Ubuntu 24.04. Jeśli jest inny system, przeinstaluj w panelu.
+- [ ] **Dostęp SSH.** Claude wygeneruje osobny klucz `~/.ssh/sprzedanoza_ed25519` i poda klucz publiczny. Dodajesz go w panelu dostawcy albo przy pierwszym logowaniu hasłem root. Hasła root nie podawaj w czacie: wpiszesz je sam, gdy SSH o nie poprosi.
+- [ ] **Zapora w panelu dostawcy:** otwarte porty 22, 80 i 443.
+- [ ] **Konto GitHub i prywatne repozytorium** `sprzedanoza` (kod dziś nie jest w gicie). Alternatywa bez GitHuba: wysyłka plików przez `rsync`. Jest prostsza, ale bez historii zmian i bez łatwego cofania.
+- [ ] **Konto Cloudflare (Free):** dodaj domenę i zmień serwery DNS (nameservery) u rejestratora na te z Cloudflare. Propagacja zajmuje od kilku minut do 24 h, więc warto zrobić to od razu.
+- [ ] **Adres docelowy poczty** dla kontakt@sprzedanoza.pl.
+
+## Etap 1. Przygotowanie kodu do produkcji (Claude, lokalnie, ok. 1–2 h)
+- [ ] `git init`, `.gitignore` (bez `.env`, `data/raw`, `__pycache__`), pierwszy commit, wysłanie do prywatnego repozytorium.
+- [ ] Ustawienia produkcyjne: `DEBUG=0`, `SECRET_KEY` i `ALLOWED_HOSTS` z `.env`, `CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`, ciasteczka tylko przez HTTPS, HSTS (najpierw krótki), logi do journald, adres admina z `.env`.
+- [ ] Przypięte wersje w `requirements.txt` (Django 6.1.x, psycopg, gunicorn).
+- [ ] Strona „Wkrótce”, `robots.txt` i endpoint `/healthz` (sprawdza połączenie z bazą) dla monitoringu.
+- [ ] Folder `deploy/`:
+  - `provision.sh`: jednorazowa konfiguracja serwera, idempotentna;
+  - `deploy.sh`: `git pull` → zależności → kopia bazy → `migrate` → `collectstatic` → restart;
+  - konfiguracja nginx, unity systemd (gunicorn, timery);
+  - `backup.sh` i `update_rcn.sh`.
+- [ ] Testy zielone lokalnie.
+
+## Etap 2. Podstawowa konfiguracja serwera (Claude przez SSH, ok. 30 min)
+- [ ] Użytkownik `deploy` z sudo; logowanie tylko kluczem, bez haseł i bez roota przez SSH.
+- [ ] `ufw`: 22, 80, 443; `fail2ban`; `unattended-upgrades` (automatyczne łatki bezpieczeństwa).
+- [ ] Strefa czasowa Europe/Warsaw, plik wymiany (swap) 2 GB, synchronizacja czasu.
+
+## Etap 3. Baza danych (Claude, ok. 20 min)
+- [ ] PostgreSQL 17 i PostGIS z oficjalnego repozytorium PGDG. W Ubuntu 24.04 domyślnie jest PostgreSQL 16, a lokalnie mamy 17, więc wersje się zgadzają.
+- [ ] Nasłuch tylko na localhost, osobna rola `sprzedanoza` z długim hasłem w `.env`.
+- [ ] Strojenie pod 4 GB RAM: `shared_buffers=1GB`, `effective_cache_size=2.5GB`, `work_mem=16MB`, `maintenance_work_mem=256MB`, `random_page_cost=1.1` (NVMe).
+
+## Etap 4. Aplikacja (Claude, ok. 30 min)
+- [ ] Python 3.13 przez `uv` (ta sama wersja co lokalnie), venv w `/srv/sprzedanoza/venv`, kod w `/srv/sprzedanoza/app`.
+- [ ] Biblioteki systemowe GDAL, GEOS i PROJ z apt; test `manage.py check --deploy`.
+- [ ] gunicorn (3 procesy) jako usługa systemd, nginx jako reverse proxy z plikami statycznymi i kompresją.
+- [ ] `migrate`, `collectstatic`, konto administratora (hasło wpisujesz Ty).
+
+## Etap 5. Domena, HTTPS, poczta (Ty i Claude, ok. 30 min, po propagacji DNS)
+- [ ] Rekordy DNS w Cloudflare: `sprzedanoza.pl` i `www` (A → IP serwera, proxy włączone); `www` przekierowuje 301 na domenę bez www.
+- [ ] Certyfikat Let's Encrypt na serwerze (certbot, odnawianie automatyczne). W Cloudflare tryb SSL **Full (strict)** i „Always Use HTTPS”.
+- [ ] Cloudflare Access na ścieżce admina (darmowy dla 50 osób).
+- [ ] Email Routing: kontakt@ przekierowane na Twoją skrzynkę. Rekordy MX i SPF Cloudflare doda sam.
+- [ ] Weryfikacja domeny w Google Search Console (rekord TXT). Bez wysyłania mapy strony aż do startu.
+
+## Etap 6. Dane (Claude, ok. 30 min)
+- [ ] Lokalnie `pg_dump -Fc` (baza ma 559 MB, zrzut będzie mniejszy), przesłanie przez `scp`, na serwerze `pg_restore`.
+- [ ] Kontrola liczności: 112 941 lokali, 86 794 czystych, 2805 statystyk, 341 stron. Mediana R12 dla Krakowa: 14 983 zł/m².
+- [ ] Próbny przebieg aktualizacji już na serwerze: `fetch_rcn` (ostatnie 12 miesięcy) → … → `refresh_pages`. To sprawdza cały łańcuch importu w środowisku produkcyjnym.
+
+## Etap 7. Automatyzacja i monitoring (Claude, ok. 1 h)
+- [ ] **Import RCN co tydzień** (noc z niedzieli na poniedziałek, timer systemd): `fetch_rcn` za ostatnie 12 miesięcy → `normalize_rcn` → `geocode_units` → `assign_areas` → `refresh_feed_months` → `compute_stats` → `refresh_pages`. Zapisuje log, a przy błędzie wysyła e-mail.
+- [ ] **Kopia bazy co noc:** `pg_dump` do `/var/backups` (7 dni na serwerze) i wysyłka `rclone` do Cloudflare R2 (30 dni i 12 kopii miesięcznych). **Raz w miesiącu test odtworzenia** kopii do tymczasowej bazy.
+- [ ] Monitoring:
+  - UptimeRobot sprawdza `/healthz` co 5 min i wysyła alert e-mailem;
+  - healthchecks.io pilnuje, czy import i kopia się wykonały (alert, jeśli timer nie zadziałał).
+- [ ] Rotacja logów i alert przy zajętości dysku powyżej 80%.
+
+## Etap 8. Odbiór (Ty i Claude, ok. 15 min)
+- [ ] https://sprzedanoza.pl pokazuje stronę „Wkrótce”; `robots.txt` blokuje indeksowanie; nagłówek `X-Robots-Tag` jest obecny.
+- [ ] Admin działa tylko po zalogowaniu przez Cloudflare Access i Django.
+- [ ] Restart serwera: wszystko wstaje samo.
+- [ ] `deploy.sh` z drobną zmianą działa; cofnięcie do poprzedniej wersji (`git checkout <tag>` + restart) też działa.
+- [ ] Wpis w `docs/dev-setup.md` i `CLAUDE.md`: adres, ścieżki, komendy, gdzie są kopie.
+
+**Łącznie:** ok. 1 h Twojej pracy (panele) i 4–6 h pracy Claude, rozłożone na 1–2 dni ze względu na propagację DNS.
+
+---
+
+## Później: start publiczny (osobny plan)
+Warunki startu:
+1. Szablony stron według projektu z Claude Design.
+2. Kalkulatory.
+3. Zatwierdzone strony Krakowa.
+4. Strona metodologii.
+5. Polityka prywatności i cookies z banerem zgód (Consent Mode v2, wymagany dla AdSense w EOG).
+
+Na start:
+- zdejmujemy `noindex` i blokadę w `robots.txt`;
+- wysyłamy mapę strony do Search Console;
+- włączamy reguły cache w Cloudflare dla stron publicznych (HTML, ok. 1 dzień, czyszczone po imporcie).
+
+Skalowanie: gdy obciążenie będzie stale powyżej 60% RAM lub CPU albo po imporcie wszystkich powiatów, przechodzimy na VPS M.
+
+## Ryzyka i zabezpieczenia
+| Ryzyko | Zabezpieczenie |
+|---|---|
+| Utrata danych | Kopie nocne poza serwerem i comiesięczny test odtworzenia; dane RCN da się też pobrać ponownie |
+| Nieudany deploy z migracją | `deploy.sh` robi kopię bazy przed `migrate`; tag w gicie dla każdej wersji |
+| Przejęcie serwera | Tylko klucze SSH, fail2ban, automatyczne łatki, baza niedostępna z zewnątrz, admin za Cloudflare Access |
+| Zmiana lub awaria usługi WFS GUGiK | Import nie nadpisuje danych przy błędzie (status PARTIAL, bez oznaczania braków), a alert przychodzi e-mailem |
+| Przedwczesna indeksacja | `robots.txt` i `noindex` do startu |

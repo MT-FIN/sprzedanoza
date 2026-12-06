@@ -1,0 +1,12 @@
+[Unit]
+Description=SprzedanoZa.pl – cotygodniowa aktualizacja danych RCN
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=sprzedanoza
+WorkingDirectory=/srv/sprzedanoza/app
+ExecStart=/srv/sprzedanoza/app/deploy/update_rcn.sh
+Nice=10
+TimeoutStartSec=6h

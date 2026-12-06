@@ -1,0 +1,56 @@
+# Projekt: sieć serwisów contentowych (SEO + afiliacja)
+
+Ten plik jest kontekstem dla Claude Code. Opisuje ustalenia z rozmów na claude.ai (projekt „Biznes plan”, grudzień 2026).
+Szczegóły są w folderze `docs/`.
+
+## Cel biznesowy
+- Portfolio tematycznych serwisów zarabiających na reklamach (AdSense, później sieci premium) i afiliacji.
+- Cel: 5–10 tys. zł zysku miesięcznie (realnie w 24–36 miesięcy, bez gwarancji).
+- Budżet operacyjny: maks. 1000 zł/mies. (plan: ok. 800 zł).
+- Model: AI + automatyzacja, człowiek zatwierdza publikacje na starcie.
+- Podział zasobów 70/20/10: evergreen / trendy / eksperymenty.
+
+## Decyzja: dwa projekty pilotażowe (5.12.2026)
+
+### 1. Portal nieruchomości (PL, evergreen + programmatic SEO) – ok. 70%
+- **Nazwa i domena: SprzedanoZa.pl** (sprzedanoza.pl, decyzja 6.12.2026). Brief dla Claude Design: `docs/brief-design.md`.
+- Rdzeń: ceny transakcyjne z Rejestru Cen Nieruchomości (RCN, bezpłatny od 13.02.2026, pobieranie z geoportal.gov.pl: „Dane do pobrania” → „Dane powiatowe” → RCN/Transakcje).
+- Strony: miasto → dzielnica → osiedle/ulica: mediana zł/m², trend kwartalny, liczba transakcji, porównania.
+- Narzędzia: rata i zdolność kredytowa, koszty zakupu (PCC, notariusz, prowizja), opłacalność najmu.
+- Monetyzacja: AdSense (finanse), afiliacja kredytów hipotecznych, później lead gen.
+- Zasady:
+  - Strona powstaje tylko przy wystarczającej liczbie transakcji (np. ≥20 w okresie) – ochrona przed „scaled content abuse”.
+  - Dane agregowane do poziomu ulicy/osiedla, bez pojedynczych lokali.
+- Stack: Django + PostgreSQL/PostGIS, renderowanie po stronie serwera z cache.
+- Kolejne kroki:
+  1. Walidacja danych RCN dla 5–10 dużych miast (kompletność, adresy, liczba transakcji). Wstępna zrobiona dla 6 miast: `docs/walidacja-rcn-2026-12.md`, skrypty w `scripts/rcn/` (krajowy WFS GUGiK).
+  2. Model danych i szablony stron. Granice dzielnic/osiedli dla 5 miast gotowe: `docs/granice-obszarow-2026-12.md`, pliki w `data/boundaries/`. Model danych: `docs/model-danych.md`, kod modeli w `src/` (geo, rcn, stats, pages).
+  3. MVP: 1–3 miasta + kalkulatory. Projekt Django postawiony lokalnie (WSL + micromamba, `docs/dev-setup.md`); **Kraków zaimportowany** (5.12.2026): 86,8 tys. czystych lokali, dane IV 2021 – IX 2026, 341 szkiców stron. Usługa krajowa WFS nie wydaje starszych rekordów (Kraków przed IV 2021) – starsze dane do sprawdzenia w plikach powiatowych.
+     Następne: widoki/szablony stron, kalkulatory, import Warszawy/Poznania/Gdańska.
+  4. Rozszerzanie o kolejne powiaty.
+
+### 2. Serwis o GTA VI na PC (EN, trend) – ok. 20%
+- Konsolowa premiera GTA VI: 19.11.2026. Wersja PC: data niepotwierdzona (prawdopodobnie 2027).
+- Domena neutralna, bez znaków towarowych „GTA”/„Rockstar”: serwis o ustawieniach i wydajności portów PC (potem kolejne porty).
+- Przed ogłoszeniem daty: minimalny nakład – „wszystko, co wiemy”, wymagania, narzędzie „czy mój komputer uciągnie” (baza GPU/CPU → programmatic SEO po ogłoszeniu wymagań).
+- Okno premiery: najlepsze ustawienia, naprawa problemów, mody, porównania wydajności, PC vs konsole.
+- Monetyzacja: reklamy, afiliacja sprzętu (Amazon US).
+- Wyzwalacz: ogłoszenie daty PC → tryb intensywny (start najpóźniej 6 tygodni przed premierą).
+
+## Kluczowe wnioski
+- „Okno zerowej konkurencji”: w dniu premiery gry powstają nowe zapytania bez istniejących stron – liczy się szybkość, nie wiek domeny (case znajomego: ok. 2k dziennie przy GTA VI, ruch z USA, późny start, ciekawostki i pierwsze doniesienia).
+- Gry dają więcej nowych zapytań niż filmy.
+- AI Overviews obniżają CTR (Senuto: −19,4% w PL) – stawiamy na narzędzia i dane, nie proste artykuły.
+- Google karze scaled content (aktualizacja spam w sierpniu 2026) – każda generowana strona musi mieć realną wartość.
+
+## Arkusz z analizami
+Claude Sheet: https://claude.ai/artifact/6p6nYp5wbj111V4B5v7hVP
+- Karta „Nisze”: ranking 26 nisz (top: nieruchomości 81,7).
+- Karta „Kalendarz premier”: 27 wydarzeń XII 2026 – 2028.
+- Karta „Założenia”: wagi i metoda.
+Kopię można pobrać ze strony arkusza jako .xlsx i wrzucić do `docs/`.
+
+## Otwarte kwestie
+- Waluta i źródło ruchu (Search/Discover/social) w case'ie GTA VI znajomego.
+- Weryfikacja słów kluczowych (Senuto/Ahrefs) dla nieruchomości.
+- Kody PKD 2025 – aktualizacja do 31.12.2026 (do ustalenia z księgową).

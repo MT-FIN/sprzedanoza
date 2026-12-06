@@ -1,0 +1,9 @@
+[Unit]
+Description=SprzedanoZa.pl – kopia bazy codziennie o 2:15
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

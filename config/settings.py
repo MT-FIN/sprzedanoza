@@ -1,0 +1,127 @@
+"""Ustawienia projektu. Konfiguracja przez zmienne środowiskowe (patrz .env.example)."""
+import os
+import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR / "src"))
+
+from django.core.exceptions import ImproperlyConfigured
+
+
+def env_list(name, default=""):
+    return [x.strip() for x in os.environ.get(name, default).split(",") if x.strip()]
+
+
+# Domyślnie tryb produkcyjny; lokalnie DJANGO_DEBUG=1 ustawia scripts/dev/manage.sh.
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-insecure-change-me")
+if not DEBUG and SECRET_KEY.startswith("dev-insecure"):
+    raise ImproperlyConfigured("Ustaw DJANGO_SECRET_KEY (produkcja) albo DJANGO_DEBUG=1 (lokalnie).")
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+ADMIN_URL = os.environ.get("DJANGO_ADMIN_URL", "admin/")  # na produkcji nieoczywista ścieżka
+# Do startu publicznego: robots.txt blokuje wszystko, każda odpowiedź ma X-Robots-Tag: noindex.
+SITE_PUBLIC = os.environ.get("SITE_PUBLIC", "0") == "1"
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "django.contrib.gis",
+    "geo",
+    "rcn",
+    "stats",
+    "pages",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "config.middleware.NoIndexBeforeLaunchMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.contrib.gis.db.backends.postgis",
+        "NAME": os.environ.get("PGDATABASE", "seo"),
+        "USER": os.environ.get("PGUSER", "seo"),
+        "PASSWORD": os.environ.get("PGPASSWORD", ""),
+        "HOST": os.environ.get("PGHOST", "127.0.0.1"),
+        "PORT": os.environ.get("PGPORT", "5432"),
+    }
+}
+
+# Na Linuksie (VPS, WSL) GDAL/GEOS są znajdowane automatycznie; na Windows można wskazać DLL.
+if os.environ.get("GDAL_LIBRARY_PATH"):
+    GDAL_LIBRARY_PATH = os.environ["GDAL_LIBRARY_PATH"]
+if os.environ.get("GEOS_LIBRARY_PATH"):
+    GEOS_LIBRARY_PATH = os.environ["GEOS_LIBRARY_PATH"]
+
+LANGUAGE_CODE = "pl"
+TIME_ZONE = "Europe/Warsaw"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "/static/"
+STATIC_ROOT = Path(os.environ.get("DJANGO_STATIC_ROOT", BASE_DIR / "staticfiles"))
+if not DEBUG:  # nazwy plików z hashem -> nginx może cache'ować je na długo
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},
+    }
+
+# --- Produkcja za nginx + Cloudflare (HTTPS kończy się na nginx) ---
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^healthz$"]  # lokalny healthcheck po gnieździe, bez TLS
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
+    # HSTS zaczynamy krótko; po starcie i sprawdzeniu podnieść do roku (31536000)
+    SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+    # Świadomie: bez HSTS dla subdomen i bez listy preload, dopóki serwis nie wystartuje publicznie.
+    SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Projekt ---
+MIN_TRANSACTIONS_PER_PAGE = 20  # próg indeksowania strony (R12 dla obszarów, R24 dla ulic)
+RCN_WFS_URL = "https://mapy.geoportal.gov.pl/wss/service/rcn"
+PRG_ADDRESS_API = "https://ogcapi.geoportal.gov.pl/res/ims/maps/prg_ad/apiFeatures/collections/PunktAdresowy/items"
+HTTP_USER_AGENT = "sprzedanoza.pl-importer/0.1"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(levelname)s %(name)s: %(message)s"}},  # czas dodaje journald
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "root": {"handlers": ["console"], "level": "INFO"},
+    "loggers": {"django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
+}
