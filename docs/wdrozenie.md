@@ -64,7 +64,8 @@ Pierwszy commit lokalnie (`main`); czeka na puste repozytorium na GitHubie. Test
 - [ ] gunicorn (3 procesy) jako usługa systemd, nginx jako reverse proxy z plikami statycznymi i kompresją.
 - [ ] `migrate`, `collectstatic`, konto administratora (hasło wpisujesz Ty).
 
-## Etap 5. Domena, HTTPS, poczta (Ty i Claude, ok. 30 min, po propagacji DNS)
+## Etap 5. Domena, HTTPS, poczta (Ty i Claude)
+Stan 6.12.2026: DNS w Cloudflare (peyton/rita.ns.cloudflare.com, delegacja w NASK od 12:53), certyfikat Let's Encrypt do 6.03.2027 (`certbot renew --dry-run` OK), nginx na HTTPS, przekierowania http→https i www→bez www działają. Do zrobienia: proxy Cloudflare (pomarańczowa chmurka) + Full (strict), Email Routing, Cloudflare Access, Search Console.
 - [ ] Rekordy DNS w Cloudflare: `sprzedanoza.pl` i `www` (A → IP serwera, proxy włączone); `www` przekierowuje 301 na domenę bez www.
 - [ ] Certyfikat Let's Encrypt (`deploy/cert.sh`, odnawianie automatyczne). Kolejność: rekordy w Cloudflare najpierw **DNS only** (szara chmurka) → `cert.sh` → `deploy.sh` (przełącza nginx na HTTPS) → włączenie proxy (pomarańczowa chmurka), SSL **Full (strict)**, „Always Use HTTPS”.
 - [ ] Cloudflare Access na ścieżce admina (darmowy dla 50 osób).
