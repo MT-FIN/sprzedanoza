@@ -1,6 +1,7 @@
 # Plan wdrożenia SprzedanoZa.pl na VPS (6.12.2026)
 
-Serwer: VPS Linux S (2 vCore, 4 GB RAM, 120 GB NVMe), Berlin, Ubuntu 24.04 LTS. Domena: sprzedanoza.pl.
+Serwer: VPS Linux S `sprzedanoza-prod`, **85.214.12.197** (2 vCore, 4 GB RAM, 120 GB NVMe), Berlin, Ubuntu 24.04.4 LTS. Domena: sprzedanoza.pl.
+Dostęp: `ssh -i ~/.ssh/sprzedanoza_ed25519 root@85.214.12.197` (tylko klucz; hasło root w menedżerze haseł właściciela, do konsoli awaryjnej w panelu).
 Kto robi co: **Ty**: kroki w panelach (dostawca, rejestrator, Cloudflare, GitHub), bo wymagają logowania na Twoje konta. **Claude**: wszystko w kodzie i na serwerze przez SSH z tego komputera; każde polecenie zatwierdzasz.
 
 ## Architektura
@@ -26,14 +27,15 @@ Dzięki temu Google nie zaindeksuje pustej ani roboczej wersji. Złe pierwsze wr
 ---
 
 ## Etap 0. Dostępy i decyzje (Ty, ok. 30 min)
-- [ ] **Adres IP serwera** i potwierdzenie, że zainstalowany jest Ubuntu 24.04. Jeśli jest inny system, przeinstaluj w panelu.
-- [ ] **Dostęp SSH.** Claude wygeneruje osobny klucz `~/.ssh/sprzedanoza_ed25519` i poda klucz publiczny. Dodajesz go w panelu dostawcy albo przy pierwszym logowaniu hasłem root. Hasła root nie podawaj w czacie: wpiszesz je sam, gdy SSH o nie poprosi.
+- [x] **Adres IP serwera** i Ubuntu 24.04 (85.214.12.197).
+- [x] **Dostęp SSH** (klucz dodany przy tworzeniu serwera). Claude wygeneruje osobny klucz `~/.ssh/sprzedanoza_ed25519` i poda klucz publiczny. Dodajesz go w panelu dostawcy albo przy pierwszym logowaniu hasłem root. Hasła root nie podawaj w czacie: wpiszesz je sam, gdy SSH o nie poprosi.
 - [ ] **Zapora w panelu dostawcy:** otwarte porty 22, 80 i 443.
-- [ ] **Konto GitHub i prywatne repozytorium** `sprzedanoza` (kod dziś nie jest w gicie). Alternatywa bez GitHuba: wysyłka plików przez `rsync`. Jest prostsza, ale bez historii zmian i bez łatwego cofania.
+- [ ] **Konto GitHub i prywatne repozytorium** (wybrany GitHub) `sprzedanoza` (kod dziś nie jest w gicie). Alternatywa bez GitHuba: wysyłka plików przez `rsync`. Jest prostsza, ale bez historii zmian i bez łatwego cofania.
 - [ ] **Konto Cloudflare (Free):** dodaj domenę i zmień serwery DNS (nameservery) u rejestratora na te z Cloudflare. Propagacja zajmuje od kilku minut do 24 h, więc warto zrobić to od razu.
 - [ ] **Adres docelowy poczty** dla kontakt@sprzedanoza.pl.
 
-## Etap 1. Przygotowanie kodu do produkcji (Claude, lokalnie, ok. 1–2 h)
+## Etap 1. Przygotowanie kodu do produkcji (Claude, lokalnie) – ZROBIONE 6.12.2026
+Pierwszy commit lokalnie (`main`); czeka na puste repozytorium na GitHubie. Testy: 15 zielonych, `check --deploy` bez uwag, `update_feeds --skip-fetch` dla Krakowa 39 s.
 - [ ] `git init`, `.gitignore` (bez `.env`, `data/raw`, `__pycache__`), pierwszy commit, wysłanie do prywatnego repozytorium.
 - [ ] Ustawienia produkcyjne: `DEBUG=0`, `SECRET_KEY` i `ALLOWED_HOSTS` z `.env`, `CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`, ciasteczka tylko przez HTTPS, HSTS (najpierw krótki), logi do journald, adres admina z `.env`.
 - [ ] Przypięte wersje w `requirements.txt` (Django 6.1.x, psycopg, gunicorn).
@@ -45,8 +47,8 @@ Dzięki temu Google nie zaindeksuje pustej ani roboczej wersji. Złe pierwsze wr
   - `backup.sh` i `update_rcn.sh`.
 - [ ] Testy zielone lokalnie.
 
-## Etap 2. Podstawowa konfiguracja serwera (Claude przez SSH, ok. 30 min)
-- [ ] Użytkownik `deploy` z sudo; logowanie tylko kluczem, bez haseł i bez roota przez SSH.
+## Etap 2–4. Serwer, baza, aplikacja (Claude przez SSH) – skrypt `deploy/provision.sh`, potem `git clone` + `deploy/deploy.sh`
+- [ ] Logowanie tylko kluczem (root: `prohibit-password`); aplikacja działa jako nieuprzywilejowany użytkownik `sprzedanoza` (bez sudo i bez SSH). Osobny użytkownik z sudo nic tu nie dodaje – klucz do niego dawałby te same uprawnienia.
 - [ ] `ufw`: 22, 80, 443; `fail2ban`; `unattended-upgrades` (automatyczne łatki bezpieczeństwa).
 - [ ] Strefa czasowa Europe/Warsaw, plik wymiany (swap) 2 GB, synchronizacja czasu.
 
@@ -63,7 +65,7 @@ Dzięki temu Google nie zaindeksuje pustej ani roboczej wersji. Złe pierwsze wr
 
 ## Etap 5. Domena, HTTPS, poczta (Ty i Claude, ok. 30 min, po propagacji DNS)
 - [ ] Rekordy DNS w Cloudflare: `sprzedanoza.pl` i `www` (A → IP serwera, proxy włączone); `www` przekierowuje 301 na domenę bez www.
-- [ ] Certyfikat Let's Encrypt na serwerze (certbot, odnawianie automatyczne). W Cloudflare tryb SSL **Full (strict)** i „Always Use HTTPS”.
+- [ ] Certyfikat Let's Encrypt (`deploy/cert.sh`, odnawianie automatyczne). Kolejność: rekordy w Cloudflare najpierw **DNS only** (szara chmurka) → `cert.sh` → `deploy.sh` (przełącza nginx na HTTPS) → włączenie proxy (pomarańczowa chmurka), SSL **Full (strict)**, „Always Use HTTPS”.
 - [ ] Cloudflare Access na ścieżce admina (darmowy dla 50 osób).
 - [ ] Email Routing: kontakt@ przekierowane na Twoją skrzynkę. Rekordy MX i SPF Cloudflare doda sam.
 - [ ] Weryfikacja domeny w Google Search Console (rekord TXT). Bez wysyłania mapy strony aż do startu.
