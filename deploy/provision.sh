@@ -64,7 +64,8 @@ systemctl restart postgresql@$PG-main
 
 log "Użytkownik aplikacji i katalogi"
 id $U >/dev/null 2>&1 || useradd --system --home-dir $APP --create-home --shell /bin/bash $U
-install -d -o $U -g $U -m 750 $APP $APP/backups $APP/.ssh
+install -d -o $U -g $U -m 751 $APP   # nginx (www-data) musi przejść do static/
+install -d -o $U -g $U -m 750 $APP/backups $APP/.ssh
 install -d -o $U -g www-data -m 750 $APP/static
 install -d -m 755 /var/www/certbot
 
