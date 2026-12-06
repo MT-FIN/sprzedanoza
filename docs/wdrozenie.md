@@ -30,7 +30,7 @@ Dzięki temu Google nie zaindeksuje pustej ani roboczej wersji. Złe pierwsze wr
 - [x] **Adres IP serwera** i Ubuntu 24.04 (85.214.12.197).
 - [x] **Dostęp SSH** (klucz dodany przy tworzeniu serwera). Claude wygeneruje osobny klucz `~/.ssh/sprzedanoza_ed25519` i poda klucz publiczny. Dodajesz go w panelu dostawcy albo przy pierwszym logowaniu hasłem root. Hasła root nie podawaj w czacie: wpiszesz je sam, gdy SSH o nie poprosi.
 - [ ] **Zapora w panelu dostawcy:** otwarte porty 22, 80 i 443.
-- [ ] **Konto GitHub i prywatne repozytorium** (wybrany GitHub) `sprzedanoza` (kod dziś nie jest w gicie). Alternatywa bez GitHuba: wysyłka plików przez `rsync`. Jest prostsza, ale bez historii zmian i bez łatwego cofania.
+- [x] **Konto GitHub i prywatne repozytorium**: https://github.com/MT-FIN/sprzedanoza, deploy key serwera (tylko odczyt) dodany `sprzedanoza` (kod dziś nie jest w gicie). Alternatywa bez GitHuba: wysyłka plików przez `rsync`. Jest prostsza, ale bez historii zmian i bez łatwego cofania.
 - [ ] **Konto Cloudflare (Free):** dodaj domenę i zmień serwery DNS (nameservery) u rejestratora na te z Cloudflare. Propagacja zajmuje od kilku minut do 24 h, więc warto zrobić to od razu.
 - [ ] **Adres docelowy poczty** dla kontakt@sprzedanoza.pl.
 
@@ -47,7 +47,8 @@ Pierwszy commit lokalnie (`main`); czeka na puste repozytorium na GitHubie. Test
   - `backup.sh` i `update_rcn.sh`.
 - [ ] Testy zielone lokalnie.
 
-## Etap 2–4. Serwer, baza, aplikacja (Claude przez SSH) – skrypt `deploy/provision.sh`, potem `git clone` + `deploy/deploy.sh`
+## Etap 2–4. Serwer, baza, aplikacja (Claude przez SSH) – ZROBIONE 6.12.2026
+`deploy/provision.sh` → `git clone` do `/srv/sprzedanoza/app` → `deploy/deploy.sh`. PostgreSQL 17.12 + PostGIS 3.7.0, Python 3.13.18, gunicorn za nginx (na razie tylko HTTP), timery kopii (2:15) i importu (pn 3:30). Port 80 otwarty u dostawcy; 443 do sprawdzenia po certyfikacie.
 - [ ] Logowanie tylko kluczem (root: `prohibit-password`); aplikacja działa jako nieuprzywilejowany użytkownik `sprzedanoza` (bez sudo i bez SSH). Osobny użytkownik z sudo nic tu nie dodaje – klucz do niego dawałby te same uprawnienia.
 - [ ] `ufw`: 22, 80, 443; `fail2ban`; `unattended-upgrades` (automatyczne łatki bezpieczeństwa).
 - [ ] Strefa czasowa Europe/Warsaw, plik wymiany (swap) 2 GB, synchronizacja czasu.
@@ -70,7 +71,7 @@ Pierwszy commit lokalnie (`main`); czeka na puste repozytorium na GitHubie. Test
 - [ ] Email Routing: kontakt@ przekierowane na Twoją skrzynkę. Rekordy MX i SPF Cloudflare doda sam.
 - [ ] Weryfikacja domeny w Google Search Console (rekord TXT). Bez wysyłania mapy strony aż do startu.
 
-## Etap 6. Dane (Claude, ok. 30 min)
+## Etap 6. Dane (Claude) – przeniesione 6.12.2026 (zrzut 29 MB, baza 289 MB; liczności i mediana zgodne)
 - [ ] Lokalnie `pg_dump -Fc` (baza ma 559 MB, zrzut będzie mniejszy), przesłanie przez `scp`, na serwerze `pg_restore`.
 - [ ] Kontrola liczności: 112 941 lokali, 86 794 czystych, 2805 statystyk, 341 stron. Mediana R12 dla Krakowa: 14 983 zł/m².
 - [ ] Próbny przebieg aktualizacji już na serwerze: `fetch_rcn` (ostatnie 12 miesięcy) → … → `refresh_pages`. To sprawdza cały łańcuch importu w środowisku produkcyjnym.
