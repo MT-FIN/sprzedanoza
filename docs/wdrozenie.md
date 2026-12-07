@@ -77,6 +77,8 @@ Stan 6.12.2026: DNS w Cloudflare (peyton/rita.ns.cloudflare.com, delegacja w NAS
 - [ ] Kontrola liczności: 112 941 lokali, 86 794 czystych, 2805 statystyk, 341 stron. Mediana R12 dla Krakowa: 14 983 zł/m².
 - [ ] Próbny przebieg aktualizacji już na serwerze: `fetch_rcn` (ostatnie 12 miesięcy) → … → `refresh_pages`. To sprawdza cały łańcuch importu w środowisku produkcyjnym.
 
+**7.12.2026 – szablony stron wdrożone** (commit 8ef6343, kopia przed migracją `backups/sprzedanoza-20261207-2011-pre-deploy.dump`). Na serwerze: `load_locatives` (124), `compute_stats` (3050 statystyk, dane do 30.09.2026), `refresh_pages` (341 stron kwalifikuje się). Dla gości nadal „Wkrótce” i 404 na podstronach; obsługa po zalogowaniu widzi wszystko z paskiem „Podgląd”. Czasy renderowania na serwerze 0,01–0,17 s.
+
 ## Etap 7. Automatyzacja i monitoring (Claude, ok. 1 h)
 - [ ] **Import RCN co tydzień** (noc z niedzieli na poniedziałek, timer systemd): `fetch_rcn` za ostatnie 12 miesięcy → `normalize_rcn` → `geocode_units` → `assign_areas` → `refresh_feed_months` → `compute_stats` → `refresh_pages`. Zapisuje log, a przy błędzie wysyła e-mail.
 - [ ] **Kopia bazy co noc:** `pg_dump` do `/var/backups` (7 dni na serwerze) i wysyłka `rclone` do Cloudflare R2 (30 dni i 12 kopii miesięcznych). **Raz w miesiącu test odtworzenia** kopii do tymczasowej bazy.
