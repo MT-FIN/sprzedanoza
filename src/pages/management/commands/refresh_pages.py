@@ -18,7 +18,10 @@ class Command(BaseCommand):
     def handle(self, *args, **o):
         city = Area.objects.get(kind=Area.Kind.CITY, slug=o["city"])
         threshold, now = settings.MIN_TRANSACTIONS_PER_PAGE, timezone.now()
-        area_n = dict(PriceStat.objects.filter(period="R12", market="all", segment="all", area__isnull=False)
+        until = PriceStat.objects.filter(area=city, period="R12").order_by("-period_end").values_list(
+            "period_end", flat=True).first()
+        area_n = dict(PriceStat.objects.filter(period="R12", period_end=until, market="all", segment="all",
+                                               area__isnull=False)
                       .filter(area__in=list(Area.objects.filter(city=city).values_list("id", flat=True)) + [city.id])
                       .values_list("area_id", "n"))
         street_n = dict(PriceStat.objects.filter(period="R24", market="all", segment="all", street__city=city)

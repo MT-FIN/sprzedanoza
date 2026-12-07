@@ -1,0 +1,93 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:clamp(18px,3vw,24px)">
+    {% include "site/inc/crumbs.html" %}
+    <div class="stack">
+      <div class="eyebrow">Ulica{% if neighbourhood %} · {{ neighbourhood.label }}{% endif %}{% if district %} · {{ district.label }}{% endif %} · {{ city.label }}</div>
+      <h1 id="h1" class="h1 street">Ceny mieszkań {{ street.phrase }}</h1>
+    </div>
+    {% if stat %}
+    <div class="hero-cols" style="gap:18px 40px">
+      <div class="stack-6" style="flex:0 1 auto">
+        <div class="lead">Mediana ceny za m² · ostatnie 24 miesiące</div>
+        <div class="big street">{{ stat.median|pl_int }}<span class="unit">zł/m²</span></div>
+      </div>
+      <div class="strip">
+        <div><div class="k">Transakcje · 24 mies.</div><div class="v">{{ stat.n|pl_int }}</div></div>
+        {% for v in vs %}<div><div class="k">vs {{ v.area.label }}</div><div class="v{% if v.diff < 0 %} down{% endif %}">{{ v.diff|pl_pct }}</div></div>{% endfor %}
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center">
+      <div class="badge">{{ badge }}</div>
+      <div class="lead" style="font-size:13px">Dla ulic liczymy z 24 miesięcy, dla osiedli i dzielnic – z 12.</div>
+    </div>
+    {% else %}
+    <div class="few">
+      <div class="few-head">
+        <span class="few-ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F0A35E" stroke-width="2" stroke-linecap="round"><path d="M4 20V12M10 20V8M16 20v-4M2 20h20"/></svg></span>
+        <div><h2>Za mało transakcji, by podać cenę dla tej ulicy</h2>
+          <p>Statystykę pokazujemy od 10 transakcji. Sprawdź ceny dla większego obszaru:</p></div>
+      </div>
+      <div class="few-cards">{% for f in fallbacks %}
+        {% if f.url %}<a class="few-card" href="{{ f.url }}">{% else %}<div class="few-card">{% endif %}
+          <span class="t">{% if f.area.kind != "miasto" %}{{ f.kind|capfirst }} {% endif %}{{ f.area.label }}</span>
+          <span class="v">{{ f.stat.median|pl_int }} <small>zł/m²</small></span>
+          <span class="n">{{ f.stat.n|pl_int }} {{ f.stat.n|plural:"transakcja" }}</span>
+        {% if f.url %}</a>{% else %}</div>{% endif %}{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<main class="wrap main">
+  <div class="layout">
+    <div class="content tight">
+      {% if meta.page.intro %}<div class="intro">{{ meta.page.intro|linebreaks }}</div>{% endif %}
+      {% if stat %}<div class="pair">
+        <section class="card" aria-labelledby="por-h">
+          <div class="sec-h"><div class="label">01 / Porównanie</div><h2 id="por-h" class="h2 sm">{{ street.name }} na tle okolicy</h2></div>
+          {% for c in compare %}<div class="hbar"><span{% if c.strong %} style="font-weight:700"{% endif %}>{{ c.label }}</span><b>{{ c.value }}</b><div aria-hidden="true"><i style="width:{{ c.w }}%;background:{{ c.color }}"></i></div></div>{% endfor %}
+          <div class="cap">zł/m² · ulica 24 mies., osiedle i dzielnica 12 mies. · oś od zera</div>
+        </section>
+        {% if box %}<section class="card" aria-labelledby="roz-h">
+          <div class="sec-h"><div class="label">02 / Rozkład</div><h2 id="roz-h" class="h2 sm">Rozkład cen</h2></div>
+          <div class="boxplot" role="img" aria-label="Rozkład cen za m²: 10% transakcji poniżej {{ box.v.p10 }}, połowa między {{ box.v.q1 }} a {{ box.v.q3 }}, mediana {{ box.v.median }}, 10% powyżej {{ box.v.p90 }} zł/m²">
+            <div class="wh" style="left:{{ box.p10 }}%;width:{{ box.ww }}%"></div>
+            <div class="tk" style="left:{{ box.p10 }}%"></div><div class="tk" style="left:{{ box.p90 }}%"></div>
+            <div class="bx" style="left:{{ box.q1 }}%;width:{{ box.w }}%"></div>
+            <div class="md" style="left:{{ box.med }}%"></div>
+            <div class="mv" style="left:{{ box.med }}%">{{ box.v.median }}</div>
+          </div>
+          <div class="boxlabels" aria-hidden="true">
+            <span style="left:{{ box.p10 }}%">P10<br>{{ box.v.p10 }}</span><span style="left:{{ box.q1 }}%">Q1<br>{{ box.v.q1 }}</span>
+            <span style="left:{{ box.q3 }}%">Q3<br>{{ box.v.q3 }}</span><span style="left:{{ box.p90 }}%">P90<br>{{ box.v.p90 }}</span>
+          </div>
+          <p class="cap-13" style="color:var(--ink-2);font-size:14px">Prostokąt to środkowa połowa transakcji, kreska – mediana. Wąsy obejmują 80% transakcji.</p>
+        </section>{% endif %}
+      </div>{% endif %}
+
+      {% include "site/inc/ad.html" with slot="street-mid" %}
+
+      {% if estimate %}<section class="estbar" aria-label="Szacunek i rata">
+        <div class="estbar-in">
+          <div class="stack" style="gap:4px"><div class="est-k">Mieszkanie {{ estimate.m2 }} m² {{ street.phrase }}</div>
+            <div class="v">ok. {{ estimate.est|pl_tys }} <small>tys. zł</small></div></div>
+          <a class="btn" href="/kalkulatory/rata-kredytu/?cena={{ estimate.price }}">Sprawdź ratę {% include "site/inc/arrow.svg" %}</a>
+        </div>
+        {% if PARTNER_MORTGAGE_URL %}<div class="partner">
+          <div class="partner-t"><span class="tag">Partner</span><span>Porównaj oferty kredytu na {{ estimate.est|pl_tys }} tys. zł</span></div>
+          <a class="btn-o" href="{{ PARTNER_MORTGAGE_URL }}" rel="sponsored noopener" target="_blank">Porównaj oferty</a>
+        </div>{% endif %}
+      </section>{% endif %}
+
+      {% if others %}<section class="sec" aria-labelledby="inne-h">
+        <div class="sec-h"><div class="label">{% if stat %}03{% else %}01{% endif %} / Okolica</div><h2 id="inne-h" class="h2 sm">Inne ulice w okolicy</h2></div>
+        <div class="cards">{% for s in others %}<a class="scard" href="{{ s.url }}"><span class="t">{{ s.name }}</span><span class="v">{{ s.median }} <small>zł/m² · {{ s.n|pl_int }} {{ s.n|plural:"transakcja" }}</small></span></a>{% endfor %}</div>
+      </section>{% endif %}
+    </div>
+    <aside class="aside" aria-label="Panel boczny">{% include "site/inc/ad.html" with slot="street-side" tall=True %}</aside>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% load pl %}<div class="kpis">
+  {% for m in markets %}{% if forloop.first %}
+  <div class="kpi"><div class="k">Transakcje</div><div class="v">{{ m.stat.n|pl_int }}</div><div class="s">w 12 miesięcy</div></div>
+  <div class="kpi"><div class="k">Zmiana r/r</div>
+    {% if m.yoy is not None %}<div class="v">{{ m.yoy|pl_pct }}{% if spark %}<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ spark }}" fill="none" stroke="#8FB0FF" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>{% endif %}</div>
+    <div class="s">12 mies. vs poprzednie 12 mies.</div>{% else %}<div class="v na">Za mało danych</div><div class="s">brak porównania rok do roku</div>{% endif %}
+  </div>
+  {% else %}
+  <div class="kpi"><div class="k"><span class="sw{% if m.key == 'wtorny' %} sec{% endif %}" aria-hidden="true"></span>Rynek {% if m.key == "pierwotny" %}pierwotny{% else %}wtórny{% endif %}</div>
+    {% if m.stat %}<div class="v">{{ m.stat.median|pl_int }}</div><div class="s">zł/m² · mediana · {{ m.stat.n|pl_int }} {{ m.stat.n|plural:"transakcja" }}</div>
+    {% else %}<div class="v na">Za mało danych</div><div class="s">mniej niż 10 transakcji</div>{% endif %}
+  </div>
+  {% endif %}{% endfor %}
+</div>
+<div class="note">{% include "site/inc/info.svg" %}<span>Ceny pierwotne z aktów notarialnych dotyczą często umów zawartych 1–3 lata wcześniej.</span></div>
+<div class="badge">{{ badge }}</div>

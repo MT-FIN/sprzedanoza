@@ -1,0 +1,4 @@
+{% load pl %}{% if streets %}<section id="ulice" class="sec" aria-labelledby="ulice-h">
+  <div class="sec-h"><div class="label">{{ num }} / Ulice</div><h2 id="ulice-h" class="h2">{{ heading }}</h2></div>
+  <div class="cards">{% for s in streets %}<a class="scard" href="{{ s.url }}"><span class="t">{{ s.name }}</span><span class="v">{{ s.median }} <small>zł/m² · {{ s.n|pl_int }} {{ s.n|plural:"transakcja" }}</small></span></a>{% endfor %}</div>
+</section>{% endif %}

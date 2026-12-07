@@ -1,0 +1,4 @@
+{% if faq %}<section id="faq" class="sec" aria-labelledby="faq-h">
+  <div class="sec-h"><div class="label">{{ num }} / Pytania</div><h2 id="faq-h" class="h2">Pytania i odpowiedzi</h2></div>
+  <div class="faq">{% for f in faq %}<details><summary>{{ f.q }}</summary><p>{{ f.a }}</p></details>{% endfor %}</div>
+</section>{% endif %}

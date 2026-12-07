@@ -1,0 +1,125 @@
+# Odmiana nazw obszarów do tytułów: rodzaj<TAB>nazwa<TAB>fraza z przyimkiem. Ładowanie: manage.py load_locatives --city krakow
+miasto	Kraków	w Krakowie
+dzielnica	Bieńczyce	w Bieńczycach
+dzielnica	Bieżanów-Prokocim	w Bieżanowie-Prokocimiu
+dzielnica	Bronowice	w Bronowicach
+dzielnica	Czyżyny	w Czyżynach
+dzielnica	Dębniki	w Dębnikach
+dzielnica	Grzegórzki	w Grzegórzkach
+dzielnica	Krowodrza	na Krowodrzy
+dzielnica	Mistrzejowice	w Mistrzejowicach
+dzielnica	Nowa Huta	w Nowej Hucie
+dzielnica	Podgórze	w Podgórzu
+dzielnica	Podgórze Duchackie	w Podgórzu Duchackim
+dzielnica	Prądnik Biały	na Prądniku Białym
+dzielnica	Prądnik Czerwony	na Prądniku Czerwonym
+dzielnica	Stare Miasto	na Starym Mieście
+dzielnica	Swoszowice	w Swoszowicach
+dzielnica	Wzgórza Krzesławickie	na Wzgórzach Krzesławickich
+dzielnica	Zwierzyniec	na Zwierzyńcu
+dzielnica	Łagiewniki-Borek Fałęcki	w Łagiewnikach-Borku Fałęckim
+osiedle	Azory	na Azorach
+osiedle	Białe Morza	na Białych Morzach
+osiedle	Bielany	na Bielanach
+osiedle	Bieńczyce	w Bieńczycach
+osiedle	Bieżanów	w Bieżanowie
+osiedle	Bodzów	w Bodzowie
+osiedle	Borek Fałęcki	w Borku Fałęckim
+osiedle	Branice	w Branicach
+osiedle	Bronowice	w Bronowicach
+osiedle	Bronowice Małe	w Bronowicach Małych
+osiedle	Bronowice Wielkie	w Bronowicach Wielkich
+osiedle	Błonia	na Błoniach
+osiedle	Cegielniana	na Cegielnianej
+osiedle	Chełm	na Chełmie
+osiedle	Czarna Wieś	na Czarnej Wsi
+osiedle	Czyżyny	w Czyżynach
+osiedle	Dąbie	na Dąbiu
+osiedle	Dębniki	na Dębnikach
+osiedle	Grzegórzki	na Grzegórzkach
+osiedle	Grębałów	w Grębałowie
+osiedle	Górka Narodowa	na Górce Narodowej
+osiedle	Jugowice	w Jugowicach
+osiedle	Kabel	na Kablu
+osiedle	Kantorowice	w Kantorowicach
+osiedle	Kazimierz	na Kazimierzu
+osiedle	Kleparz	na Kleparzu
+osiedle	Kliny	na Klinach
+osiedle	Kobierzyn	w Kobierzynie
+osiedle	Kombinat	na Kombinacie
+osiedle	Kosocice	w Kosocicach
+osiedle	Kostrze	w Kostrzu
+osiedle	Kozłówka	na Kozłówce
+osiedle	Kościelniki	w Kościelnikach
+osiedle	Krowodrza	na Krowodrzy
+osiedle	Krowodrza Górka	na Krowodrzy Górce
+osiedle	Krzesławice	w Krzesławicach
+osiedle	Kujawy	na Kujawach
+osiedle	Kurdwanów	na Kurdwanowie
+osiedle	Las Wolski	w Lesie Wolskim
+osiedle	Lubocza	na Luboczy
+osiedle	Ludwinów	na Ludwinowie
+osiedle	Małe Błonia	na Małych Błoniach
+osiedle	Mistrzejowice	w Mistrzejowicach
+osiedle	Mogiła	w Mogile
+osiedle	Mydlniki	w Mydlnikach
+osiedle	Nowa Huta	w Nowej Hucie
+osiedle	Nowa Wieś	na Nowej Wsi
+osiedle	Nowy Świat	na Nowym Świecie
+osiedle	Olsza	na Olszy
+osiedle	Olszanica	na Olszanicy
+osiedle	Olszyny	na Olszynach
+osiedle	Opatkowice	w Opatkowicach
+osiedle	Osiedle Oficerskie	na Osiedlu Oficerskim
+osiedle	Piasek	na Piasku
+osiedle	Piaski Wielkie	w Piaskach Wielkich
+osiedle	Pleszów	w Pleszowie
+osiedle	Prokocim	na Prokocimiu
+osiedle	Przedmieście Warszawskie	na Przedmieściu Warszawskim
+osiedle	Przegorzały	na Przegorzałach
+osiedle	Przewóz	w Przewozie
+osiedle	Przylasek Rusiecki	w Przylasku Rusieckim
+osiedle	Prądnik Biały	na Prądniku Białym
+osiedle	Prądnik Czerwony	na Prądniku Czerwonym
+osiedle	Pychowice	w Pychowicach
+osiedle	Płaszów	na Płaszowie
+osiedle	Rajsko	w Rajsku
+osiedle	Rakowice	na Rakowicach
+osiedle	Ruczaj	na Ruczaju
+osiedle	Ruszcza	w Ruszczy
+osiedle	Rybitwy	w Rybitwach
+osiedle	Rżąka	na Rżące
+osiedle	Sidzina	w Sidzinie
+osiedle	Skotniki	w Skotnikach
+osiedle	Soboniowice	w Soboniowicach
+osiedle	Stare Miasto	na Starym Mieście
+osiedle	Stare Podgórze	na Starym Podgórzu
+osiedle	Stradom	na Stradomiu
+osiedle	Swoszowice	w Swoszowicach
+osiedle	Tonie	w Toniach
+osiedle	Tyniec	w Tyńcu
+osiedle	Wadów	w Wadowie
+osiedle	Wesoła I	na Wesołej I
+osiedle	Wesoła II	na Wesołej II
+osiedle	Witkowice	w Witkowicach
+osiedle	Wola Duchacka	na Woli Duchackiej
+osiedle	Wola Justowska	na Woli Justowskiej
+osiedle	Wolica	w Wolicy
+osiedle	Wróblowice	we Wróblowicach
+osiedle	Wróżenice	we Wróżenicach
+osiedle	Wyciąże	w Wyciążu
+osiedle	Wzgórza Krzesławickie	na Wzgórzach Krzesławickich
+osiedle	Węgrzynowice	w Węgrzynowicach
+osiedle	Zabłocie	na Zabłociu
+osiedle	Zakamycze	na Zakamyczu
+osiedle	Zakrzówek	na Zakrzówku
+osiedle	Zalew Nowohucki	nad Zalewem Nowohuckim
+osiedle	Zbydniowice	w Zbydniowicach
+osiedle	Zesławice	w Zesławicach
+osiedle	Zwierzyniec	na Zwierzyńcu
+osiedle	Złocień	na Złocieniu
+osiedle	Łagiewniki	w Łagiewnikach
+osiedle	Łobzów	na Łobzowie
+osiedle	Łuczanowice	w Łuczanowicach
+osiedle	Łęg	na Łęgu
+osiedle	Żabiniec	na Żabińcu

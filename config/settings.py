@@ -23,6 +23,12 @@ CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 ADMIN_URL = os.environ.get("DJANGO_ADMIN_URL", "admin/")  # na produkcji nieoczywista ścieżka
 # Do startu publicznego: robots.txt blokuje wszystko, każda odpowiedź ma X-Robots-Tag: noindex.
 SITE_PUBLIC = os.environ.get("SITE_PUBLIC", "0") == "1"
+SITE_URL = os.environ.get("SITE_URL", "https://sprzedanoza.pl")  # adresy kanoniczne i sitemap
+# Reklamy: off | placeholder (zarezerwowane, oznaczone miejsca – podgląd układu) | adsense
+ADS_MODE = os.environ.get("ADS_MODE", "placeholder")
+ADSENSE_CLIENT = os.environ.get("ADSENSE_CLIENT", "")
+# Moduł partnerski kredytów: bez adresu partnera moduł się nie wyświetla (nie pokazujemy fikcyjnego partnera)
+PARTNER_MORTGAGE_URL = os.environ.get("PARTNER_MORTGAGE_URL", "")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -62,6 +68,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "pages.context.site",
             ],
         },
     },
@@ -90,6 +97,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "/static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = Path(os.environ.get("DJANGO_STATIC_ROOT", BASE_DIR / "staticfiles"))
 if not DEBUG:  # nazwy plików z hashem -> nginx może cache'ować je na długo
     STORAGES = {

@@ -1,0 +1,43 @@
+{% load pl %}{# Wykres trendu: SVG + HTML z serwera; wybór punktu i okresu w site.js. #}
+<section id="trend" class="card" aria-labelledby="trend-h" data-trend>
+  <div class="row-between">
+    <div class="sec-h"><div class="label">{{ num }} / Trend</div><h2 id="trend-h" class="h2">Jak zmieniały się ceny</h2></div>
+    {% if trend_q and trend_y %}<div role="group" aria-label="Okres" class="seg light">
+      <button type="button" aria-pressed="true" data-period="q">Kwartalnie</button>
+      <button type="button" aria-pressed="false" data-period="y">Rocznie</button>
+    </div>{% endif %}
+  </div>
+  {% for key, t in trends %}
+  <div class="stack" data-period-panel="{{ key }}"{% if not forloop.first %} hidden{% endif %} style="gap:18px">
+    <div class="chart-head"><div class="chart-val"><span data-sel-value>{{ t.selected.value }}</span> <small>zł/m²</small></div>
+      <div class="chart-sel"><span data-sel-label>{{ t.selected.full }}</span> · mediana</div></div>
+    <div>
+      <div class="chart" role="img" aria-label="Wykres: mediana ceny za m², {{ t.dots.0.full }} – {{ t.selected.full }}">
+        {% for g in t.grid %}<div class="gl" style="top:{{ g.top }}%"><span>{{ g.label }}</span></div>{% endfor %}
+        {% if t.bars %}<div class="bars" aria-hidden="true">{% for d in t.dots %}<div><i style="height:{{ d.bar_h }}%"></i></div>{% endfor %}</div>{% endif %}
+        <svg class="line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="{{ t.area }}" fill="#1F4FD1" fill-opacity="0.07"/>
+          <polyline points="{{ t.line }}" fill="none" stroke="#1F4FD1" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+        </svg>
+        {% for d in t.dots %}
+        <div class="vline" data-i="{{ d.i }}" style="left:{{ d.left }}%"{% if not d.selected %} hidden{% endif %} aria-hidden="true"></div>
+        <div class="tip" data-i="{{ d.i }}" style="left:{{ d.left }}%;top:{{ d.top }}%;transform:translate({{ d.tx }},calc(-100% - 14px))"{% if not d.selected %} hidden{% endif %} aria-hidden="true"><div>{{ d.full }}</div><div>{{ d.value }} zł/m²</div></div>
+        <div class="dot{% if d.selected %} on{% endif %}" data-i="{{ d.i }}" style="left:{{ d.left }}%;top:{{ d.top }}%" aria-hidden="true"></div>
+        {% endfor %}
+        <div class="hits">{% for d in t.dots %}<button type="button" aria-label="{{ d.full }}: {{ d.value }} zł/m², {{ d.n|pl_int }} {{ d.n|plural:'transakcja' }}" aria-pressed="{% if d.selected %}true{% else %}false{% endif %}" data-i="{{ d.i }}" data-v="{{ d.value }}" data-l="{{ d.full }}"></button>{% endfor %}</div>
+      </div>
+      <div class="xaxis" aria-hidden="true">{% for d in t.dots %}<div>{{ d.xl1 }}{% if d.xl2 %}<br>{{ d.xl2 }}{% endif %}</div>{% endfor %}</div>
+    </div>
+    <div class="legend-row">
+      <div class="legend-items"><span><i class="lg-line" aria-hidden="true"></i>Mediana zł/m²</span>{% if t.bars %}<span><i class="lg-bar" aria-hidden="true"></i>Liczba transakcji</span>{% endif %}</div>
+      <span class="badge-light">Dane do {{ until|pl_date }} · RCN (GUGiK)</span>
+    </div>
+    <div class="summary">{{ t.summary }}</div>
+    <details class="data"><summary>Pokaż dane w tabeli</summary>
+      <table><thead><tr><th>Okres</th><th class="r">Mediana</th><th class="r">Transakcje</th></tr></thead><tbody>
+      {% for d in t.dots %}<tr><td>{{ d.full }}</td><td class="r b">{{ d.value }} zł/m²</td><td class="r">{{ d.n|pl_int }}</td></tr>{% endfor %}
+      </tbody></table>
+    </details>
+  </div>
+  {% endfor %}
+</section>

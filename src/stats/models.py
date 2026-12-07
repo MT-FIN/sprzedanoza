@@ -12,7 +12,8 @@ MIN_N_STAT = 10
 class PriceStat(models.Model):
     """Statystyka dla obszaru albo ulicy w okresie. Przeliczana po imporcie (compute_stats).
     Zakres (żeby liczba wierszy nie eksplodowała w skali kraju): Q i segmenty tylko dla miast i dzielnic;
-    osiedla R12/Y; ulice tylko R24 i market=all. Niepełne kwartały (FeedMonth.is_complete) nie są liczone."""
+    osiedla R12/Y; ulice tylko R24 i market=all. R12 liczymy dla dwóch okien: bieżącego (period_end = Feed.data_until)
+    i poprzedniego (rok wcześniej) – do zmiany r/r. Niepełne kwartały (FeedMonth.is_complete) nie są liczone."""
 
     class Period(models.TextChoices):
         QUARTER = "Q"
@@ -37,6 +38,8 @@ class PriceStat(models.Model):
     median_ppm = models.DecimalField(max_digits=9, decimal_places=2)
     p25_ppm = models.DecimalField(max_digits=9, decimal_places=2)
     p75_ppm = models.DecimalField(max_digits=9, decimal_places=2)
+    p10_ppm = models.DecimalField(max_digits=9, decimal_places=2, null=True)  # rozkład na stronie ulicy
+    p90_ppm = models.DecimalField(max_digits=9, decimal_places=2, null=True)
     mean_ppm = models.DecimalField(max_digits=9, decimal_places=2)  # do porównań z NBP (NBP podaje średnie)
     median_price = models.DecimalField(max_digits=14, decimal_places=2)
     median_area_m2 = models.DecimalField(max_digits=7, decimal_places=2)

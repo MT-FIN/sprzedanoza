@@ -2,7 +2,7 @@
 from django.conf import settings
 from django.db import connection
 from django.http import HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -12,10 +12,15 @@ def coming_soon(request):
     return render(request, "coming_soon.html")
 
 
+def redirect_calc(request):
+    return redirect("calc_mortgage", permanent=False)
+
+
 @require_GET
 def robots_txt(request):
     if settings.SITE_PUBLIC:
-        body = "User-agent: *\nDisallow: /static/admin/\n"
+        body = ("User-agent: *\nDisallow: /static/admin/\nDisallow: /szukaj/\n\n"
+                f"Sitemap: {settings.SITE_URL.rstrip('/')}/sitemap.xml\n")
     else:
         body = "User-agent: *\nDisallow: /\n"
     return HttpResponse(body, content_type="text/plain; charset=utf-8")

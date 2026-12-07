@@ -1,0 +1,25 @@
+{% load pl %}{# Przełącznik rynku + liczba kluczowa + zakres kwartylowy. Bez JS widoczny tylko blok „Wszystkie”. #}
+<div role="group" aria-label="Rynek" class="seg dark" data-market-group>
+  {% for m in markets %}<button type="button" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" data-market="{{ m.key }}"{% if not m.stat %} disabled title="Za mało danych · mniej niż 10 transakcji"{% endif %}>{{ m.label }}</button>{% endfor %}
+</div>
+{% for m in markets %}{% if m.stat %}
+<div class="stack" data-market-panel="{{ m.key }}"{% if not forloop.first %} hidden{% endif %} style="gap:clamp(18px,3vw,26px)">
+  <div class="stack-6">
+    <div class="lead">Mediana ceny za m² · {{ m.desc }} · ostatnie 12 miesięcy</div>
+    <div class="big">{{ m.stat.median|pl_int }}<span class="unit">zł/m²</span></div>
+  </div>
+  {% if vs and forloop.first %}<div class="pills">{% for v in vs %}<span class="pill"><strong>{{ v.diff|pl_pct }}</strong> vs {{ v.area.label }}</span>{% endfor %}</div>{% endif %}
+  <div class="stack">
+    <div class="half">Połowa transakcji: <strong>{{ m.stat.q1|pl_int }} – {{ m.stat.q3|pl_int }} zł/m²</strong></div>
+    {% if show_range %}<div class="rangebar" aria-hidden="true">
+      <div class="track"></div>
+      <div class="box" style="left:{{ m.range.q1 }}%;width:{{ m.range.w }}%"></div>
+      <div class="med" style="left:{{ m.range.med }}%"></div>
+      <span style="left:0">{{ m.range.lo }}</span>
+      <span class="lbl" style="left:{{ m.range.q1 }}%">Q1</span>
+      <span class="lbl" style="left:{{ m.range.q3 }}%">Q3</span>
+      <span style="right:0">{{ m.range.hi }}</span>
+    </div>{% endif %}
+  </div>
+</div>
+{% endif %}{% endfor %}

@@ -1,0 +1,34 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero home-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:24px">
+    <div class="eyebrow">Rejestr Cen Nieruchomości · akty notarialne</div>
+    <h1 id="h1" class="h1">Ile naprawdę płaci się za m² na Twoim osiedlu <span class="sub">– z aktów notarialnych, nie z ogłoszeń</span></h1>
+    <form class="home-search" role="search" action="/szukaj/" method="get" data-search>
+      <label for="home-q" class="sr-only">Wpisz miasto, dzielnicę, osiedle lub ulicę</label>
+      <svg class="search-ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5A6474" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="home-q" name="q" type="search" autocomplete="off" placeholder="Wpisz miasto, dzielnicę, osiedle lub ulicę"
+             role="combobox" aria-expanded="false" aria-controls="home-sugg" aria-autocomplete="list">
+      <ul class="sugg" id="home-sugg" role="listbox" hidden></ul>
+    </form>
+  </div>
+</section>
+<main class="wrap main">
+  <div class="content" style="max-width:none">
+    <section id="miasta" class="sec" aria-labelledby="m-h">
+      <div class="sec-h"><div class="label">01 / Miasta</div><h2 id="m-h" class="h2">Ceny mieszkań w miastach</h2></div>
+      <div class="city-cards">{% for c in cities %}
+        {% if c.url %}<a class="city-card" href="{{ c.url }}">{% else %}<div class="city-card">{% endif %}
+          <span class="t">{{ c.city.label }}</span>
+          <span class="v">{{ c.stat.median|pl_int }} <small>zł/m²</small></span>
+          <span class="m">mediana 12 mies. · {{ c.stat.n|pl_int }} {{ c.stat.n|plural:"transakcja" }}{% if c.yoy is not None %} · <span class="{% if c.yoy >= 0 %}up{% else %}down{% endif %}">{{ c.yoy|pl_pct }}</span> r/r{% endif %}</span>
+          <span class="m">Dane do {{ c.until|pl_date }}</span>
+        {% if c.url %}</a>{% else %}</div>{% endif %}{% endfor %}
+      </div>
+      <p class="cap-13">Kolejne miasta dodajemy stopniowo – Warszawa, Poznań i Gdańsk są w przygotowaniu.</p>
+    </section>
+    {% include "site/inc/calcs.html" with num="02" %}
+    {% include "site/inc/datablock.html" with num="03" %}
+  </div>
+</main>
+{% endblock %}

@@ -1,5 +1,6 @@
-"""PriceStat dla miasta: R12 (miasto/dzielnice/osiedla), R24 (ulice), Y (miasto/dzielnice/osiedla), Q (miasto/dzielnice).
-Tylko lokale „czyste” z kompletnych miesięcy (FeedMonth.is_complete); zapisujemy wyłącznie n ≥ MIN_N_STAT."""
+"""PriceStat dla miasta: R12 (miasto/dzielnice/osiedla; bieżące i poprzednie okno), R24 (ulice),
+Y (miasto/dzielnice/osiedla), Q (miasto/dzielnice). Tylko lokale „czyste” z kompletnych miesięcy
+(FeedMonth.is_complete); zapisujemy wyłącznie n ≥ MIN_N_STAT. Na koniec przypisuje ulicom główne osiedle i dzielnicę."""
 from datetime import date
 
 from django.core.management.base import BaseCommand, CommandError
@@ -18,6 +19,8 @@ SELECT {subject} AS sid, {market_sel} AS market, count(*) AS n,
        percentile_cont(0.5)  WITHIN GROUP (ORDER BY u.ppm) AS med,
        percentile_cont(0.25) WITHIN GROUP (ORDER BY u.ppm) AS p25,
        percentile_cont(0.75) WITHIN GROUP (ORDER BY u.ppm) AS p75,
+       percentile_cont(0.10) WITHIN GROUP (ORDER BY u.ppm) AS p10,
+       percentile_cont(0.90) WITHIN GROUP (ORDER BY u.ppm) AS p90,
        avg(u.ppm) AS mean,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY u.ppm * u.area_m2) AS med_price,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY u.area_m2) AS med_area
@@ -29,6 +32,26 @@ WHERE u.is_clean AND u.city_id = %(city)s AND u.doc_date BETWEEN %(start)s AND %
 GROUP BY 1, 2
 HAVING count(*) >= %(min_n)s
 """
+
+
+STREET_AREAS_SQL = """
+WITH c AS (
+  SELECT street_id, {col} AS area_id, count(*) AS n,
+         row_number() OVER (PARTITION BY street_id ORDER BY count(*) DESC, {col}) AS rn
+  FROM rcn_unit WHERE is_clean AND city_id = %(city)s AND street_id IS NOT NULL AND {col} IS NOT NULL
+  GROUP BY 1, 2
+)
+UPDATE geo_street s SET {target} = c.area_id FROM c WHERE c.rn = 1 AND s.id = c.street_id
+"""
+
+
+def assign_street_areas(city):
+    """Ulica może przecinać kilka osiedli – bierzemy to, w którym leży najwięcej transakcji."""
+    with connection.cursor() as c:
+        c.execute("UPDATE geo_street SET main_neighbourhood_id = NULL, main_district_id = NULL WHERE city_id = %s",
+                  [city.id])
+        for col, target in (("neighbourhood_id", "main_neighbourhood_id"), ("district_id", "main_district_id")):
+            c.execute(STREET_AREAS_SQL.format(col=col, target=target), {"city": city.id})
 
 
 def complete_months(feed):
@@ -52,8 +75,11 @@ class Command(BaseCommand):
         # okna kroczące (kończą się na ostatnim kompletnym miesiącu)
         r12 = (add_months(until.replace(day=1), -11), until)
         r24 = (add_months(until.replace(day=1), -23), until)
+        r12_prev = (add_months(until.replace(day=1), -23), month_end(add_months(until.replace(day=1), -12)))
         for s in ("city", "district", "neighbourhood"):
             jobs.append((s, "R12", *r12, True))
+            if all(add_months(r12_prev[0], k) in months for k in range(12)):
+                jobs.append((s, "R12", *r12_prev, True))
         jobs.append(("street", "R24", *r24, False))
         # pełne lata i kwartały (tylko gdy wszystkie miesiące kompletne)
         for y in range(min(months).year, until.year + 1):
@@ -75,12 +101,13 @@ class Command(BaseCommand):
                 for market_sel, market_where in variants:
                     c.execute(SQL.format(subject=SUBJECTS[subject], market_sel=market_sel, market_where=market_where),
                               {"city": city.id, "start": start, "end": end, "min_n": MIN_N_STAT})
-                    for sid, market, n, n_unk, med, p25, p75, mean, med_price, med_area in c.fetchall():
+                    for sid, market, n, n_unk, med, p25, p75, p10, p90, mean, med_price, med_area in c.fetchall():
                         objs.append(PriceStat(
                             area_id=None if subject == "street" else sid, street_id=sid if subject == "street" else None,
                             period=period, period_start=start, period_end=end, market=market, segment="all", n=n,
                             n_unknown_market=n_unk if market == "all" else 0, median_ppm=round(med, 2),
-                            p25_ppm=round(p25, 2), p75_ppm=round(p75, 2), mean_ppm=round(mean, 2),
+                            p25_ppm=round(p25, 2), p75_ppm=round(p75, 2), p10_ppm=round(p10, 2),
+                            p90_ppm=round(p90, 2), mean_ppm=round(mean, 2),
                             median_price=round(med_price, 2), median_area_m2=round(med_area, 2),
                             rules_version=RULES_VERSION))
         with transaction.atomic():
@@ -88,6 +115,7 @@ class Command(BaseCommand):
             PriceStat.objects.filter(area=city).delete()
             PriceStat.objects.filter(street__city=city).delete()
             PriceStat.objects.bulk_create(objs, batch_size=2000)
+            assign_street_areas(city)
         by_period = {}
         for x in objs:
             by_period[x.period] = by_period.get(x.period, 0) + 1

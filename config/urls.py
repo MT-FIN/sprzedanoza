@@ -1,8 +1,9 @@
 from django.conf import settings
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, re_path
 
 from config import views
+from pages import views as site
 
 admin.site.site_header = "SprzedanoZa.pl – zaplecze"
 admin.site.site_title = "SprzedanoZa.pl"
@@ -11,5 +12,15 @@ urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     path("robots.txt", views.robots_txt),
     path("healthz", views.healthz),
-    path("", views.coming_soon, name="home"),
+    path("sitemap.xml", site.sitemap),
+    path("", site.home, name="home"),
+    path("metodologia/", site.methodology, name="methodology"),
+    path("kalkulatory/", views.redirect_calc),
+    path("kalkulatory/rata-kredytu/", site.calc_mortgage, name="calc_mortgage"),
+    path("szukaj/", site.search_page, name="search"),
+    path("szukaj/podpowiedzi", site.suggest, name="suggest"),
+    re_path(r"^(?P<city>[a-z0-9-]+)/$", site.area_page, name="city"),
+    re_path(r"^(?P<city>[a-z0-9-]+)/ulica/(?P<slug>[a-z0-9-]+)/$", site.street_page, name="street"),
+    re_path(r"^(?P<city>[a-z0-9-]+)/(?P<kind>dzielnica|osiedle)/(?P<slug>[a-z0-9-]+)/$", site.area_page,
+            name="area"),
 ]

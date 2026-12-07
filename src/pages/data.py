@@ -1,0 +1,455 @@
+"""Kontekst stron miasta, dzielnicy, osiedla i ulicy.
+
+Twarde zasady (brief, HANDOFF rozdz. 7): tylko agregaty z PriceStat (n ≥ 10), nigdy pojedyncze lokale;
+okno 12 mies. dla obszarów, 24 mies. dla ulic; rynek pierwotny i wtórny osobno z adnotacją.
+"""
+from dataclasses import dataclass
+
+from django.contrib.gis.db.models.functions import PointOnSurface
+from django.contrib.gis.geos import Polygon
+from django.db.models import Max
+
+from geo.models import Area, Street
+from pages import charts
+from pages.models import Page
+from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form, quarter_label
+from rcn.dates import add_months, month_end
+from rcn.models import Feed
+from stats.models import PriceStat
+
+MARKETS = (("all", "Wszystkie", "wszystkie transakcje"),
+           ("pierwotny", "Pierwotny", "rynek pierwotny"),
+           ("wtorny", "Wtórny", "rynek wtórny"))
+ROMAN = ("I", "II", "III", "IV")
+DEFAULT_M2 = 50
+
+
+@dataclass
+class Stat:
+    median: float
+    q1: float
+    q3: float
+    n: int
+    p10: float | None = None
+    p90: float | None = None
+
+    @classmethod
+    def of(cls, ps):
+        f = lambda v: float(v) if v is not None else None  # noqa: E731
+        return cls(f(ps.median_ppm), f(ps.p25_ppm), f(ps.p75_ppm), ps.n, f(ps.p10_ppm), f(ps.p90_ppm))
+
+
+def diff_pct(a, b):
+    return (a / b - 1) * 100 if a and b else None
+
+
+def area_path(area):
+    city = area if area.kind == Area.Kind.CITY else area.city
+    return f"/{city.slug}/" if area.kind == Area.Kind.CITY else f"/{city.slug}/{area.kind}/{area.slug}/"
+
+
+def street_path(street):
+    return f"/{street.city.slug}/ulica/{street.slug}/"
+
+
+def data_until(city):
+    return Feed.objects.filter(city=city).aggregate(m=Max("data_until"))["m"]
+
+
+class Site:
+    """Wspólne dla żądania: miasto, daty okien i lista stron, do których wolno linkować."""
+
+    def __init__(self, city, preview):
+        self.city, self.preview = city, preview
+        self.until = data_until(city)
+        self.prev_until = month_end(add_months(self.until.replace(day=1), -12)) if self.until else None
+        pages = (Page.objects.filter(path__startswith=f"/{city.slug}/").exclude(status=Page.Status.RETIRED)
+                 .values_list("path", "status", "eligible"))
+        self.links = {p for p, status, eligible in pages
+                      if eligible and (preview or status == Page.Status.APPROVED)}
+        self._breaks = None
+
+    def link(self, path):
+        return path if path in self.links else None
+
+    def r12(self, areas, market="all", end=None):
+        qs = PriceStat.objects.filter(area__in=areas, period="R12", period_end=end or self.until,
+                                      segment="all", market=market)
+        return {ps.area_id: Stat.of(ps) for ps in qs}
+
+    @property
+    def breaks(self):
+        """Progi kolorów kartogramu – jedne dla całego miasta (z median dzielnic)."""
+        if self._breaks is None:
+            districts = Area.objects.filter(city=self.city, kind=Area.Kind.DISTRICT)
+            meds = [s.median for s in self.r12(districts).values()]
+            self._breaks = charts.KRAKOW_BREAKS if self.city.slug == "krakow" else charts.quantile_breaks(meds)
+        return self._breaks
+
+    def badge(self, n, window=12):
+        txt = f"Dane do {fmt_date(self.until)} · {fmt_int(n)} {plural_form(n, 'transakcja')}"
+        return f"Okno {window} mies. · {txt}" if window != 12 else txt
+
+
+# --- elementy wspólne ---------------------------------------------------------------------------
+
+def hero_markets(cur, prev):
+    """Przełącznik rynku: dla każdego rynku mediana, kwartyle, n, zmiana r/r i pasek zakresu."""
+    base = cur.get("all")
+    lo, hi = charts.range_scale(base.q1, base.q3) if base else (0, 1)
+    out = []
+    for key, label, desc in MARKETS:
+        s = cur.get(key)
+        p = prev.get(key)
+        out.append({
+            "key": key, "label": label, "desc": desc, "stat": s,
+            "yoy": diff_pct(s.median, p.median) if s and p else None,
+            "range": {"lo": fmt_int(lo), "hi": fmt_int(hi), "q1": charts.pct_pos(s.q1, lo, hi),
+                      "q3": charts.pct_pos(s.q3, lo, hi), "med": charts.pct_pos(s.median, lo, hi),
+                      "w": f"{float(charts.pct_pos(s.q3, lo, hi)) - float(charts.pct_pos(s.q1, lo, hi)):.2f}"}
+            if s else None,
+        })
+    return out
+
+
+def estimate(stat, m2=DEFAULT_M2):
+    if not stat:
+        return None
+    est = stat.median * m2
+    return {"m2": m2, "median": round(stat.median), "q1": round(stat.q1), "q3": round(stat.q3),
+            "est": est, "lo": stat.q1 * m2, "hi": stat.q3 * m2, "price": int(round(est, -3))}
+
+
+def ranking(site, areas, reference, current_id=None):
+    """Tabela rankingowa / lista okolicy z paskami. reference – mediana dla kreski i różnic."""
+    stats = site.r12(areas)
+    rows = [(a, stats[a.id]) for a in areas if a.id in stats]
+    if not rows:
+        return None
+    meds = [s.median for _, s in rows]
+    lo = (int(min(meds)) // 1000) * 1000 - 1000
+    hi = -(-int(max(meds)) // 1000) * 1000
+    by_median = sorted(rows, key=lambda r: -r[1].median)
+    out = []
+    for rank, (a, s) in enumerate(by_median, 1):
+        d = diff_pct(s.median, reference)
+        out.append({
+            "id": a.id, "rank": f"{rank:02d}", "name": a.label, "url": site.link(area_path(a)),
+            "median": s.median, "median_fmt": fmt_int(s.median), "n": s.n, "diff": d, "diff_fmt": fmt_pct(d),
+            "up": (d or 0) >= 0, "w": charts.pct_pos(s.median, lo, hi), "current": a.id == current_id,
+        })
+    return {"rows": out, "ref_pos": charts.pct_pos(reference, lo, hi), "ref": reference,
+            "lo": lo, "hi": hi}
+
+
+def tiles(site, areas, stats, selected_id=None, reference=None):
+    """Kartogram kafelkowy. Kafelek bez statystyki (n < 10) jest szary i nieaktywny."""
+    items = []
+    for a in areas:
+        items.append((a.id, a.pos.x, a.pos.y))
+    grid, rows, cols = charts.tile_grid(items)
+    taken = set()
+    by_id = {a.id: a for a in areas}
+    cells = {}
+    for aid, (r, c) in grid.items():
+        a, s = by_id[aid], stats.get(aid)
+        cls = charts.ramp_class(s.median, site.breaks) if s else None
+        cells[(r, c)] = {
+            "id": aid, "name": a.label, "code": charts.short_code(a.label, taken), "stat": s,
+            "val": f"{s.median / 1000:.1f}".replace(".", ",") if s else "–",
+            "bg": charts.RAMP[cls][0] if s else "#F0F3F7", "fg": charts.RAMP[cls][1] if s else "#5A6474",
+            "url": site.link(area_path(a)), "median_fmt": fmt_int(s.median) if s else "",
+            "n": s.n if s else 0, "selected": aid == selected_id,
+            "diff": diff_pct(s.median, reference) if s and reference else None,
+        }
+    flat = [cells.get((r, c)) for r in range(rows) for c in range(cols)]
+    return {"cells": flat, "cols": cols, "legend": charts.legend(site.breaks)}
+
+
+def street_cards(site, qs, limit=6):
+    out = []
+    for ps in qs.select_related("street", "street__city")[: limit * 3]:
+        url = site.link(street_path(ps.street))
+        if url:
+            out.append({"name": ps.street.label, "url": url, "median": fmt_int(ps.median_ppm), "n": ps.n})
+        if len(out) == limit:
+            break
+    return out
+
+
+def streets_qs(site):
+    return PriceStat.objects.filter(period="R24", period_end=site.until, market="all", segment="all",
+                                    street__city=site.city).order_by("-n")
+
+
+def faq_for(area, cur, yoy):
+    s = cur["all"]
+    loc = area.locative
+    items = [{
+        "q": f"Ile kosztuje metr kwadratowy mieszkania {loc}?",
+        "a": f"Mediana ceny z {fmt_int(s.n)} {plural_form(s.n, 'transakcja')} z ostatnich 12 miesięcy wynosi "
+             f"{fmt_int(s.median)} zł/m². Połowa mieszkań sprzedała się w przedziale "
+             f"{fmt_int(s.q1)}–{fmt_int(s.q3)} zł/m².",
+    }]
+    if yoy is not None:
+        trend = "wzrosła" if yoy > 0 else "spadła"
+        items.append({
+            "q": f"Czy mieszkania {loc} drożeją?",
+            "a": f"Mediana z ostatnich 12 miesięcy {trend} o {fmt_pct(abs(yoy)).lstrip('+')} względem "
+                 f"poprzednich 12 miesięcy. Pojedyncze kwartały wahają się bardziej – trend widać na wykresie.",
+        })
+    items += [
+        {"q": "Skąd pochodzą te ceny?",
+         "a": "Z Rejestru Cen Nieruchomości prowadzonego przez GUGiK. To ceny zapisane w aktach notarialnych, "
+              "a nie ceny ofertowe z ogłoszeń. Dane agregujemy i aktualizujemy co miesiąc."},
+        {"q": "Czym jest mediana i dlaczego nie średnia?",
+         "a": "Mediana to cena środkowa: połowa mieszkań sprzedała się drożej, połowa taniej. Pojedyncze bardzo "
+              "drogie lub bardzo tanie transakcje nie zawyżają jej tak jak średniej."},
+        {"q": "Dlaczego ceny z rynku pierwotnego mogą być nieaktualne?",
+         "a": "Akt notarialny przy zakupie od dewelopera podpisuje się często 1–3 lata po zawarciu umowy "
+              "deweloperskiej, więc cena odzwierciedla rynek z momentu tej umowy."},
+        {"q": "Dlaczego nie pokazujecie pojedynczych transakcji?",
+         "a": "Pokazujemy wyłącznie agregaty: mediany, kwartyle i liczby transakcji. Statystykę publikujemy "
+              "dopiero przy co najmniej 10 transakcjach, a stronę obszaru przy co najmniej 20."},
+    ]
+    return items
+
+
+def breadcrumbs(area=None, street=None):
+    """[(nazwa, ścieżka)] od miasta w dół; ostatni element to bieżąca strona."""
+    chain = []
+    a = area
+    if street is not None:
+        a = street.main_neighbourhood or street.main_district
+        chain.append((street.label, street_path(street)))
+    while a is not None:
+        chain.append((a.label, area_path(a)))
+        a = a.parent
+    return list(reversed(chain))
+
+
+# --- strony -------------------------------------------------------------------------------------
+
+def area_context(area, site):
+    """Miasto i dzielnica (wspólny szablon) oraz osiedle."""
+    city = site.city
+    stats = list(PriceStat.objects.filter(area=area, segment="all", period__in=["R12", "Q", "Y"]))
+    cur = {ps.market: Stat.of(ps) for ps in stats if ps.period == "R12" and ps.period_end == site.until}
+    prev = {ps.market: Stat.of(ps) for ps in stats if ps.period == "R12" and ps.period_end == site.prev_until}
+    if "all" not in cur:
+        return None
+    s = cur["all"]
+    markets = hero_markets(cur, prev)
+    yoy = markets[0]["yoy"]
+
+    quarters = sorted((ps for ps in stats if ps.period == "Q" and ps.market == "all"),
+                      key=lambda ps: ps.period_start)[-8:]
+    years = sorted((ps for ps in stats if ps.period == "Y" and ps.market == "all"), key=lambda ps: ps.period_start)
+    ctx = {
+        "area": area, "city": city, "kind": area.kind, "site": site, "stat": s, "markets": markets, "yoy": yoy,
+        "until": site.until, "badge": site.badge(s.n), "estimate": estimate(s),
+        "breadcrumbs": breadcrumbs(area),
+    }
+    if len(quarters) >= 3:
+        q_last, q_prev = quarters[-1], next((q for q in quarters if q.period_start.year ==
+                                             quarters[-1].period_start.year - 1 and
+                                             q.period_start.month == quarters[-1].period_start.month), None)
+        ctx["trend_q"] = charts.trend([
+            (quarter_label(q.period_start), ROMAN[(q.period_start.month - 1) // 3], str(q.period_start.year),
+             float(q.median_ppm), q.n) for q in quarters])
+        ctx["trend_q"]["summary"] = (
+            f"{quarter_label(q_last.period_start)}: {fmt_int(q_last.median_ppm)} zł/m²"
+            + (f", {fmt_pct(diff_pct(float(q_last.median_ppm), float(q_prev.median_ppm)))} rok do roku."
+               if q_prev else "."))
+        ctx["spark"] = charts.sparkline([float(q.median_ppm) for q in quarters])
+    elif len(years) >= 2:
+        ctx["spark"] = charts.sparkline([float(y.median_ppm) for y in years])
+    if len(years) >= 2:
+        ctx["trend_y"] = charts.trend([(str(y.period_start.year), str(y.period_start.year), "",
+                                        float(y.median_ppm), y.n) for y in years], bars=True)
+        y_last, y_first = years[-1], years[0]
+        ctx["trend_y"]["summary"] = (
+            f"{y_last.period_start.year}: {fmt_int(y_last.median_ppm)} zł/m², "
+            f"{fmt_pct(diff_pct(float(y_last.median_ppm), float(years[-2].median_ppm)))} wobec "
+            f"{years[-2].period_start.year}" + (
+                f" i {fmt_pct(diff_pct(float(y_last.median_ppm), float(y_first.median_ppm)))} wobec "
+                f"{y_first.period_start.year}." if len(years) > 2 else "."))
+    ctx["trends"] = [(k, ctx[f"trend_{k}"]) for k in ("q", "y") if f"trend_{k}" in ctx]
+    if years:
+        top = max(float(y.median_ppm) for y in years)
+        ctx["year_bars"] = [{"label": y.period_start.year, "median": fmt_int(y.median_ppm), "n": y.n,
+                             "h": f"{float(y.median_ppm) / top * 82:.1f}"} for y in years]
+
+    # porównania z obszarami nadrzędnymi
+    parents = []
+    p = area.parent
+    while p is not None:
+        parents.append(p)
+        p = p.parent
+    pstats = site.r12(parents) if parents else {}
+    ctx["vs"] = [{"area": p, "stat": pstats[p.id], "diff": diff_pct(s.median, pstats[p.id].median),
+                  "url": site.link(area_path(p))} for p in parents if p.id in pstats]
+
+    if area.kind in (Area.Kind.CITY, Area.Kind.DISTRICT):
+        child_kind = Area.Kind.DISTRICT if area.kind == Area.Kind.CITY else Area.Kind.NEIGHBOURHOOD
+        children = list(Area.objects.filter(city=city, kind=child_kind, **(
+            {} if area.kind == Area.Kind.CITY else {"parent": area})).annotate(pos=PointOnSurface("geom"))
+            .defer("geom").order_by("name"))
+        child_stats = site.r12(children)
+        if children:
+            default = max(child_stats.items(), key=lambda kv: kv[1].n)[0] if child_stats else None
+            ctx["children_kind"] = child_kind
+            ctx["tiles"] = tiles(site, children, child_stats, default, s.median)
+            ctx["ranking"] = ranking(site, children, s.median)
+            ctx["selected"] = next((c for c in ctx["tiles"]["cells"] if c and c["selected"]), None)
+            if ctx["ranking"]:
+                rows = ctx["ranking"]["rows"]
+                ctx["extremes"] = (rows[0], rows[-1]) if len(rows) > 1 else None
+        qs = streets_qs(site)
+        if area.kind == Area.Kind.DISTRICT:
+            qs = qs.filter(street__main_district=area)
+            neigh = (Area.objects.filter(city=city, kind=Area.Kind.DISTRICT, geom__dwithin=(area.geom, 50))
+                     .exclude(id=area.id).defer("geom").order_by("name"))
+            ns = site.r12(neigh)
+            ctx["neighbours"] = [{"name": a.label, "url": site.link(area_path(a)), "stat": ns.get(a.id),
+                                  "diff": diff_pct(ns[a.id].median, s.median) if a.id in ns else None}
+                                 for a in neigh]
+        ctx["streets"] = street_cards(site, qs)
+        ctx["faq"] = faq_for(area, cur, yoy)
+    else:  # osiedle
+        district = area.parent if area.parent and area.parent.kind == Area.Kind.DISTRICT else None
+        if district:
+            siblings = list(Area.objects.filter(city=city, kind=Area.Kind.NEIGHBOURHOOD, parent=district).defer("geom"))
+            dstat = pstats.get(district.id)
+            if dstat:
+                ctx["siblings"] = ranking(site, siblings, dstat.median, current_id=area.id)
+                ctx["district"] = district
+                ctx["district_stat"] = dstat
+        ctx["streets"] = street_cards(site, streets_qs(site).filter(street__main_neighbourhood=area), limit=8)
+        ctx["compare"] = compare_bars([(area.label, area.kind, s.median, "#1F4FD1", True)] + [
+            (v["area"].label, v["area"].kind, v["stat"].median,
+             "#9DB3E8" if i == 0 else "#C9D3E2", False) for i, v in enumerate(ctx["vs"])])
+        ctx["minimap"] = minimap(area)
+    return ctx
+
+
+def compare_bars(items):
+    top = max(v for _, _, v, _, _ in items)
+    return [{"label": label, "sub": sub, "value": fmt_int(v), "h": f"{v / top * 78:.1f}",
+             "w": f"{v / top * 100:.1f}", "color": color, "strong": strong}
+            for label, sub, v, color, strong in items]
+
+
+def minimap(area, width=300, height=220):
+    """Obrys osiedla na tle sąsiednich osiedli (prawdziwe granice, uproszczone)."""
+    ext = area.geom.extent
+    w, h = (ext[2] - ext[0]) or 1, (ext[3] - ext[1]) or 1
+    scale = min(width * 0.55 / w, height * 0.55 / h)
+    vw, vh = width / scale, height / scale
+    cx, cy = (ext[0] + ext[2]) / 2, (ext[1] + ext[3]) / 2
+    minx, maxy = cx - vw / 2, cy + vh / 2
+    view = Polygon.from_bbox((minx, cy - vh / 2, cx + vw / 2, maxy))
+    view.srid = area.geom.srid
+    tol = vw / 500
+
+    def tr(x, y):
+        return (x - minx) * scale, (maxy - y) * scale
+
+    shapes, labels = [], []
+    others = (Area.objects.filter(city=area.city, kind=Area.Kind.NEIGHBOURHOOD, geom__intersects=view)
+              .exclude(id=area.id))
+    for o in others:
+        clip = o.geom.intersection(view)
+        if clip.empty:
+            continue
+        shapes.append(charts.polygon_paths(clip.simplify(tol, preserve_topology=True), tr))
+        if clip.area > vw * vh * 0.06:
+            p = clip.point_on_surface
+            x, y = tr(p.x, p.y)
+            half = len(o.label) * 3.2  # przybliżona połowa szerokości napisu (11 px)
+            labels.append((clip.area, o.label, min(max(x, half + 6), width - half - 6), min(max(y, 16), height - 22)))
+    labels = [{"name": n, "x": f"{x:.0f}", "y": f"{y:.0f}"} for _, n, x, y in sorted(labels, reverse=True)[:4]]
+    p = area.geom.point_on_surface
+    lx, ly = tr(p.x, p.y)
+    return {"w": width, "h": height, "others": shapes, "labels": labels,
+            "target": charts.polygon_paths(area.geom.simplify(tol, preserve_topology=True), tr),
+            "name": area.label, "lx": f"{lx:.0f}", "ly": f"{ly:.0f}"}
+
+
+def street_context(street, site):
+    ps = PriceStat.objects.filter(street=street, period="R24", period_end=site.until, market="all",
+                                  segment="all").first()
+    s = Stat.of(ps) if ps else None
+    nb, ds = street.main_neighbourhood, street.main_district
+    refs = [a for a in (nb, ds, site.city) if a is not None]
+    rs = site.r12(refs)
+    ctx = {"street": street, "city": site.city, "site": site, "stat": s, "until": site.until,
+           "neighbourhood": nb, "district": ds, "breadcrumbs": breadcrumbs(street=street),
+           "fallbacks": [{"area": a, "kind": a.kind, "stat": rs.get(a.id),
+                          "url": site.link(area_path(a))} for a in refs if a.id in rs]}
+    if s:
+        ctx["badge"] = site.badge(s.n, window=24)
+        ctx["vs"] = [{"area": a, "diff": diff_pct(s.median, rs[a.id].median)} for a in (nb, ds)
+                     if a is not None and a.id in rs]
+        ctx["compare"] = compare_bars(
+            [(street.label, "ulica", s.median, "#1F4FD1", True)]
+            + [(f"{a.label} ({a.kind})", "", rs[a.id].median, c, False)
+               for a, c in ((nb, "#9DB3E8"), (ds, "#C9D3E2")) if a is not None and a.id in rs])
+        if s.p10 is not None and s.p90 is not None and s.p90 > s.p10:
+            def pos(v):
+                return f"{8 + (v - s.p10) / (s.p90 - s.p10) * 84:.1f}"
+            ctx["box"] = {"p10": pos(s.p10), "q1": pos(s.q1), "med": pos(s.median), "q3": pos(s.q3),
+                          "p90": pos(s.p90), "w": f"{float(pos(s.q3)) - float(pos(s.q1)):.1f}", "ww": "84",
+                          "v": {k: fmt_int(getattr(s, k)) for k in ("p10", "q1", "median", "q3", "p90")}}
+        ctx["estimate"] = estimate(s)
+    qs = streets_qs(site).exclude(street=street)
+    if nb:
+        qs = qs.filter(street__main_neighbourhood=nb)
+    elif ds:
+        qs = qs.filter(street__main_district=ds)
+    ctx["others"] = street_cards(site, qs)
+    return ctx
+
+
+def city_cards(preview):
+    """Kafelki miast na stronie głównej."""
+    out = []
+    for city in Area.objects.filter(kind=Area.Kind.CITY).defer("geom").order_by("name"):
+        site = Site(city, preview)
+        if not site.until:
+            continue
+        cur = site.r12([city])
+        prev = site.r12([city], end=site.prev_until)
+        if city.id not in cur:
+            continue
+        s = cur[city.id]
+        out.append({"city": city, "url": site.link(area_path(city)), "stat": s,
+                    "yoy": diff_pct(s.median, prev[city.id].median) if city.id in prev else None,
+                    "until": site.until})
+    return out
+
+
+def search_index(preview):
+    """Lista do podpowiedzi: tylko strony, które się kwalifikują (≥ 20 transakcji) i są widoczne."""
+    entries = []
+    for city in Area.objects.filter(kind=Area.Kind.CITY).defer("geom"):
+        site = Site(city, preview)
+        if not site.until:
+            continue
+        areas = list(Area.objects.filter(city=city).select_related("parent").defer("geom", "parent__geom")) + [city]
+        stats = site.r12(areas)
+        for a in areas:
+            url = site.link(area_path(a))
+            if url and a.id in stats:
+                parent = a.parent.label if a.parent and a.parent.kind != Area.Kind.CITY else ""
+                entries.append({"name": a.label, "type": a.kind, "parent": ", ".join(
+                    x for x in (parent, city.label) if x and x != a.label), "url": url,
+                    "median": fmt_int(stats[a.id].median), "n": stats[a.id].n})
+        for ps in streets_qs(site).select_related("street", "street__main_neighbourhood"):
+            url = site.link(street_path(ps.street))
+            if url:
+                nb = ps.street.main_neighbourhood
+                entries.append({"name": ps.street.label, "type": "ulica",
+                                "parent": ", ".join(x for x in ((nb.label if nb else ""), city.label) if x),
+                                "url": url, "median": fmt_int(ps.median_ppm), "n": ps.n})
+    return entries

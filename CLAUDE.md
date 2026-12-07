@@ -27,7 +27,10 @@ Szczegóły są w folderze `docs/`.
   2. Model danych i szablony stron. Granice dzielnic/osiedli dla 5 miast gotowe: `docs/granice-obszarow-2026-12.md`, pliki w `data/boundaries/`. Model danych: `docs/model-danych.md`, kod modeli w `src/` (geo, rcn, stats, pages).
   3. MVP: 1–3 miasta + kalkulatory. Projekt Django postawiony lokalnie (WSL + micromamba, `docs/dev-setup.md`); **Kraków zaimportowany** (5.12.2026): 86,8 tys. czystych lokali, dane IV 2021 – IX 2026, 341 szkiców stron. Usługa krajowa WFS nie wydaje starszych rekordów (Kraków przed IV 2021) – starsze dane do sprawdzenia w plikach powiatowych.
      **Serwer produkcyjny** (6.12.2026): VPS 85.214.12.197 (Berlin, Ubuntu 24.04), kod https://github.com/MT-FIN/sprzedanoza, wdrożenie `deploy/deploy.sh`, plan i stan: `docs/wdrozenie.md`. Na razie strona „Wkrótce” z noindex; dane Krakowa przeniesione.
-     Następne: Cloudflare + certyfikat, widoki/szablony stron, kalkulatory, import Warszawy/Poznania/Gdańska.
+     Cloudflare i HTTPS działają (6.12.2026).
+     **Szablony stron według Claude Design** (7.12.2026): projekt i dokument przekazania w `docs/design/` (HANDOFF.md), opis wdrożenia w `docs/strony.md`.
+     Strony miasta, dzielnicy, osiedla i ulicy, kalkulator raty, metodologia, wyszukiwarka, sitemap. Kod: `src/pages/` (data.py, charts.py, views.py), szablony `templates/site/`, style i fonty `static/site/`.
+     Następne: kalkulatory kosztów zakupu i najmu, polityka prywatności i kontakt, przegląd i zatwierdzanie stron, import Warszawy/Poznania/Gdańska.
   4. Rozszerzanie o kolejne powiaty.
 
 ### 2. Serwis o GTA VI na PC (EN, trend) – ok. 20%

@@ -40,6 +40,8 @@ class Area(models.Model):
     kind = models.CharField(max_length=10, choices=Kind.choices)
     name = models.CharField(max_length=150)  # nazwa oficjalna
     display_name = models.CharField(max_length=150, blank=True)  # nazwa na stronie, jeśli inna niż oficjalna
+    # Fraza z przyimkiem do tytułów: „w Krakowie”, „na Zabłociu” (data/locatives/*.tsv, load_locatives)
+    name_locative = models.CharField(max_length=160, blank=True)
     slug = models.SlugField(max_length=150)
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="children")
     city = models.ForeignKey(
@@ -67,6 +69,17 @@ class Area(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.name}"
+
+    @property
+    def label(self):
+        return self.display_name or self.name
+
+    @property
+    def locative(self):
+        """„na Zabłociu”; bez odmiany bezpieczny zapis „w obszarze Zabłocie”."""
+        if self.name_locative:
+            return self.name_locative
+        return f"{'w dzielnicy' if self.kind == self.Kind.DISTRICT else 'w obszarze'} {self.label}"
 
 
 class AreaAlias(models.Model):
@@ -98,6 +111,11 @@ class Street(models.Model):
     slug = models.SlugField(max_length=200)
     geom = models.MultiLineStringField(srid=SRID, null=True, blank=True)
     dataset = models.ForeignKey(Dataset, on_delete=models.PROTECT)
+    # Fraza do tytułu: „przy ul. Myśliwskiej”. Puste = reguła w geo.grammar (bez odmiany przy niepewności).
+    title_phrase = models.CharField(max_length=220, blank=True)
+    # Obszary, w których leży większość transakcji z ulicy (przeliczane w compute_stats) – okruszki i porównania.
+    main_neighbourhood = models.ForeignKey("Area", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    main_district = models.ForeignKey("Area", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
         constraints = [
@@ -107,6 +125,18 @@ class Street(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def label(self):
+        """„ul. Myśliwska” – na kartach i w okruszkach."""
+        if self.prefix in ("ul.", "al.", "pl."):
+            return f"{self.prefix} {self.name}"
+        return self.name
+
+    @property
+    def phrase(self):
+        from geo.grammar import street_phrase
+        return self.title_phrase or street_phrase(self.prefix, self.name)
 
 
 class AddressPoint(models.Model):

@@ -1,0 +1,68 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  {% if kind == "miasto" %}<svg class="hero-deco" viewBox="0 0 520 360" aria-hidden="true">
+    <g fill="none" stroke="#8FB0FF" stroke-width="1.5" stroke-linejoin="round">
+      <path d="M20 40 L140 20 L170 110 L60 140 Z"/><path d="M140 20 L280 10 L300 90 L170 110 Z"/><path d="M280 10 L420 30 L410 120 L300 90 Z"/><path d="M420 30 L510 60 L500 160 L410 120 Z"/>
+      <path d="M60 140 L170 110 L200 210 L80 240 Z"/><path d="M170 110 L300 90 L320 190 L200 210 Z"/><path d="M300 90 L410 120 L400 220 L320 190 Z"/><path d="M410 120 L500 160 L490 260 L400 220 Z"/>
+      <path d="M80 240 L200 210 L220 320 L100 340 Z"/><path d="M200 210 L320 190 L340 300 L220 320 Z"/><path d="M320 190 L400 220 L420 330 L340 300 Z"/><path d="M400 220 L490 260 L480 350 L420 330 Z"/>
+    </g>
+    <path d="M0 290 C 120 250, 260 330, 520 270" fill="none" stroke="#8FB0FF" stroke-width="12" stroke-linecap="round" opacity="0.5"/>
+  </svg>{% endif %}
+  <div class="wrap hero-in">
+    {% include "site/inc/crumbs.html" %}
+    <div class="hero-cols">
+      <div class="hero-main">
+        <div class="stack">
+          <div class="eyebrow">{% if kind == "miasto" %}Miasto{% if ranking %} · {{ ranking.rows|length }} {{ ranking.rows|length|plural:"dzielnica" }}{% endif %}{% else %}Dzielnica · {{ city.label }}{% endif %} · Rejestr Cen Nieruchomości</div>
+          <h1 id="h1" class="h1">Ceny mieszkań {{ area.locative }} <span class="sub">– transakcje, nie oferty</span></h1>
+        </div>
+        {% include "site/inc/hero_stat.html" with show_range=True %}
+      </div>
+      <div class="hero-side">{% include "site/inc/kpis.html" %}</div>
+    </div>
+  </div>
+</section>
+
+<nav class="jump" aria-label="Na tej stronie"><div class="wrap jump-in">
+  {% if trends %}<a href="#trend">Trend cen</a>{% endif %}
+  {% if ranking %}<a href="#obszary">{% if children_kind == "dzielnica" %}Dzielnice{% else %}Osiedla{% endif %}</a>{% endif %}
+  <a href="#ile">Ile kosztuje mieszkanie</a>
+  {% if streets %}<a href="#ulice">Ulice</a>{% endif %}
+  {% if neighbours %}<a href="#sasiedzi">Sąsiednie dzielnice</a>{% endif %}
+  <a href="#faq">Pytania</a>
+</div></nav>
+
+<main class="wrap main">
+  <div class="layout">
+    <div class="content">
+      {% include "site/inc/ad.html" with slot="area-top" %}
+      {% if meta.page.intro %}<div class="intro">{{ meta.page.intro|linebreaks }}</div>{% endif %}
+      {% if trends %}{% include "site/inc/trend.html" with num="01" %}{% endif %}
+      {% if tiles %}{% include "site/inc/areas_map.html" with num="02" %}{% endif %}
+      {% include "site/inc/estimate.html" with num="03" place=area.locative ref_label=area.label %}
+      {% include "site/inc/ad.html" with slot="area-mid" %}
+      {% if kind == "miasto" %}{% include "site/inc/streets.html" with num="04" heading="Najpopularniejsze ulice" %}
+      {% else %}{% include "site/inc/streets.html" with num="04" heading="Najpopularniejsze ulice w dzielnicy" %}{% endif %}
+      {% if neighbours %}<section id="sasiedzi" class="sec" aria-labelledby="sas-h">
+        <div class="sec-h"><div class="label">05 / Okolica</div><h2 id="sas-h" class="h2">Sąsiednie dzielnice</h2></div>
+        <div class="cards">{% for n in neighbours %}{% if n.stat %}
+          {% if n.url %}<a class="scard" href="{{ n.url }}">{% else %}<div class="scard">{% endif %}
+          <span class="t">{{ n.name }}</span><span class="v">{{ n.stat.median|pl_int }} <small>zł/m² · {{ n.diff|pl_pct }} vs {{ area.label }}</small></span>
+          {% if n.url %}</a>{% else %}</div>{% endif %}{% endif %}{% endfor %}</div>
+      </section>{% endif %}
+      {% include "site/inc/calcs.html" with num="06" %}
+      {% include "site/inc/datablock.html" with num="07" %}
+      {% include "site/inc/faq.html" with num="08" %}
+    </div>
+    <aside class="aside" aria-label="Panel boczny">
+      {% if extremes %}<div class="side-card">
+        <div class="lab">Najdrożej · najtaniej</div>
+        {% for r in extremes %}<div class="r">{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span>{{ r.name }}</span>{% endif %}<strong>{{ r.median_fmt }}</strong></div>{% endfor %}
+        <div class="cap">zł/m², mediany 12 mies.</div>
+      </div>{% endif %}
+      {% include "site/inc/ad.html" with slot="area-side" tall=True %}
+    </aside>
+  </div>
+</main>
+{% endblock %}

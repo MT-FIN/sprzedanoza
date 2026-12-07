@@ -1,0 +1,5 @@
+{% if ADS_MODE != "off" %}<div class="ad">
+  <div class="ad-label">Reklama</div>
+  {% if ADS_MODE == "adsense" and ADSENSE_CLIENT %}<div class="ad-box{% if tall %} tall{% endif %}"><ins class="adsbygoogle" style="display:block;width:100%;height:100%" data-ad-client="{{ ADSENSE_CLIENT }}" data-ad-slot="{{ slot }}"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>
+  {% else %}<div class="ad-box ph{% if tall %} tall{% endif %}" aria-hidden="true">{% if tall %}300 × 600{% else %}Miejsce reklamowe · stała wysokość{% endif %}</div>{% endif %}
+</div>{% endif %}

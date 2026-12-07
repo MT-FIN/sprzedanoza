@@ -1,0 +1,48 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:16px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Skąd dane</span></li></ol></nav>
+    <div class="eyebrow">Metodologia</div>
+    <h1 id="h1" class="h1">Skąd mamy dane i jak liczymy ceny</h1>
+    <p class="calc-lead">Wszystkie ceny w serwisie pochodzą z aktów notarialnych zapisanych w państwowym Rejestrze Cen Nieruchomości. Pokazujemy wyłącznie dane zbiorcze.</p>
+  </div>
+</section>
+<main class="wrap main">
+  <div class="prose">
+    <h2 class="h2">Źródło</h2>
+    <p>Rejestr Cen Nieruchomości (RCN) prowadzą starostwa i urzędy miast na prawach powiatu, a udostępnia Główny Urząd Geodezji i Kartografii (GUGiK). Od 13 lutego 2026 r. dane są bezpłatne. Do każdego aktu notarialnego sprzedaży lokalu trafia do rejestru cena, powierzchnia i położenie.</p>
+    <p>Adresy dopasowujemy do Państwowego Rejestru Granic (PRG, GUGiK), a granice dzielnic i osiedli pochodzą z OpenStreetMap (© OpenStreetMap contributors, licencja ODbL).</p>
+    {% if cities %}<ul>{% for c in cities %}<li><strong>{{ c.city.label }}</strong>: dane do {{ c.until|pl_date }}, {{ c.stat.n|pl_int }} {{ c.stat.n|plural:"transakcja" }} w ostatnich 12 miesiącach.</li>{% endfor %}</ul>{% endif %}
+
+    <h2 class="h2">Które transakcje liczymy</h2>
+    <ul>
+      <li>tylko lokale mieszkalne sprzedane na wolnym rynku – bez sprzedaży przetargowej i bezprzetargowej (np. mieszkań komunalnych z bonifikatą),</li>
+      <li>tylko pełna własność (cały lokal, bez udziałów),</li>
+      <li>bez sprzedaży kilku lokali jednym aktem, jeśli lokal nie ma osobnej ceny,</li>
+      <li>tylko transakcje z wiarygodną ceną i powierzchnią – lokale od 15 do 250 m² i ceny od 2 do 80 tys. zł za m²,</li>
+      <li>tylko miesiące z kompletnymi danymi – świeże miesiące, do których rejestr jeszcze nie dopisał aktów, nie wchodzą do statystyk.</li>
+    </ul>
+
+    <h2 class="h2">Mediana i kwartyle</h2>
+    <p>Podajemy medianę ceny za m², czyli wartość środkową: połowa mieszkań sprzedała się drożej, połowa taniej. W odróżnieniu od średniej pojedyncze bardzo drogie lub bardzo tanie transakcje jej nie zawyżają. „Połowa transakcji” to przedział między pierwszym a trzecim kwartylem (Q1–Q3). Na stronach ulic pokazujemy też 10. i 90. percentyl.</p>
+    <p>Zmiana rok do roku porównuje medianę z ostatnich 12 miesięcy z medianą z 12 miesięcy wcześniejszych. Wykres kwartalny pokazuje mediany z pełnych kwartałów.</p>
+
+    <h2 class="h2">Okna czasowe i progi</h2>
+    <ul>
+      <li>miasta, dzielnice i osiedla – ostatnie 12 pełnych miesięcy,</li>
+      <li>ulice – ostatnie 24 miesiące, bo transakcji jest mniej,</li>
+      <li>statystykę publikujemy od 10 transakcji, a osobną stronę obszaru – od 20.</li>
+    </ul>
+
+    <h2 class="h2">Rynek pierwotny i wtórny</h2>
+    <p>Pokazujemy je osobno. Ceny pierwotne z aktów notarialnych dotyczą często umów deweloperskich zawartych 1–3 lata wcześniej, więc mogą nie odzwierciedlać obecnych cen z cenników.</p>
+
+    <h2 class="h2">Dlaczego nie pokazujemy pojedynczych transakcji</h2>
+    <p>Serwis pokazuje wyłącznie agregaty: mediany, kwartyle i liczby transakcji. Nie publikujemy cen pojedynczych mieszkań, adresów lokali ani punktów transakcji na mapach – mapy pokazują tylko obszary.</p>
+
+    <h2 class="h2">Aktualizacja</h2>
+    <p>Dane pobieramy co tydzień i przeliczamy statystyki. Rejestr dopisuje akty z opóźnieniem, dlatego ostatni miesiąc z kompletnymi danymi jest zwykle o 1–2 miesiące wcześniejszy niż dzisiejsza data. Przy każdej liczbie podajemy datę „dane do”.</p>
+  </div>
+</main>
+{% endblock %}

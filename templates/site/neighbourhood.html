@@ -1,0 +1,78 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in">
+    {% include "site/inc/crumbs.html" %}
+    <div class="hero-cols stretch">
+      <div class="hero-main" style="flex-basis:480px">
+        <div class="stack">
+          <div class="eyebrow">Osiedle{% if district %} · {{ district.label }}{% endif %} · {{ city.label }}</div>
+          <h1 id="h1" class="h1">Ceny mieszkań {{ area.locative }}</h1>
+        </div>
+        {% include "site/inc/hero_stat.html" with show_range=True %}
+      </div>
+      <div class="hero-side">
+        {% if minimap %}<div class="minimap">
+          <svg viewBox="0 0 {{ minimap.w }} {{ minimap.h }}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Mapa poglądowa: obrys osiedla {{ minimap.name }} na tle sąsiednich osiedli">
+            <g fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-linejoin="round">{% for d in minimap.others %}<path d="{{ d }}"/>{% endfor %}</g>
+            <path d="{{ minimap.target }}" fill="#8FB0FF" fill-opacity="0.28" stroke="#8FB0FF" stroke-width="2.5" stroke-linejoin="round"/>
+            {% for l in minimap.labels %}<text x="{{ l.x }}" y="{{ l.y }}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11" fill="#C9D6EA">{{ l.name }}</text>{% endfor %}
+            <text x="{{ minimap.lx }}" y="{{ minimap.ly }}" text-anchor="middle" dominant-baseline="middle" font-family="Schibsted Grotesk, sans-serif" font-size="16" font-weight="800" fill="#FFFFFF" stroke="#0B1626" stroke-width="3" paint-order="stroke">{{ minimap.name }}</text>
+          </svg>
+          <span class="attr">Mapa poglądowa · © OpenStreetMap contributors</span>
+        </div>{% endif %}
+        {% include "site/inc/kpis.html" %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap main">
+  <div class="layout">
+    <div class="content">
+      {% include "site/inc/ad.html" with slot="nb-top" %}
+      {% if meta.page.intro %}<div class="intro">{{ meta.page.intro|linebreaks }}</div>{% endif %}
+      {% if compare|length > 1 %}<section class="card" aria-labelledby="por-h" style="gap:20px">
+        <div class="sec-h"><div class="label">01 / Porównanie</div><h2 id="por-h" class="h2">{{ area.label }} na tle dzielnicy i miasta</h2></div>
+        <div class="vbars" role="img" aria-label="{% for c in compare %}{{ c.label }}: {{ c.value }} zł/m²{% if not forloop.last %}; {% endif %}{% endfor %}">
+          {% for c in compare %}<div><div class="v">{{ c.value }}</div><i style="height:{{ c.h }}%;background:{{ c.color }}"></i></div>{% endfor %}
+        </div>
+        <div class="vlabels" aria-hidden="true">{% for c in compare %}<div><span{% if c.strong %} style="font-weight:700"{% endif %}>{{ c.label }}</span><small>{{ c.sub }}</small></div>{% endfor %}</div>
+        <div class="cap">Mediany zł/m², 12 miesięcy do {{ until|pl_date }} · oś od zera{% for v in vs %} · {{ v.diff|pl_pct }} vs {{ v.area.label }}{% endfor %}</div>
+      </section>{% endif %}
+
+      {% if year_bars %}<section class="card" aria-labelledby="tr-h" style="gap:16px">
+        <div class="sec-h"><div class="label">02 / Trend</div><h2 id="tr-h" class="h2">Ceny {{ area.locative }} rok po roku</h2></div>
+        <div class="ybars" role="img" aria-label="{% for y in year_bars %}{{ y.label }}: {{ y.median }} zł/m²{% if not forloop.last %}; {% endif %}{% endfor %}">
+          {% for y in year_bars %}<div><div class="v">{{ y.median }}</div><i style="height:{{ y.h }}%"></i></div>{% endfor %}
+        </div>
+        <div class="ylabels" aria-hidden="true">{% for y in year_bars %}<div>{{ y.label }}</div>{% endfor %}</div>
+        <div class="cap-13">Mediany zł/m² z pełnych lat kalendarzowych, oś od zera. Rok z mniej niż 10 transakcjami pomijamy.</div>
+        <details class="data"><summary>Pokaż dane w tabeli</summary>
+          <table><thead><tr><th>Rok</th><th class="r">Mediana</th><th class="r">Transakcje</th></tr></thead><tbody>
+          {% for y in year_bars %}<tr><td>{{ y.label }}</td><td class="r b">{{ y.median }} zł/m²</td><td class="r">{{ y.n|pl_int }}</td></tr>{% endfor %}
+          </tbody></table>
+        </details>
+      </section>{% endif %}
+
+      {% include "site/inc/estimate.html" with num="03" place=area.locative ref_label="osiedla" %}
+      {% include "site/inc/ad.html" with slot="nb-mid" %}
+      {% include "site/inc/streets.html" with num="04" heading="Ulice "|add:area.locative %}
+
+      {% if siblings %}<section class="card" aria-labelledby="os-h" style="gap:12px">
+        <div class="sec-h"><div class="label">05 / Okolica</div><h2 id="os-h" class="h2">Osiedla {{ district.locative }}</h2></div>
+        <div class="cap-13">Kreska na pasku = mediana dzielnicy {{ district.label }}, {{ district_stat.median|pl_int }} zł/m²</div>
+        <div class="nlist">{% for e in siblings.rows %}
+          <div class="nrow{% if e.current %} on{% endif %}">
+            <div class="l">{% if e.current %}<span class="t">{{ e.name }}</span><span class="this">ta strona</span>{% elif e.url %}<a href="{{ e.url }}">{{ e.name }}</a>{% else %}<span>{{ e.name }}</span>{% endif %}
+              <div class="pbar" aria-hidden="true"><i style="width:{{ e.w }}%"></i><b style="left:{{ siblings.ref_pos }}%"></b></div></div>
+            <div class="r"><b>{{ e.median_fmt }} zł/m²</b><small>{{ e.n|pl_int }} {{ e.n|plural:"transakcja" }}</small></div>
+          </div>{% endfor %}
+        </div>
+      </section>{% endif %}
+      {% include "site/inc/datablock.html" with num="06" %}
+    </div>
+    <aside class="aside" aria-label="Panel boczny">{% include "site/inc/ad.html" with slot="nb-side" tall=True %}</aside>
+  </div>
+</main>
+{% endblock %}

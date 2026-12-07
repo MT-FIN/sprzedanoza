@@ -1,0 +1,25 @@
+{% load pl %}{# „Ile kosztuje 50 m²” – suwak metrażu × mediana obszaru. #}
+<section id="ile" class="card flush" aria-labelledby="ile-h" data-estimate data-median="{{ estimate.median }}" data-q1="{{ estimate.q1 }}" data-q3="{{ estimate.q3 }}">
+  <div class="est">
+    <div class="est-l">
+      <div class="sec-h"><div class="label">{{ num }} / Szacunek</div>
+        <h2 id="ile-h" class="h2">Ile kosztuje <span data-m>{{ estimate.m2 }}</span> m² {{ place }}?</h2></div>
+      <div class="stack-6">
+        <label for="metraz">Metraż <strong><span data-m>{{ estimate.m2 }}</span> m²</strong></label>
+        <input id="metraz" type="range" min="25" max="120" step="1" value="{{ estimate.m2 }}" data-m-input>
+        <div class="range-ends"><span>25 m²</span><span>120 m²</span></div>
+      </div>
+      <div class="cap-13">Mediana {{ ref_label }} × metraż. Szacunek, nie wycena konkretnego mieszkania.</div>
+    </div>
+    <div class="est-r" aria-live="polite">
+      <div class="est-k">Szacunkowa cena</div>
+      <div class="est-v"><span data-est>{{ estimate.est|pl_tys }}</span> <small>tys. zł</small></div>
+      <div class="est-k">połowa transakcji: <span data-lo>{{ estimate.lo|pl_tys }}</span>–<span data-hi>{{ estimate.hi|pl_tys }}</span> tys. zł</div>
+      <a class="btn" href="/kalkulatory/rata-kredytu/?cena={{ estimate.price }}" data-rate-link>Sprawdź ratę {% include "site/inc/arrow.svg" %}</a>
+    </div>
+  </div>
+  {% if PARTNER_MORTGAGE_URL %}<div class="partner">
+    <div class="partner-t"><span class="tag">Partner</span><span>Mieszkanie za <span data-est>{{ estimate.est|pl_tys }}</span> tys. zł – sprawdź ratę i porównaj oferty kredytu</span></div>
+    <a class="btn-o" href="{{ PARTNER_MORTGAGE_URL }}" rel="sponsored noopener" target="_blank">Porównaj oferty</a>
+  </div>{% endif %}
+</section>

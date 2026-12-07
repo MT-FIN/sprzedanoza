@@ -1,0 +1,11 @@
+{% extends "site/base.html" %}
+{% block body %}
+<section class="hero"><div class="wrap hero-in stack" style="gap:12px">
+  <div class="eyebrow">Wyszukiwanie</div>
+  <h1 class="h1" style="font-size:clamp(26px,6vw,40px)">{% if q %}Wyniki dla „{{ q }}”{% else %}Szukaj{% endif %}</h1>
+</div></section>
+<main class="wrap main"><div class="results" style="max-width:720px">
+  {% for r in results %}<a class="scard" href="{{ r.url }}"><span class="t">{{ r.name }}</span><span class="v">{{ r.median }} <small>zł/m² · {{ r.type }}{% if r.parent %} · {{ r.parent }}{% endif %}</small></span></a>
+  {% empty %}<p>{% if q %}Nic nie znaleźliśmy. Pokazujemy tylko obszary i ulice z co najmniej 20 transakcjami.{% else %}Wpisz nazwę miasta, dzielnicy, osiedla lub ulicy.{% endif %}</p>{% endfor %}
+</div></main>
+{% endblock %}
