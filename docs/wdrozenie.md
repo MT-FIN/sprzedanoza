@@ -32,7 +32,7 @@ Dzięki temu Google nie zaindeksuje pustej ani roboczej wersji. Złe pierwsze wr
 - [ ] **Zapora w panelu dostawcy:** otwarte porty 22, 80 i 443.
 - [x] **Konto GitHub i prywatne repozytorium**: https://github.com/MT-FIN/sprzedanoza, deploy key serwera (tylko odczyt) dodany `sprzedanoza` (kod dziś nie jest w gicie). Alternatywa bez GitHuba: wysyłka plików przez `rsync`. Jest prostsza, ale bez historii zmian i bez łatwego cofania.
 - [ ] **Konto Cloudflare (Free):** dodaj domenę i zmień serwery DNS (nameservery) u rejestratora na te z Cloudflare. Propagacja zajmuje od kilku minut do 24 h, więc warto zrobić to od razu.
-- [ ] **Adres docelowy poczty** dla kontakt@sprzedanoza.pl.
+- [x] **Adres docelowy poczty** dla kontakt@sprzedanoza.pl (8.12.2026).
 
 ## Etap 1. Przygotowanie kodu do produkcji (Claude, lokalnie) – ZROBIONE 6.12.2026
 Pierwszy commit lokalnie (`main`); czeka na puste repozytorium na GitHubie. Testy: 15 zielonych, `check --deploy` bez uwag, `update_feeds --skip-fetch` dla Krakowa 39 s.
@@ -69,7 +69,7 @@ Stan 6.12.2026: DNS w Cloudflare (peyton/rita.ns.cloudflare.com, delegacja w NAS
 - [ ] Rekordy DNS w Cloudflare: `sprzedanoza.pl` i `www` (A → IP serwera, proxy włączone); `www` przekierowuje 301 na domenę bez www.
 - [ ] Certyfikat Let's Encrypt (`deploy/cert.sh`, odnawianie automatyczne). Kolejność: rekordy w Cloudflare najpierw **DNS only** (szara chmurka) → `cert.sh` → `deploy.sh` (przełącza nginx na HTTPS) → włączenie proxy (pomarańczowa chmurka), SSL **Full (strict)**, „Always Use HTTPS”.
 - [ ] Cloudflare Access na ścieżce admina (darmowy dla 50 osób).
-- [ ] Email Routing: kontakt@ przekierowane na Twoją skrzynkę. Rekordy MX i SPF Cloudflare doda sam.
+- [x] Email Routing (8.12.2026): kontakt@ przekierowane na skrzynkę właściciela, test OK. W DNS: MX route1-3.mx.cloudflare.net, SPF `v=spf1 include:_spf.mx.cloudflare.net ~all`, DKIM `cf2024-1._domainkey`. Brak DMARC (opcjonalnie: Email → DMARC Management). Tylko odbiór – odpowiedzi wychodzą z prywatnego adresu; wysyłka jako kontakt@ wymaga SMTP (np. Brevo).
 - [ ] Weryfikacja domeny w Google Search Console (rekord TXT). Bez wysyłania mapy strony aż do startu.
 
 ## Etap 6. Dane (Claude) – przeniesione 6.12.2026 (zrzut 29 MB, baza 289 MB; liczności i mediana zgodne)
@@ -91,7 +91,7 @@ Stan 6.12.2026: DNS w Cloudflare (peyton/rita.ns.cloudflare.com, delegacja w NAS
 - Kopia nocna (2:15) i aktualizacja (pn 3:30) działają (pierwsze przebiegi 7–8.12). Kopia sprawdza też dysk: > 80% → `/fail` do healthchecks.io.
 - Test odtworzenia `deploy/restore_test.sh` (timer: 2. dnia miesiąca 4:30, root): pierwszy przebieg 8.12 OK – liczności tabel zgodne, mediana R12 Krakowa 14 983 zł/m².
 - Dziennik dostępu gunicorna wyłączony; ruch loguje tylko nginx (14 dni) – zgodnie z polityką prywatności.
-- Czeka na właściciela: R2 (bucket + token → `.env`), konta healthchecks.io (3 sprawdzenia) i UptimeRobot (`/healthz`), Email Routing dla `kontakt@sprzedanoza.pl`.
+- Czeka na właściciela: R2 (bucket + token → `.env`), konta healthchecks.io (3 sprawdzenia) i UptimeRobot (`/healthz`). Email Routing działa od 8.12.
 
 **Świeżość danych Krakowa (8.12.2026):** usługa krajowa ma za 2026-10 tylko 570 rekordów, za 2026-11 – 39 (typowo 1300–1900/mies.), więc dane są kompletne do 30.09.2026. To opóźnienie rejestru, nie błąd importu (pobrane = zliczone w źródle). Wrzesień przeszedł próg wolumenu ledwo (1051 rekordów, 73% mediany przy progu 70%). Do sprawdzenia po aktualizacji 14.12: czy wrzesień i październik przybywają; jeśli wrzesień wyraźnie urośnie, podnieść `VOLUME_RATIO` albo porównywać z tym samym miesiącem rok wcześniej.
 

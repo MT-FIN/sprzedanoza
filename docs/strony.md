@@ -34,7 +34,7 @@ Wdrożenie projektu z Claude Design (`docs/design/HANDOFF.md`, paczka `docs/desi
 - **Moduł partnerski** wyświetla się dopiero po ustawieniu `PARTNER_MORTGAGE_URL` (bez fikcyjnego partnera).
 
 ## Do zrobienia
-- Uzupełnić dane administratora w `.env` na serwerze i skonfigurować skrzynkę kontaktową (Cloudflare Email Routing).
+- ~~Dane administratora i skrzynka kontaktowa~~ – zrobione 8.12.2026 (dane w `.env`, Email Routing działa).
 - Platforma zgód (CMP) przed AdSense.
 - Przełącznik rynku zmienia na razie tylko blok nagłówka; wykres i tabela pokazują wszystkie transakcje.
 - Pamięć podręczna stron (na razie liczone przy każdym żądaniu).
