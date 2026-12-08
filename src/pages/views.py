@@ -14,7 +14,7 @@ from django.utils.html import escape
 from django.views.decorators.http import require_GET
 
 from geo.models import Area, Street
-from pages import data
+from pages import costs, data
 from pages.models import Page, Parameter
 from pages.templatetags.pl import fmt_date, fmt_int, plural_form
 
@@ -172,6 +172,111 @@ def calc_mortgage(request):
     return render(request, "site/calc_mortgage.html", ctx)
 
 
+def price_param(request, default):
+    try:
+        cena = int(float(request.GET.get("cena", default)))
+        if not 50_000 <= cena <= 10_000_000:
+            raise ValueError
+    except ValueError:
+        cena = default
+    return cena
+
+
+def calc_meta(path, title, description, faq):
+    ld = [{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": f["q"], "acceptedAnswer": {"@type": "Answer", "text": f["a"]}} for f in faq]}]
+    return {"title": title + SUFFIX, "description": description, "canonical": absolute(path),
+            "robots": "index, follow" if settings.SITE_PUBLIC else "noindex, follow",
+            "jsonld": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/")}
+
+
+def calc_common(request, price):
+    city = default_price()[2]
+    ctx = {"rules_json": json.dumps(costs.RULES), "area_links": data.city_cards(is_preview(request))}
+    if city:
+        site = data.Site(city, is_preview(request))
+        ctx["city"] = city
+        ctx["city_url"] = site.link(data.area_path(city))
+    return ctx
+
+
+COSTS_FAQ = [
+    {"q": "Ile kosztuje notariusz przy zakupie mieszkania?",
+     "a": "Przy sprzedaży mieszkania notariusz może pobrać najwyżej połowę stawki maksymalnej z rozporządzenia "
+          "o taksie notarialnej, plus 23% VAT. Przy cenie 600 tys. zł to 1585 zł netto (1950 zł z VAT). Do tego "
+          "dochodzą wniosek do księgi wieczystej (do 300 zł netto) i wypisy aktu (do 12 zł netto za stronę). "
+          "Notariusz może pobrać mniej – stawki można negocjować."},
+    {"q": "Kto płaci podatek PCC przy zakupie mieszkania?",
+     "a": "Kupujący na rynku wtórnym płaci 2% ceny. Pobiera go notariusz przy podpisaniu aktu. Przy zakupie od "
+          "dewelopera PCC nie ma, bo w cenie jest już VAT."},
+    {"q": "Kiedy pierwsze mieszkanie jest zwolnione z PCC?",
+     "a": "Gdy kupujesz pierwsze mieszkanie lub dom na rynku wtórnym i ani Ty, ani pozostali kupujący (np. małżonek) "
+          "nie mieliście wcześniej własności mieszkania, domu ani spółdzielczego własnościowego prawa do lokalu. "
+          "Wyjątkiem jest udział do 50% nabyty w spadku. Nie ma limitu wieku ani metrażu. Szczegóły warto "
+          "potwierdzić u notariusza."},
+    {"q": "Jakie koszty są przy zakupie od dewelopera?",
+     "a": "Koszty notarialne i sądowe umowy deweloperskiej dzielicie z deweloperem po połowie. Za umowę "
+          "przeniesienia własności płacisz sam: połowę stawki maksymalnej taksy, wniosek, wypisy oraz opłaty "
+          "sądowe za założenie księgi wieczystej (100 zł) i wpis własności (200 zł)."},
+    {"q": "Ile kosztuje wpis hipoteki przy kredycie?",
+     "a": "Opłata sądowa za wpis hipoteki wynosi 200 zł, a podatek PCC od hipoteki zwykle 19 zł. Bank może "
+          "doliczyć własne opłaty, np. za wycenę nieruchomości – tych kalkulator nie obejmuje."},
+]
+
+RENT_FAQ = [
+    {"q": "Czym różni się rentowność brutto od netto?",
+     "a": "Rentowność brutto to roczny czynsz podzielony przez cenę mieszkania. Netto uwzględnia pustostany, "
+          "koszty właściciela i podatek oraz dzieli wynik przez całą wydaną kwotę: cenę, koszty zakupu i remont."},
+    {"q": "Jak opodatkowany jest najem prywatny?",
+     "a": "Ryczałtem od przychodów: 8,5% do 100 000 zł przychodu w roku i 12,5% od nadwyżki. Kosztów nie "
+          "odliczasz. Małżonkowie mogą rozliczać przychód osobno – kalkulator liczy dla jednej osoby."},
+    {"q": "Skąd wziąć stawkę czynszu najmu?",
+     "a": "Z ogłoszeń podobnych mieszkań w tej samej okolicy. Rejestr Cen Nieruchomości zawiera tylko ceny "
+          "sprzedaży, dlatego stawkę najmu wpisujesz sam – domyślna wartość jest przykładem."},
+    {"q": "Czy kredyt poprawia opłacalność najmu?",
+     "a": "Może podnieść zwrot z własnego wkładu, ale tylko wtedy, gdy dochód z najmu pokrywa ratę. Część raty "
+          "to spłata kapitału, który zostaje Twoim majątkiem, ale gotówki co miesiąc może brakować."},
+]
+
+
+@require_GET
+def calc_costs(request):
+    if not site_open(request):
+        raise Http404
+    price = price_param(request, default_price()[0])
+    market = "pierwotny" if request.GET.get("rynek") == "pierwotny" else "wtorny"
+    agent = 2.0 if market == "wtorny" else 0.0
+    ctx = calc_common(request, price)
+    ctx.update({"price": price, "market": market, "agent": agent,
+                "result": costs.purchase_costs(price, market, agent_pct=agent), "faq": COSTS_FAQ,
+                "meta": calc_meta("/kalkulatory/koszty-zakupu/", "Koszty zakupu mieszkania 2026: PCC, notariusz, "
+                                  "księga wieczysta – kalkulator",
+                                  "Policz koszty zakupu mieszkania: podatek PCC, taksę notarialną, wpisy do księgi "
+                                  "wieczystej i prowizję. Stawki po zmianach z 5 listopada 2026 r.", COSTS_FAQ)})
+    return render(request, "site/calc_costs.html", ctx)
+
+
+@require_GET
+def calc_rent(request):
+    if not site_open(request):
+        raise Http404
+    price = price_param(request, default_price()[0])
+    m2 = data.DEFAULT_M2
+    rent = int(round(float(param("rent_example_ppm", 60)) * m2, -2))
+    buy = costs.purchase_costs(price, "wtorny")["total"]
+    inputs = {"price": price, "buy": buy, "reno": 30000, "rent": rent, "admin": 600, "vacancy": 1, "other": 1500,
+              "down": 20, "rate": float(param("mortgage_rate_example", 7.0)), "years": 25}
+    ctx = calc_common(request, price)
+    ctx.update({"in": inputs, "m2": m2, "faq": RENT_FAQ,
+                "result": costs.rent_metrics(price, buy, inputs["reno"], rent, inputs["admin"], inputs["vacancy"],
+                                             inputs["other"]),
+                "meta": calc_meta("/kalkulatory/oplacalnosc-najmu/", "Kalkulator opłacalności najmu mieszkania – "
+                                  "rentowność i okres zwrotu",
+                                  "Policz rentowność brutto i netto wynajmu mieszkania, okres zwrotu i przepływ "
+                                  "gotówki przy kredycie. Ryczałt 8,5% i ceny z aktów notarialnych.", RENT_FAQ)})
+    return render(request, "site/calc_rent.html", ctx)
+
+
 @require_GET
 def methodology(request):
     if not site_open(request):
@@ -253,7 +358,8 @@ def search_page(request):
 def sitemap(request):
     pages = Page.objects.filter(status=Page.Status.APPROVED, eligible=True, needs_review=False) \
         if settings.SITE_PUBLIC else Page.objects.none()
-    urls = [absolute("/"), absolute("/metodologia/"), absolute("/kalkulatory/rata-kredytu/")] \
+    urls = [absolute(p) for p in ("/", "/metodologia/", "/kalkulatory/rata-kredytu/",
+                                  "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/")] \
         if settings.SITE_PUBLIC else []
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

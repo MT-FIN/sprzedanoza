@@ -17,6 +17,8 @@ urlpatterns = [
     path("metodologia/", site.methodology, name="methodology"),
     path("kalkulatory/", views.redirect_calc),
     path("kalkulatory/rata-kredytu/", site.calc_mortgage, name="calc_mortgage"),
+    path("kalkulatory/koszty-zakupu/", site.calc_costs, name="calc_costs"),
+    path("kalkulatory/oplacalnosc-najmu/", site.calc_rent, name="calc_rent"),
     path("szukaj/", site.search_page, name="search"),
     path("szukaj/podpowiedzi", site.suggest, name="suggest"),
     re_path(r"^(?P<city>[a-z0-9-]+)/$", site.area_page, name="city"),

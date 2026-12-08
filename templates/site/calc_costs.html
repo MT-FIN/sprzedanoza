@@ -1,0 +1,82 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span>Kalkulatory</span></li><li><span aria-current="page">Koszty zakupu</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Kalkulator</div>
+      <h1 id="h1" class="h1">Koszty zakupu mieszkania</h1>
+      <p class="calc-lead">Podatek PCC, notariusz, księga wieczysta i prowizja – ile zapłacisz ponad cenę mieszkania. Stawki po zmianach taksy notarialnej z 5 listopada 2026 r.</p>
+    </div>
+  </div>
+</section>
+
+<main class="wrap calc-main" data-costs>
+  <script type="application/json" id="calc-rules">{{ rules_json|safe }}</script>
+  <div class="calc-grid">
+    <section class="calc-in" aria-label="Dane do obliczeń">
+      <div class="field">
+        <label for="cena">Cena mieszkania</label>
+        <div class="num"><input id="cena" type="number" inputmode="numeric" min="50000" step="10000" value="{{ price }}" data-in="price"><span>zł</span></div>
+        <input type="range" aria-label="Cena mieszkania – suwak" min="200000" max="2000000" step="10000" value="{{ price }}" data-in="price">
+        {% if city %}<div class="hint">Ile naprawdę kosztują mieszkania: <a href="{{ city_url|default:'/' }}">ceny transakcyjne {{ city.locative }}</a></div>{% endif %}
+      </div>
+      <div class="field">
+        <span class="fl" id="rynek-l">Rynek</span>
+        <div role="group" aria-labelledby="rynek-l" class="seg light">
+          <button type="button" aria-pressed="{% if market == 'wtorny' %}true{% else %}false{% endif %}" data-market-opt="wtorny">Wtórny</button>
+          <button type="button" aria-pressed="{% if market == 'pierwotny' %}true{% else %}false{% endif %}" data-market-opt="pierwotny">Pierwotny (deweloper)</button>
+        </div>
+      </div>
+      <div class="field" data-only-market="wtorny"{% if market != 'wtorny' %} hidden{% endif %}>
+        <label class="chk"><input type="checkbox" data-in="first"><span>Kupuję pierwsze mieszkanie<small>Zwolnienie z PCC, jeśli żaden z kupujących nie miał wcześniej mieszkania ani domu.</small></span></label>
+      </div>
+      <div class="field">
+        <label class="chk"><input type="checkbox" data-in="mortgage"><span>Kupuję z kredytem hipotecznym<small>Dolicza wpis hipoteki i PCC od hipoteki.</small></span></label>
+      </div>
+      <div class="field">
+        <label for="prow">Prowizja pośrednika <small><strong data-out="agentTxt">{{ agent|floatformat:1 }}%</strong> netto + VAT</small></label>
+        <input id="prow" type="range" min="0" max="4" step="0.1" value="{{ agent|stringformat:'.1f' }}" data-in="agent">
+        <div class="cap">Zwykle 1,5–3% na rynku wtórnym. Przy zakupie bez pośrednika ustaw 0.</div>
+      </div>
+    </section>
+
+    <div class="calc-out">
+      <section class="calc-res" aria-live="polite" aria-label="Wynik">
+        <div class="stack-6"><div class="res-k">Koszty zakupu razem</div>
+          <div class="res-v"><span data-out="total">{{ result.total|pl_int }}</span><small>zł</small></div>
+          <div class="res-k"><span data-out="pct">{{ result.pct|pl_dec }}</span>% ceny · razem z ceną <strong data-out="all">{{ price|add:result.total|pl_int }}</strong> zł</div></div>
+        <div class="brk" data-breakdown>{% for g in result.groups %}
+          <div class="brk-g"><h3><span>{{ g.name }}</span><span>{{ g.sum|pl_int }} zł</span></h3>
+            <ul>{% for i in g.items %}<li><span>{{ i.label }}</span><span>{{ i.amount|pl_int }} zł</span></li>{% endfor %}</ul></div>{% endfor %}
+        </div>
+        <div class="cap-dark">Taksa i opłaty notarialne to stawki maksymalne – notariusz może pobrać mniej. Nie uwzględniamy kosztów banku (prowizja, wycena, ubezpieczenia) ani umowy przedwstępnej.</div>
+      </section>
+      <div class="calcs">
+        <a class="ccard" href="/kalkulatory/rata-kredytu/?cena={{ price }}" data-link="rata"><span class="t">Sprawdź ratę kredytu</span><span class="d">Dla tej samej ceny mieszkania.</span></a>
+        <a class="ccard" href="/kalkulatory/oplacalnosc-najmu/?cena={{ price }}" data-link="najem"><span class="t">Opłacalność najmu</span><span class="d">Rentowność i okres zwrotu.</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:32px">{% include "site/inc/ad.html" with slot="calc-mid" %}</div>
+
+  <div class="calc-grid" style="margin-top:32px">
+    <section class="card" aria-labelledby="jak-h" style="flex:1 1 360px">
+      <div class="sec-h"><div class="label">Metoda</div><h2 id="jak-h" class="h2 sm">Jak liczymy</h2></div>
+      <div class="prose" style="font-size:15px">
+        <p><strong>Rynek wtórny:</strong> PCC 2% ceny (zero przy pierwszym mieszkaniu), połowa maksymalnej taksy notarialnej, wniosek do księgi wieczystej (300 zł), wypisy aktu (3 × ok. 8 stron po 12 zł) – wszystko u notariusza z VAT 23% – oraz opłata sądowa za wpis własności (200 zł).</p>
+        <p><strong>Rynek pierwotny:</strong> bez PCC (VAT jest w cenie). Koszty umowy deweloperskiej dzielisz z deweloperem po połowie. Umowa przeniesienia własności: połowa maksymalnej taksy, wniosek i wypisy oraz opłaty sądowe za założenie księgi wieczystej (100 zł) i wpis własności (200 zł).</p>
+        <p><strong>Kredyt:</strong> wpis hipoteki (200 zł) i PCC od hipoteki (19 zł).</p>
+        <p class="cap-13">Podstawa: rozporządzenie w sprawie maksymalnych stawek taksy notarialnej (Dz.U. 2024 poz. 1566, zmiana Dz.U. 2026 poz. 1370), ustawa o kosztach sądowych w sprawach cywilnych (art. 42–45), ustawa deweloperska (art. 40 ust. 2), ustawa o PCC. Stan na 8.12.2026.</p>
+      </div>
+    </section>
+    {% if area_links %}<section class="card" aria-labelledby="ceny-h" style="flex:1 1 360px;gap:12px">
+      <div class="sec-h"><div class="label">Ceny transakcyjne</div><h2 id="ceny-h" class="h2 sm">Ile naprawdę kosztuje m²</h2></div>
+      {% for c in area_links %}{% if c.url %}<a class="scard" href="{{ c.url }}"><span class="t">{{ c.city.label }}</span><span class="v">{{ c.stat.median|pl_int }} <small>zł/m² · mediana 12 mies.</small></span></a>{% endif %}{% endfor %}
+    </section>{% endif %}
+  </div>
+  <div style="margin:32px 0 64px">{% include "site/inc/faq.html" with num="FAQ" %}</div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/calc-tools.js' %}" defer></script>{% endblock %}

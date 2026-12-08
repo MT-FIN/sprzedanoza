@@ -30,7 +30,8 @@ Szczegóły są w folderze `docs/`.
      Cloudflare i HTTPS działają (6.12.2026).
      **Szablony stron według Claude Design** (7.12.2026): projekt i dokument przekazania w `docs/design/` (HANDOFF.md), opis wdrożenia w `docs/strony.md`.
      Strony miasta, dzielnicy, osiedla i ulicy, kalkulator raty, metodologia, wyszukiwarka, sitemap. Kod: `src/pages/` (data.py, charts.py, views.py), szablony `templates/site/`, style i fonty `static/site/`.
-     Następne: kalkulatory kosztów zakupu i najmu, polityka prywatności i kontakt, przegląd i zatwierdzanie stron, import Warszawy/Poznania/Gdańska.
+     Mapa dzielnic w prawdziwych granicach i kalkulatory kosztów zakupu i opłacalności najmu (8.12.2026, `src/pages/costs.py`).
+     Następne: polityka prywatności i kontakt, przegląd i zatwierdzanie stron, import Warszawy/Poznania/Gdańska.
   4. Rozszerzanie o kolejne powiaty.
 
 ### 2. Serwis o GTA VI na PC (EN, trend) – ok. 20%

@@ -170,3 +170,55 @@ class SitePagesTests(TestCase):
         self.assertContains(r, 'value="749000"')
         r = self.client.get("/kalkulatory/rata-kredytu/?cena=abc")
         self.assertEqual(r.status_code, 200)
+
+
+class CostsTests(TestCase):
+    """Wartości policzone ręcznie z § 3 i § 6 rozporządzenia o taksie (stan po 5.11.2026)."""
+
+    def test_taksa(self):
+        from pages.costs import taksa
+        self.assertEqual(taksa(3000), 100)
+        self.assertAlmostEqual(taksa(5000), 160)
+        self.assertAlmostEqual(taksa(600_000), 3170)
+        self.assertAlmostEqual(taksa(2_500_000), 8020)
+        self.assertAlmostEqual(taksa(6_000_000), 15770)   # próg dodany w 2026
+        self.assertEqual(taksa(20_000_000), 25000)       # pułap
+
+    def test_secondary_market(self):
+        from pages.costs import purchase_costs
+        self.assertEqual(purchase_costs(600_000)["total"], 14873)  # 12000 + 1950 + 369 + 354 + 200
+        self.assertEqual(purchase_costs(600_000, first_home=True)["total"], 2873)
+        self.assertEqual(purchase_costs(600_000, mortgage=True)["total"], 15092)
+        self.assertEqual(purchase_costs(600_000, agent_pct=2)["total"], 14873 + 14760)
+
+    def test_primary_market(self):
+        from pages.costs import purchase_costs
+        r = purchase_costs(600_000, "pierwotny")
+        self.assertEqual(r["total"], 975 + 362 + 75 + 1950 + 369 + 354 + 300)
+        self.assertNotIn("PCC 2% od ceny", str(r))
+
+    def test_rent(self):
+        from pages.costs import rent_metrics, rent_tax
+        self.assertEqual(rent_tax(120_000), 11_000)
+        m = rent_metrics(600_000, 14873, 30000, 3000, 600, 1, 1500)
+        self.assertEqual((m["income"], round(m["tax"]), m["costs"]), (33000, 2805, 2100))
+        self.assertAlmostEqual(m["gross"], 6.0)
+        self.assertAlmostEqual(m["net"], 28095 / 644873 * 100)
+        k = rent_metrics(600_000, 14873, 30000, 3000, 600, 1, 1500, mortgage=True, down=20, rate=7, years=25)
+        self.assertAlmostEqual(k["inst"], 3392.5, delta=1)
+        self.assertLess(k["cashflow"], 0)
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_pages(self):
+        r = self.client.get("/kalkulatory/koszty-zakupu/?cena=600000")
+        self.assertContains(r, "29 633")  # domyślnie z prowizją 2% + VAT: 14 873 + 14 760
+        self.assertContains(r, '"FAQPage"')
+        r = self.client.get("/kalkulatory/koszty-zakupu/?cena=600000&rynek=pierwotny")
+        self.assertContains(r, "Założenie księgi wieczystej")
+        r = self.client.get("/kalkulatory/oplacalnosc-najmu/?cena=600000")
+        self.assertContains(r, "Rentowność netto")
+        self.assertEqual(self.client.get("/sitemap.xml").content.count(b"/kalkulatory/"), 3)
+
+    def test_hidden_before_launch(self):
+        for p in ("/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/"):
+            self.assertEqual(self.client.get(p).status_code, 404)

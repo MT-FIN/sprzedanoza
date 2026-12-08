@@ -1,0 +1,122 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span>Kalkulatory</span></li><li><span aria-current="page">Opłacalność najmu</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Kalkulator</div>
+      <h1 id="h1" class="h1">Opłacalność najmu mieszkania</h1>
+      <p class="calc-lead">Rentowność brutto i netto, okres zwrotu i miesięczny wynik po racie kredytu. Cenę zakupu podpowiedzą mediany z aktów notarialnych.</p>
+    </div>
+  </div>
+</section>
+
+<main class="wrap calc-main" data-rent>
+  <script type="application/json" id="calc-rules">{{ rules_json|safe }}</script>
+  <div class="calc-grid">
+    <section class="calc-in" aria-label="Dane do obliczeń">
+      <div class="field">
+        <label for="cena">Cena mieszkania</label>
+        <div class="num"><input id="cena" type="number" inputmode="numeric" min="50000" step="10000" value="{{ in.price }}" data-in="price"><span>zł</span></div>
+        <input type="range" aria-label="Cena mieszkania – suwak" min="200000" max="2000000" step="10000" value="{{ in.price }}" data-in="price">
+        {% if city %}<div class="hint">Mediana {{ city.locative }} × {{ m2 }} m² – sprawdź <a href="{{ city_url|default:'/' }}">ceny dzielnic i osiedli</a></div>{% endif %}
+      </div>
+      <div class="field">
+        <label for="koszt">Koszty zakupu <small><a href="/kalkulatory/koszty-zakupu/?cena={{ in.price }}" data-link="koszty">policz dokładnie</a></small></label>
+        <div class="num sm"><input id="koszt" type="number" inputmode="numeric" min="0" step="500" value="{{ in.buy }}" data-in="buy"><span>zł</span></div>
+        <div class="cap">Podpowiedź: rynek wtórny bez pośrednika (PCC, notariusz, sąd). Zmienia się razem z ceną, dopóki nie wpiszesz własnej kwoty.</div>
+      </div>
+      <div class="field">
+        <label for="remont">Remont i wyposażenie</label>
+        <div class="num sm"><input id="remont" type="number" inputmode="numeric" min="0" step="1000" value="{{ in.reno }}" data-in="reno"><span>zł</span></div>
+      </div>
+      <div class="field">
+        <label for="czynsz">Czynsz najmu miesięcznie</label>
+        <div class="num"><input id="czynsz" type="number" inputmode="numeric" min="0" step="100" value="{{ in.rent }}" data-in="rent"><span>zł</span></div>
+        <div class="cap">Przykład dla {{ m2 }} m². Wpisz stawkę z ogłoszeń podobnych mieszkań – rejestr cen nie zawiera czynszów najmu.</div>
+      </div>
+      <div class="field">
+        <label for="admin">Czynsz administracyjny miesięcznie</label>
+        <div class="num sm"><input id="admin" type="number" inputmode="numeric" min="0" step="50" value="{{ in.admin }}" data-in="admin"><span>zł</span></div>
+        <div class="cap">Zwykle płaci go najemca. Ty – w miesiącach bez najemcy.</div>
+      </div>
+      <div class="field">
+        <label for="pusto">Pustostan <small><strong data-out="vacancyTxt">{{ in.vacancy }} mies.</strong> w roku</small></label>
+        <input id="pusto" type="range" min="0" max="6" step="1" value="{{ in.vacancy }}" data-in="vacancy">
+      </div>
+      <div class="field">
+        <label for="inne">Inne koszty roczne</label>
+        <div class="num sm"><input id="inne" type="number" inputmode="numeric" min="0" step="100" value="{{ in.other }}" data-in="other"><span>zł</span></div>
+        <div class="cap">Naprawy, ubezpieczenie, podatek od nieruchomości.</div>
+      </div>
+      <div class="field">
+        <label class="chk"><input type="checkbox" data-in="mortgage"><span>Kupuję z kredytem<small>Pokaże ratę i miesięczny wynik po racie.</small></span></label>
+      </div>
+      <div class="field" data-only-mortgage hidden>
+        <label for="wklad">Wkład własny <small><strong data-out="downTxt">{{ in.down }}%</strong></small></label>
+        <input id="wklad" type="range" min="10" max="80" step="1" value="{{ in.down }}" data-in="down">
+      </div>
+      <div class="field" data-only-mortgage hidden>
+        <label for="opr">Oprocentowanie roczne <small><strong data-out="rateTxt">{{ in.rate|floatformat:1 }}%</strong></small></label>
+        <input id="opr" type="range" min="3" max="12" step="0.1" value="{{ in.rate|stringformat:'.1f' }}" data-in="rate">
+      </div>
+      <div class="field" data-only-mortgage hidden>
+        <label for="okres">Okres kredytowania <small><strong data-out="yearsTxt">{{ in.years }} lat</strong></small></label>
+        <input id="okres" type="range" min="5" max="35" step="1" value="{{ in.years }}" data-in="years">
+      </div>
+    </section>
+
+    <div class="calc-out">
+      <section class="calc-res" aria-live="polite" aria-label="Wynik">
+        <div class="stack-6"><div class="res-k">Rentowność netto · rocznie</div>
+          <div class="res-v"><span data-out="net">{{ result.net|pl_dec }}</span><small>%</small></div></div>
+        <div class="res-list">
+          <div><span>Rentowność brutto</span><b><span data-out="gross">{{ result.gross|pl_dec }}</span>%</b></div>
+          <div><span>Zysk miesięcznie</span><b><span data-out="monthly">{{ result.monthly|pl_int }}</span> zł</b></div>
+          <div><span>Okres zwrotu</span><b><span data-out="payback">{% if result.payback %}{{ result.payback|pl_dec }}{% else %}–{% endif %}</span> lat</b></div>
+        </div>
+        <div class="brk">
+          <div class="brk-g"><ul>
+            <li><span>Przychód z najmu w roku</span><span><span data-out="income">{{ result.income|pl_int }}</span> zł</span></li>
+            <li><span>Ryczałt od najmu</span><span>−<span data-out="tax">{{ result.tax|pl_int }}</span> zł</span></li>
+            <li><span>Koszty właściciela</span><span>−<span data-out="costs">{{ result.costs|pl_int }}</span> zł</span></li>
+            <li class="b"><span>Dochód netto w roku</span><span><span data-out="noi">{{ result.noi|pl_int }}</span> zł</span></li>
+            <li><span>Wydane razem (cena, zakup, remont)</span><span><span data-out="invested">{{ result.invested|pl_int }}</span> zł</span></li>
+          </ul></div>
+          <div class="brk-g" data-only-mortgage hidden><h3><span>Z kredytem</span></h3><ul>
+            <li><span>Rata kredytu (raty równe)</span><span><span data-out="inst">–</span> zł</span></li>
+            <li class="b"><span>Miesięcznie po racie</span><span><span data-out="cashflow">–</span> zł</span></li>
+            <li><span>Twój wkład (wkład własny, zakup, remont)</span><span><span data-out="own">–</span> zł</span></li>
+            <li><span>Zwrot z Twojego wkładu w 1. roku</span><span><span data-out="coc">–</span>%</span></li>
+          </ul></div>
+        </div>
+        <div class="cap-dark">Wynik dla pierwszego roku, bez wzrostu czynszów i wartości mieszkania. Ryczałt 8,5% do 100 000 zł przychodu w roku, 12,5% od nadwyżki – dla jednej osoby. Część raty to spłata kapitału, która zostaje Twoim majątkiem.</div>
+      </section>
+      <div class="calcs">
+        <a class="ccard" href="/kalkulatory/koszty-zakupu/?cena={{ in.price }}" data-link="koszty"><span class="t">Koszty zakupu</span><span class="d">PCC, notariusz, księga wieczysta.</span></a>
+        <a class="ccard" href="/kalkulatory/rata-kredytu/?cena={{ in.price }}" data-link="rata"><span class="t">Rata kredytu</span><span class="d">Rata, odsetki i zdolność.</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:32px">{% include "site/inc/ad.html" with slot="calc-mid" %}</div>
+
+  <div class="calc-grid" style="margin-top:32px">
+    <section class="card" aria-labelledby="jak-h" style="flex:1 1 360px">
+      <div class="sec-h"><div class="label">Metoda</div><h2 id="jak-h" class="h2 sm">Jak liczymy</h2></div>
+      <div class="prose" style="font-size:15px">
+        <p><strong>Rentowność brutto</strong> = czynsz × 12 ÷ cena mieszkania.</p>
+        <p><strong>Rentowność netto</strong> = dochód netto ÷ wydane razem. Dochód netto to czynsz za miesiące z najemcą minus ryczałt od najmu, czynsz administracyjny w pustostanie i inne koszty roczne. Wydane razem: cena, koszty zakupu, remont i wyposażenie.</p>
+        <p><strong>Okres zwrotu</strong> = wydane razem ÷ dochód netto w roku.</p>
+        <p><strong>Z kredytem:</strong> rata równa jak w kalkulatorze raty; zwrot z wkładu = (dochód netto − raty w roku) ÷ Twój wkład.</p>
+      </div>
+    </section>
+    {% if area_links %}<section class="card" aria-labelledby="ceny-h" style="flex:1 1 360px;gap:12px">
+      <div class="sec-h"><div class="label">Ceny transakcyjne</div><h2 id="ceny-h" class="h2 sm">Ile naprawdę kosztuje m²</h2></div>
+      {% for c in area_links %}{% if c.url %}<a class="scard" href="{{ c.url }}"><span class="t">{{ c.city.label }}</span><span class="v">{{ c.stat.median|pl_int }} <small>zł/m² · mediana 12 mies.</small></span></a>{% endif %}{% endfor %}
+    </section>{% endif %}
+  </div>
+  <div style="margin:32px 0 64px">{% include "site/inc/faq.html" with num="FAQ" %}</div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/calc-tools.js' %}" defer></script>{% endblock %}
