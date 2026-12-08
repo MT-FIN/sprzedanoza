@@ -87,6 +87,14 @@ Stan 6.12.2026: DNS w Cloudflare (peyton/rita.ns.cloudflare.com, delegacja w NAS
   - healthchecks.io pilnuje, czy import i kopia się wykonały (alert, jeśli timer nie zadziałał).
 - [ ] Rotacja logów i alert przy zajętości dysku powyżej 80%.
 
+**Stan 8.12.2026:**
+- Kopia nocna (2:15) i aktualizacja (pn 3:30) działają (pierwsze przebiegi 7–8.12). Kopia sprawdza też dysk: > 80% → `/fail` do healthchecks.io.
+- Test odtworzenia `deploy/restore_test.sh` (timer: 2. dnia miesiąca 4:30, root): pierwszy przebieg 8.12 OK – liczności tabel zgodne, mediana R12 Krakowa 14 983 zł/m².
+- Dziennik dostępu gunicorna wyłączony; ruch loguje tylko nginx (14 dni) – zgodnie z polityką prywatności.
+- Czeka na właściciela: R2 (bucket + token → `.env`), konta healthchecks.io (3 sprawdzenia) i UptimeRobot (`/healthz`), Email Routing dla `kontakt@sprzedanoza.pl`.
+
+**Świeżość danych Krakowa (8.12.2026):** usługa krajowa ma za 2026-10 tylko 570 rekordów, za 2026-11 – 39 (typowo 1300–1900/mies.), więc dane są kompletne do 30.09.2026. To opóźnienie rejestru, nie błąd importu (pobrane = zliczone w źródle). Wrzesień przeszedł próg wolumenu ledwo (1051 rekordów, 73% mediany przy progu 70%). Do sprawdzenia po aktualizacji 14.12: czy wrzesień i październik przybywają; jeśli wrzesień wyraźnie urośnie, podnieść `VOLUME_RATIO` albo porównywać z tym samym miesiącem rok wcześniej.
+
 ## Etap 8. Odbiór (Ty i Claude, ok. 15 min)
 - [ ] https://sprzedanoza.pl pokazuje stronę „Wkrótce”; `robots.txt` blokuje indeksowanie; nagłówek `X-Robots-Tag` jest obecny.
 - [ ] Admin działa tylko po zalogowaniu przez Cloudflare Access i Django.
