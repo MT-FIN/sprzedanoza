@@ -20,7 +20,8 @@ echo "Kopia: $F ($(du -h "$F" | cut -f1), $(date -r "$F" '+%F %H:%M'))"
 cleanup
 sudo -u postgres createdb "$DB"
 # --no-owner: obiekty należą do postgres; rozszerzenie postgis odtwarza się z kopii
-sudo -u postgres pg_restore --no-owner --no-privileges --exit-on-error -d "$DB" "$F"
+# plik czyta root i podaje na wejście (postgres nie ma dostępu do katalogu kopii)
+sudo -u postgres pg_restore --no-owner --no-privileges --exit-on-error -d "$DB" < "$F"
 
 report=""
 for t in rcn_unit rcn_transaction stats_pricestat pages_page geo_area geo_street; do
