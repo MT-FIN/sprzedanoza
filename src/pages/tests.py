@@ -222,3 +222,33 @@ class CostsTests(TestCase):
     def test_hidden_before_launch(self):
         for p in ("/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/"):
             self.assertEqual(self.client.get(p).status_code, 404)
+
+
+OPERATOR = {"OPERATOR_NAME": "Jan Testowy", "OPERATOR_ADDRESS": "ul. Próbna 1, 00-001 Warszawa",
+            "OPERATOR_ID": "NIP 0000000000", "CONTACT_EMAIL": "kontakt@example.com"}
+
+
+class InfoPagesTests(TestCase):
+    @override_settings(SITE_PUBLIC=True, OPERATOR_NAME="", CONTACT_EMAIL="")
+    def test_hidden_without_operator(self):
+        for p in ("/polityka-prywatnosci/", "/kontakt/"):
+            self.assertEqual(self.client.get(p).status_code, 404)
+        self.assertNotContains(self.client.get("/metodologia/"), "/polityka-prywatnosci/")
+        self.assertNotIn(b"/kontakt/", self.client.get("/sitemap.xml").content)
+
+    @override_settings(SITE_PUBLIC=True, ADS_MODE="placeholder", **OPERATOR)
+    def test_public_with_operator(self):
+        r = self.client.get("/polityka-prywatnosci/")
+        self.assertContains(r, "Jan Testowy, ul. Próbna 1, 00-001 Warszawa, NIP 0000000000")
+        self.assertContains(r, "mailto:kontakt@example.com")
+        self.assertContains(r, "przez 14 dni")
+        self.assertNotContains(r, "Google Ireland")  # bez AdSense bez sekcji o reklamach
+        self.assertNotContains(r, "Podgląd: brak danych")
+        r = self.client.get("/kontakt/")
+        self.assertContains(r, "kontakt@example.com")
+        self.assertContains(self.client.get("/metodologia/"), 'href="/polityka-prywatnosci/"')
+        self.assertIn(b"/kontakt/", self.client.get("/sitemap.xml").content)
+
+    @override_settings(SITE_PUBLIC=True, ADS_MODE="adsense", **OPERATOR)
+    def test_ads_section(self):
+        self.assertContains(self.client.get("/polityka-prywatnosci/"), "Google Ireland")

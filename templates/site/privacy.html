@@ -1,0 +1,72 @@
+{% extends "site/base.html" %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:16px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Polityka prywatności</span></li></ol></nav>
+    <div class="eyebrow">Prywatność</div>
+    <h1 id="h1" class="h1">Polityka prywatności</h1>
+    <p class="calc-lead">Jakie dane przetwarzamy, po co, jak długo i jakie masz prawa. Obowiązuje od 8 grudnia 2026 r.</p>
+  </div>
+</section>
+<main class="wrap main">
+  {% include "site/inc/operator_missing.html" %}
+  <div class="prose">
+    <h2 class="h2">W skrócie</h2>
+    <ul>
+      <li>Nie musisz się rejestrować ani podawać żadnych danych, żeby korzystać z serwisu.</li>
+      {% if ads_on %}<li>Reklamy wyświetla Google. Pliki cookie do reklam są używane tylko na zasadach opisanych niżej.</li>{% else %}<li>Nie używamy plików cookie analitycznych ani reklamowych i nie śledzimy Cię między stronami.</li>{% endif %}
+      <li>Kalkulatory liczą wynik w Twojej przeglądarce.</li>
+      <li>Z Rejestru Cen Nieruchomości publikujemy wyłącznie statystyki zbiorcze, nigdy pojedyncze transakcje.</li>
+    </ul>
+
+    <h2 class="h2">Administrator danych</h2>
+    <p>Administratorem danych osobowych przetwarzanych w związku z serwisem SprzedanoZa.pl jest {{ operator.name|default:"[nazwa administratora]" }}, {{ operator.address|default:"[adres]" }}{% if operator.id %}, {{ operator.id }}{% endif %}. We wszystkich sprawach dotyczących danych napisz na <a href="mailto:{{ operator.email }}">{{ operator.email|default:"[adres e-mail]" }}</a>.</p>
+
+    <h2 class="h2">Dane techniczne przy odwiedzinach</h2>
+    <p>Gdy otwierasz stronę, Twoja przeglądarka przesyła dane techniczne: adres IP, datę i godzinę, adres otwieranej strony (razem z parametrami, np. tekstem wpisanym w wyszukiwarkę albo ceną w adresie kalkulatora), adres strony, z której przychodzisz, oraz typ przeglądarki i systemu.</p>
+    <p>Ruch przechodzi przez sieć Cloudflare, która chroni serwis przed atakami i przyspiesza ładowanie. Nasz serwer zapisuje dane techniczne w dziennikach (logach) przez 14 dni, potem są automatycznie usuwane.</p>
+    <p><strong>Cel:</strong> działanie serwisu, bezpieczeństwo i usuwanie błędów. <strong>Podstawa:</strong> nasz prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO). Nie łączymy tych danych z innymi źródłami i nie używamy ich, żeby ustalić, kim jesteś.</p>
+
+    <h2 class="h2">Wyszukiwarka i kalkulatory</h2>
+    <p>Tekst wpisywany w wyszukiwarkę trafia do serwera, żeby pokazać pasujące miasta, dzielnice, osiedla i ulice. Nie zapisujemy go nigdzie poza dziennikami opisanymi wyżej.</p>
+    <p>Kalkulatory liczą wynik w przeglądarce i nie wysyłają wpisanych wartości. Serwer widzi tylko cenę podaną w adresie strony (np. po kliknięciu „Sprawdź ratę”).</p>
+
+    <h2 class="h2">Pliki cookie</h2>
+    {% if ads_on %}
+    <p>Reklamy w serwisie wyświetla Google (AdSense). Google i jego partnerzy mogą używać plików cookie i podobnych technologii, żeby wyświetlać i mierzyć reklamy, także dopasowane do Twoich zainteresowań. Robią to tylko wtedy, gdy wyrazisz zgodę w okienku zgód; bez zgody możesz zobaczyć reklamy niespersonalizowane. Zgodę możesz w każdej chwili zmienić lub wycofać w ustawieniach prywatności. Więcej: <a href="https://policies.google.com/technologies/partner-sites?hl=pl" rel="noopener">jak Google wykorzystuje dane z witryn partnerów</a>.</p>
+    {% else %}
+    <p>Serwis nie zapisuje w Twojej przeglądarce plików cookie analitycznych ani reklamowych.</p>
+    {% endif %}
+    <p>Cloudflare może ustawić techniczny plik cookie ochrony przed botami (<code>__cf_bm</code>, ważny 30 minut). Jest niezbędny do bezpieczeństwa serwisu i nie służy do śledzenia.</p>
+
+    <h2 class="h2">Kontakt e-mailem</h2>
+    <p>Jeśli do nas napiszesz, przetwarzamy Twój adres e-mail, imię i nazwisko (jeśli je podasz) i treść wiadomości, żeby odpowiedzieć (art. 6 ust. 1 lit. f RODO). Korespondencję przechowujemy przez czas potrzebny do załatwienia sprawy, a potem nie dłużej niż 12 miesięcy, chyba że jest potrzebna do ustalenia, dochodzenia lub obrony roszczeń.</p>
+
+    <h2 class="h2">Dane z Rejestru Cen Nieruchomości</h2>
+    <p>Ceny pochodzą z Rejestru Cen Nieruchomości, który prowadzą starostwa i miasta na prawach powiatu, a udostępnia bezpłatnie Główny Urząd Geodezji i Kartografii. Udostępniane dane nie zawierają imion i nazwisk stron transakcji.</p>
+    <p>Żeby policzyć statystyki, przechowujemy na serwerze dane o pojedynczych transakcjach: cenę, powierzchnię, datę i położenie lokalu. W połączeniu z innymi źródłami mogłyby one dotyczyć konkretnych osób, dlatego:</p>
+    <ul>
+      <li>publikujemy wyłącznie mediany, kwartyle i liczby transakcji dla obszarów, w których było co najmniej 10 transakcji,</li>
+      <li>nie pokazujemy cen pojedynczych mieszkań, ich adresów, numerów ani punktów na mapach,</li>
+      <li>dostęp do danych źródłowych ma tylko administrator.</li>
+    </ul>
+    <p><strong>Cel:</strong> opracowanie statystyk cen mieszkań. <strong>Podstawa:</strong> nasz prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO). Dane przechowujemy, dopóki są potrzebne do statystyk i porównań w czasie. Jeśli uważasz, że jakaś informacja w serwisie pozwala rozpoznać konkretny lokal, napisz do nas – sprawdzimy to i ją usuniemy.</p>
+
+    <h2 class="h2">Komu przekazujemy dane</h2>
+    <ul>
+      <li><strong>IONOS SE</strong> (Niemcy) – hosting serwera w Berlinie,</li>
+      <li><strong>Cloudflare, Inc.</strong> (USA) – ochrona i przyspieszanie ruchu; przekazanie danych do USA odbywa się na podstawie decyzji Komisji Europejskiej o odpowiednim stopniu ochrony (EU-US Data Privacy Framework) i standardowych klauzul umownych,</li>
+      {% if ads_on %}<li><strong>Google Ireland Limited</strong> (Irlandia) – wyświetlanie reklam,</li>{% endif %}
+      <li>dostawca poczty e-mail – przy korespondencji.</li>
+    </ul>
+    <p>Dostawcy usług przetwarzają dane na nasze zlecenie, na podstawie umów powierzenia. Nie sprzedajemy danych.</p>
+
+    <h2 class="h2">Twoje prawa</h2>
+    <p>Masz prawo dostępu do swoich danych, ich sprostowania, usunięcia i ograniczenia przetwarzania, a także prawo sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym interesie. Napisz na <a href="mailto:{{ operator.email }}">{{ operator.email|default:"[adres e-mail]" }}</a>. Dzienniki serwera są usuwane po 14 dniach i nie pozwalają nam zwykle ustalić, które wpisy dotyczą Ciebie.</p>
+    <p>Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa).</p>
+
+    <h2 class="h2">Zmiany polityki</h2>
+    <p>Gdy zmienimy sposób przetwarzania danych (np. dodamy nową usługę), zaktualizujemy tę stronę i datę na górze.</p>
+  </div>
+</main>
+{% endblock %}

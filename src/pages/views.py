@@ -277,6 +277,35 @@ def calc_rent(request):
     return render(request, "site/calc_rent.html", ctx)
 
 
+def operator_ready():
+    return bool(settings.OPERATOR_NAME and settings.OPERATOR_ADDRESS and settings.CONTACT_EMAIL)
+
+
+def info_page(request, template, path, title, description):
+    """Polityka prywatności i kontakt. Bez danych administratora – tylko podgląd z ostrzeżeniem."""
+    if not site_open(request) or not (operator_ready() or is_preview(request)):
+        raise Http404
+    return render(request, template, {
+        "operator": {"name": settings.OPERATOR_NAME, "address": settings.OPERATOR_ADDRESS,
+                     "id": settings.OPERATOR_ID, "email": settings.CONTACT_EMAIL},
+        "operator_missing": not operator_ready(),
+        "ads_on": settings.ADS_MODE == "adsense",
+        "meta": {"title": title + SUFFIX, "description": description, "canonical": absolute(path),
+                 "robots": "index, follow" if settings.SITE_PUBLIC and operator_ready() else "noindex, follow"}})
+
+
+@require_GET
+def privacy(request):
+    return info_page(request, "site/privacy.html", "/polityka-prywatnosci/", "Polityka prywatności",
+                     "Jakie dane przetwarza SprzedanoZa.pl, w jakim celu, jak długo i jakie masz prawa.")
+
+
+@require_GET
+def contact(request):
+    return info_page(request, "site/contact.html", "/kontakt/", "Kontakt",
+                     "Kontakt z redakcją SprzedanoZa.pl: błędy w danych, prawa z RODO, współpraca.")
+
+
 @require_GET
 def methodology(request):
     if not site_open(request):
@@ -359,7 +388,8 @@ def sitemap(request):
     pages = Page.objects.filter(status=Page.Status.APPROVED, eligible=True, needs_review=False) \
         if settings.SITE_PUBLIC else Page.objects.none()
     urls = [absolute(p) for p in ("/", "/metodologia/", "/kalkulatory/rata-kredytu/",
-                                  "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/")] \
+                                  "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/")
+                    + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())] \
         if settings.SITE_PUBLIC else []
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']

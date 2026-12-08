@@ -1,0 +1,33 @@
+{% extends "site/base.html" %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:16px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Kontakt</span></li></ol></nav>
+    <div class="eyebrow">Kontakt</div>
+    <h1 id="h1" class="h1">Napisz do nas</h1>
+    <p class="calc-lead">Błąd w danych, pytanie o metodologię albo propozycja współpracy – najszybciej przez e-mail.</p>
+  </div>
+</section>
+<main class="wrap main">
+  {% include "site/inc/operator_missing.html" %}
+  <div class="calc-grid">
+    <section class="card" aria-labelledby="mail-h" style="flex:1 1 360px;gap:14px">
+      <div class="sec-h"><div class="label">E-mail</div><h2 id="mail-h" class="h2 sm">{% if operator.email %}<a href="mailto:{{ operator.email }}">{{ operator.email }}</a>{% else %}[adres e-mail]{% endif %}</h2></div>
+      <p class="intro" style="font-size:15px">Staramy się odpowiadać w ciągu kilku dni roboczych.</p>
+      <div class="prose" style="font-size:15px">
+        <ul>
+          <li><strong>Błąd w danych</strong> – podaj adres strony i co się nie zgadza.</li>
+          <li><strong>Twoje dane osobowe</strong> – dostęp, usunięcie, sprzeciw; zobacz <a href="/polityka-prywatnosci/">politykę prywatności</a>.</li>
+          <li><strong>Współpraca i reklama</strong>, pytania mediów.</li>
+        </ul>
+        <p class="cap-13">Nie wyceniamy mieszkań, nie pośredniczymy w sprzedaży i nie udzielamy porad prawnych ani kredytowych.</p>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="adm-h" style="flex:1 1 300px;gap:10px">
+      <div class="sec-h"><div class="label">Serwis prowadzi</div><h2 id="adm-h" class="h2 sm">{{ operator.name|default:"[nazwa administratora]" }}</h2></div>
+      <p style="margin:0;line-height:1.6">{{ operator.address|default:"[adres]" }}{% if operator.id %}<br>{{ operator.id }}{% endif %}</p>
+      <p class="cap-13" style="margin:0">Dane cen: Rejestr Cen Nieruchomości (GUGiK). Opis metody: <a href="/metodologia/">skąd dane</a>.</p>
+    </section>
+  </div>
+</main>
+{% endblock %}

@@ -29,6 +29,12 @@ ADS_MODE = os.environ.get("ADS_MODE", "placeholder")
 ADSENSE_CLIENT = os.environ.get("ADSENSE_CLIENT", "")
 # Moduł partnerski kredytów: bez adresu partnera moduł się nie wyświetla (nie pokazujemy fikcyjnego partnera)
 PARTNER_MORTGAGE_URL = os.environ.get("PARTNER_MORTGAGE_URL", "")
+# Administrator danych i kontakt (polityka prywatności, strona kontaktowa). Bez nich strony pokazują ostrzeżenie
+# w podglądzie, a dla odwiedzających zwracają 404 – nie startujemy z niepełną polityką.
+OPERATOR_NAME = os.environ.get("OPERATOR_NAME", "")        # imię i nazwisko / nazwa firmy
+OPERATOR_ADDRESS = os.environ.get("OPERATOR_ADDRESS", "")  # adres do korespondencji
+OPERATOR_ID = os.environ.get("OPERATOR_ID", "")            # np. „NIP 1234567890” (opcjonalnie)
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

@@ -12,6 +12,7 @@ Wdrożenie projektu z Claude Design (`docs/design/HANDOFF.md`, paczka `docs/desi
 | `/kalkulatory/rata-kredytu/?cena=` | `site/calc_mortgage.html` + `calc.js` | mediana miasta do podpowiedzi |
 | `/kalkulatory/koszty-zakupu/?cena=&rynek=pierwotny` | `site/calc_costs.html` + `calc-tools.js` | stawki w `pages/costs.py` (RULES) |
 | `/kalkulatory/oplacalnosc-najmu/?cena=` | `site/calc_rent.html` + `calc-tools.js` | mediana miasta × 50 m², czynsz z parametru `rent_example_ppm` (domyślnie 60 zł/m²) |
+| `/polityka-prywatnosci/`, `/kontakt/` | `site/privacy.html`, `site/contact.html` | dane administratora z `.env` (`OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_ID`, `CONTACT_EMAIL`); bez nich 404 dla odwiedzających, ostrzeżenie w podglądzie |
 | `/metodologia/`, `/szukaj/`, `/szukaj/podpowiedzi`, `/sitemap.xml` | | |
 
 ## Widoczność
@@ -29,9 +30,11 @@ Wdrożenie projektu z Claude Design (`docs/design/HANDOFF.md`, paczka `docs/desi
 - **Interpunkcja w Schibsted Grotesk**: kropka, przecinek, dwukropek i średnik z IBM Plex Sans (`fonts.css`, `unicode-range`), bo krój ma bardzo szerokie odstępy przy tych znakach.
 - **Reklamy**: `ADS_MODE=placeholder` pokazuje zarezerwowane, oznaczone miejsca; `adsense` wstawia jednostki; `off` – nic.
 - **Kalkulatory kosztów i najmu** (8.12.2026): stawki tylko w `pages/costs.py` (`RULES`, ze źródłami w docstringu); serwer liczy wynik startowy (widoczny bez JS i dla Google), `calc-tools.js` dostaje te same stawki z `<script id="calc-rules">` i liczy tymi samymi wzorami – testy `CostsTests` mają wartości policzone ręcznie. Taksa po nowelizacji z 5.11.2026 (Dz.U. 2026 poz. 1370): wniosek do KW 300 zł, wypis 12 zł/str., nowe progi > 2 mln zł. Przy zmianie przepisów: poprawić `RULES`, testy i teksty FAQ/„Jak liczymy”.
+- **Polityka prywatności** (8.12.2026) opisuje stan faktyczny: brak cookies serwisu (poza możliwym `__cf_bm` Cloudflare), logi nginx 14 dni (logrotate), bez dziennika dostępu gunicorna, hosting IONOS SE (Berlin), Cloudflare (USA, DPF + SCC), dane RCN tylko jako agregaty (art. 6 ust. 1 lit. f, obowiązek z art. 14). Sekcja o reklamach Google pojawia się dopiero przy `ADS_MODE=adsense`. **Przed włączeniem AdSense** potrzebna jest certyfikowana przez Google platforma zgód (CMP, TCF) – wymóg Google dla EOG – i aktualizacja polityki. Każda nowa usługa (analityka, formularz, newsletter) = aktualizacja polityki i daty.
 - **Moduł partnerski** wyświetla się dopiero po ustawieniu `PARTNER_MORTGAGE_URL` (bez fikcyjnego partnera).
 
 ## Do zrobienia
-- Polityka prywatności i kontakt (przed AdSense), linki w stopce.
+- Uzupełnić dane administratora w `.env` na serwerze i skonfigurować skrzynkę kontaktową (Cloudflare Email Routing).
+- Platforma zgód (CMP) przed AdSense.
 - Przełącznik rynku zmienia na razie tylko blok nagłówka; wykres i tabela pokazują wszystkie transakcje.
 - Pamięć podręczna stron (na razie liczone przy każdym żądaniu).
