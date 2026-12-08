@@ -1,0 +1,9 @@
+[Unit]
+Description=SprzedanoZa.pl – test odtworzenia kopii bazy
+After=postgresql.service
+
+[Service]
+Type=oneshot
+# root: tworzy i usuwa tymczasową bazę jako postgres
+ExecStart=/srv/sprzedanoza/app/deploy/restore_test.sh
+Nice=15

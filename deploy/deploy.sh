@@ -40,8 +40,8 @@ install -m 644 $SITE /etc/nginx/sites-available/sprzedanoza
 ln -sf /etc/nginx/sites-available/sprzedanoza /etc/nginx/sites-enabled/sprzedanoza
 install -m 644 deploy/systemd/*.service deploy/systemd/*.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --quiet sprzedanoza.service sprzedanoza-update.timer sprzedanoza-backup.timer
-systemctl start --quiet sprzedanoza-update.timer sprzedanoza-backup.timer
+systemctl enable --quiet sprzedanoza.service sprzedanoza-update.timer sprzedanoza-backup.timer sprzedanoza-restore-test.timer
+systemctl start --quiet sprzedanoza-update.timer sprzedanoza-backup.timer sprzedanoza-restore-test.timer
 nginx -t -q   # osobno: przy błędzie set -e przerywa (w „a && b” by nie przerwał)
 systemctl reload nginx
 

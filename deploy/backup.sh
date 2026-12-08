@@ -25,4 +25,12 @@ if [ -n "${RCLONE_REMOTE:-}" ] && [ "$TAG" = daily ]; then
   fi
   echo "Wysłano do $RCLONE_REMOTE"
 fi
+
+# zajętość dysku: powyżej 80% kopia zgłasza błąd do healthchecks.io (alert e-mailem)
+USED=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+echo "Dysk: ${USED}% zajęte"
+if [ "$USED" -gt 80 ]; then
+  [ -n "${HC_BACKUP_URL:-}" ] && [ "$TAG" = daily ] && curl -fsS -m 10 --retry 3 --data-raw "Dysk zajęty w ${USED}%" "$HC_BACKUP_URL/fail" >/dev/null || true
+  exit 0
+fi
 hc ""

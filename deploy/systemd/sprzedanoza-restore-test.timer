@@ -1,0 +1,9 @@
+[Unit]
+Description=SprzedanoZa.pl – test odtworzenia kopii, 2. dnia miesiąca o 4:30
+
+[Timer]
+OnCalendar=*-*-02 04:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
