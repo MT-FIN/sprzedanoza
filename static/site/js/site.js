@@ -122,14 +122,25 @@
     });
   });
 
-  /* kartogram + panel wybranego obszaru + podświetlenie wiersza tabeli */
+  /* kartogram (mapa i kafelki) + panel wybranego obszaru + podświetlenie wiersza tabeli */
   $$('[data-map]').forEach(function (sec) {
-    var tiles = $$('.tile', sec), panel = $('[data-panel]', sec);
+    var vbtn = $$('[data-view]', sec);
+    vbtn.forEach(function (b) {
+      b.addEventListener('click', function () {
+        press(vbtn, b);
+        $$('[data-view-panel]', sec).forEach(function (p) { p.hidden = p.getAttribute('data-view-panel') !== b.dataset.view; });
+      });
+    });
+    var items = $$('.tile, .sh[role="button"]', sec), panel = $('[data-panel]', sec), hl = $('.amap .hl', sec);
     if (!panel) return;
     var ref = +panel.dataset.ref, lo = +panel.dataset.lo, hi = +panel.dataset.hi;
     function f(name) { return $('[data-f="' + name + '"]', panel); }
     function show(t) {
-      press(tiles, t);
+      items.forEach(function (el) { el.setAttribute('aria-pressed', el.dataset.id === t.dataset.id ? 'true' : 'false'); });
+      if (hl) {
+        var sh = $('.sh[data-id="' + t.dataset.id + '"]', sec);
+        hl.setAttribute('d', sh ? sh.getAttribute('d') : '');
+      }
       var med = +t.dataset.diff, d = (med / ref - 1) * 100;
       f('name').textContent = t.dataset.name; f('name2').textContent = t.dataset.name;
       f('median').textContent = t.dataset.median;
@@ -141,8 +152,13 @@
       if (t.dataset.url) { link.href = t.dataset.url; link.hidden = false; } else link.hidden = true;
       $$('tbody tr', sec).forEach(function (tr) { tr.classList.toggle('on', tr.dataset.id === t.dataset.id); });
     }
-    tiles.forEach(function (t) { t.addEventListener('click', function () { show(t); }); });
-    var sel = tiles.filter(function (t) { return t.getAttribute('aria-pressed') === 'true'; })[0];
+    items.forEach(function (t) {
+      t.addEventListener('click', function () { show(t); });
+      if (t.tagName.toLowerCase() === 'path') t.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(t); }
+      });
+    });
+    var sel = items.filter(function (t) { return t.getAttribute('aria-pressed') === 'true'; })[0];
     if (sel) show(sel);
   });
 

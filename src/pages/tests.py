@@ -132,6 +132,9 @@ class SitePagesTests(TestCase):
         self.assertContains(r, "14 983")
         self.assertContains(r, "Podgląd")
         self.assertContains(r, 'content="noindex, follow"')
+        self.assertContains(r, 'class="amap"')  # mapa dzielnic w prawdziwych granicach
+        self.assertContains(r, 'data-name="Podgórze"', count=3)  # mapa, kafelek, wiersz tabeli
+        self.assertContains(r, "granice © OpenStreetMap")
         r = self.client.get("/krakow/osiedle/zablocie/")
         self.assertContains(r, "Ceny mieszkań na Zabłociu")
         self.assertContains(r, "vs Podgórze")

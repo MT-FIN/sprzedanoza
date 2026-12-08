@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from django.contrib.gis.db.models.functions import PointOnSurface
 from django.contrib.gis.geos import Polygon
+from django.core.cache import cache
 from django.db.models import Max
 
 from geo.models import Area, Street
@@ -166,6 +167,46 @@ def tiles(site, areas, stats, selected_id=None, reference=None):
     return {"cells": flat, "cols": cols, "legend": charts.legend(site.breaks)}
 
 
+def area_map(area, children, cells, width=600, pad=6):
+    """Mapa obszarów podrzędnych w prawdziwych granicach (OSM), kolory i dane jak w kafelkach.
+    Geometria (uproszczona, w pikselach) jest w pamięci podręcznej – granice zmieniają się rzadko."""
+    ids = sorted(a.id for a in children)
+    key = f"areamap:{area.id}:{width}:{hash(tuple(ids))}"
+    geo = cache.get(key)
+    if geo is None:
+        outline = Area.objects.only("geom").get(id=area.id).geom
+        geoms = dict(Area.objects.filter(id__in=ids).values_list("id", "geom"))
+        exts = [outline.extent] + [g.extent for g in geoms.values()]
+        minx, miny = min(e[0] for e in exts), min(e[1] for e in exts)
+        maxx, maxy = max(e[2] for e in exts), max(e[3] for e in exts)
+        scale = (width - 2 * pad) / ((maxx - minx) or 1)
+        height = round((maxy - miny) * scale + 2 * pad)
+        tol = 1.2 / scale  # ok. 1 px po przeskalowaniu
+
+        def tr(x, y):
+            return (x - minx) * scale + pad, (maxy - y) * scale + pad
+
+        shapes = {}
+        for aid, g in geoms.items():
+            p = g.point_on_surface
+            lx, ly = tr(p.x, p.y)
+            e = g.extent
+            bw, bh = (e[2] - e[0]) * scale, (e[3] - e[1]) * scale
+            big = bw >= 40 and bh >= 22
+            shapes[aid] = {"d": charts.polygon_paths(g.simplify(tol, preserve_topology=True), tr),
+                           "lx": f"{lx:.0f}" if big else "", "ly": f"{ly + 5:.0f}",
+                           "small": bw < 70 or bh < 45}  # na telefonie etykieta ukryta
+        geo = {"w": width, "h": height, "outline": charts.polygon_paths(outline.simplify(tol, preserve_topology=True), tr),
+               "shapes": shapes}
+        cache.set(key, geo, 24 * 3600)
+    out = []
+    for c in cells:
+        if c and c["id"] in geo["shapes"]:
+            out.append({**c, **geo["shapes"][c["id"]]})
+    return {"w": geo["w"], "h": geo["h"], "outline": geo["outline"], "shapes": out,
+            "selected": next((sh for sh in out if sh["selected"]), None)}
+
+
 def street_cards(site, qs, limit=6):
     out = []
     for ps in qs.select_related("street", "street__city")[: limit * 3]:
@@ -300,6 +341,7 @@ def area_context(area, site):
             default = max(child_stats.items(), key=lambda kv: kv[1].n)[0] if child_stats else None
             ctx["children_kind"] = child_kind
             ctx["tiles"] = tiles(site, children, child_stats, default, s.median)
+            ctx["amap"] = area_map(area, children, ctx["tiles"]["cells"])
             ctx["ranking"] = ranking(site, children, s.median)
             ctx["selected"] = next((c for c in ctx["tiles"]["cells"] if c and c["selected"]), None)
             if ctx["ranking"]:

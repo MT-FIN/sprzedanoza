@@ -21,6 +21,7 @@ Wdrożenie projektu z Claude Design (`docs/design/HANDOFF.md`, paczka `docs/desi
 ## Decyzje podjęte przy wdrożeniu (rozdz. 12 HANDOFF)
 - **Zmiana r/r** = mediana ostatnich 12 mies. vs poprzednich 12 mies. (stabilniejsza dla małych obszarów niż kwartał do kwartału). `compute_stats` liczy dwa okna R12.
 - **Kartogram**: kafelki wszędzie, układ wyliczany automatycznie z położenia obszarów (`charts.tile_grid`). Progi kolorów: dla Krakowa z projektu, dla innych miast z kwintyli median dzielnic.
+- **Mapa obszarów** (8.12.2026): na stronach miasta i dzielnicy domyślny widok „Mapa” – dzielnice/osiedla w prawdziwych granicach OSM jako SVG z serwera (`data.area_map`, bez bibliotek i podkładów zewnętrznych), kolory jak w kafelkach; „Kafelki” jako drugi widok. Mapa, kafelki, panel i tabela mają wspólny wybór. Geometria uproszczona do ok. 1 px i trzymana w pamięci podręcznej (24 h). Na telefonie etykiety małych obszarów są ukryte (`.sm`). Podpis „granice © OpenStreetMap” wymagany przez ODbL.
 - **Odmiana nazw**: `Area.name_locative` („na Zabłociu”) z `data/locatives/<miasto>.tsv` (`load_locatives`); ulice: `Street.title_phrase` albo reguła `geo.grammar` (odmienia tylko pewne końcówki przymiotnikowe, inaczej mianownik).
 - **Ulica → osiedle/dzielnica**: `Street.main_neighbourhood/main_district` = obszar z największą liczbą transakcji (`compute_stats`).
 - **Interpunkcja w Schibsted Grotesk**: kropka, przecinek, dwukropek i średnik z IBM Plex Sans (`fonts.css`, `unicode-range`), bo krój ma bardzo szerokie odstępy przy tych znakach.

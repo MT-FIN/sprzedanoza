@@ -4,6 +4,24 @@
     <h2 id="map-h" class="h2">Gdzie jest najdrożej, a gdzie najtaniej</h2></div>
   <div class="map-row">
     <div class="map-col">
+      {% if amap %}<div role="group" aria-label="Widok" class="seg light">
+        <button type="button" aria-pressed="true" data-view="map">Mapa</button>
+        <button type="button" aria-pressed="false" data-view="tiles">Kafelki</button>
+      </div>
+      <div class="view" data-view-panel="map">
+        <svg class="amap" viewBox="0 0 {{ amap.w }} {{ amap.h }}" role="group" aria-label="Mapa: {% if children_kind == 'dzielnica' %}dzielnice{% else %}osiedla{% endif %} {{ area.label }} – wybierz obszar">
+          <path class="ol" d="{{ amap.outline }}"/>
+          {% for c in amap.shapes %}<path class="sh" d="{{ c.d }}" fill="{{ c.bg }}"{% if c.stat %} role="button" tabindex="0" aria-pressed="{% if c.selected %}true{% else %}false{% endif %}"{% else %} aria-disabled="true"{% endif %}
+            aria-label="{{ c.name }}{% if c.stat %}: {{ c.median_fmt }} zł/m²{% else %}: za mało danych{% endif %}"
+            data-id="{{ c.id }}" data-name="{{ c.name }}" data-median="{{ c.median_fmt }}" data-n="{{ c.n|pl_int }}" data-nw="{{ c.n|plural:'transakcja' }}"
+            data-diff="{% if c.stat %}{{ c.stat.median|floatformat:"0u" }}{% endif %}" data-url="{{ c.url|default:'' }}"><title>{{ c.name }}{% if c.stat %}: {{ c.median_fmt }} zł/m²{% else %}: za mało danych{% endif %}</title></path>{% endfor %}
+          <path class="hl" d="{{ amap.selected.d|default:'' }}" aria-hidden="true"/>
+          <g class="lbl" aria-hidden="true">{% for c in amap.shapes %}{% if c.lx and c.stat %}<text x="{{ c.lx }}" y="{{ c.ly }}" fill="{{ c.fg }}"{% if c.small %} class="sm"{% endif %}>{{ c.val }}</text>{% endif %}{% endfor %}</g>
+        </svg>
+        <div class="ramp">{% for l in tiles.legend %}<div><i style="background:{{ l.bg }}" aria-hidden="true"></i><span>{{ l.label }}</span></div>{% endfor %}</div>
+        <div class="cap">tys. zł/m² · granice © OpenStreetMap · tylko obszary, nigdy pojedyncze transakcje</div>
+      </div>
+      <div class="view" data-view-panel="tiles" hidden>{% endif %}
       <div class="tiles" role="group" aria-label="Kartogram: {% if children_kind == 'dzielnica' %}dzielnice{% else %}osiedla{% endif %} {{ area.label }} – wybierz obszar" style="grid-template-columns:repeat({{ tiles.cols }},minmax(0,1fr))">
         {% for c in tiles.cells %}{% if c %}<button type="button" class="tile" style="background:{{ c.bg }};color:{{ c.fg }}"
           title="{{ c.name }}{% if c.stat %}: {{ c.median_fmt }} zł/m²{% else %}: za mało danych{% endif %}"
@@ -14,9 +32,10 @@
       </div>
       <div class="ramp">{% for l in tiles.legend %}<div><i style="background:{{ l.bg }}" aria-hidden="true"></i><span>{{ l.label }}</span></div>{% endfor %}</div>
       <div class="cap">tys. zł/m² · kafelki ułożone jak {% if children_kind == "dzielnica" %}dzielnice{% else %}osiedla{% endif %} na mapie · tylko obszary, nigdy pojedyncze transakcje</div>
+      {% if amap %}</div>{% endif %}
     </div>
     {% if selected %}<div class="sel-panel" aria-live="polite" data-panel data-refname="{{ area.label }}" data-ref="{{ stat.median|floatformat:"0u" }}" data-lo="{{ ranking.lo }}" data-hi="{{ ranking.hi }}">
-      <div class="lab">Wybrana {% if children_kind == "dzielnica" %}dzielnica{% else %}osiedle{% endif %}</div>
+      <div class="lab">{% if children_kind == "dzielnica" %}Wybrana dzielnica{% else %}Wybrane osiedle{% endif %}</div>
       <div class="nm" data-f="name">{{ selected.name }}</div>
       <div><div class="md"><span data-f="median">{{ selected.median_fmt }}</span> <small>zł/m²</small></div>
         <div class="n"><span data-f="n">{{ selected.n|pl_int }}</span> <span data-f="nw">{{ selected.n|plural:"transakcja" }}</span> w 12 mies.</div></div>
