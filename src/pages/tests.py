@@ -23,6 +23,15 @@ class LaunchGuardTests(TestCase):
         self.assertContains(r, "SprzedanoZa.pl")
         self.assertEqual(r["X-Robots-Tag"], "noindex, nofollow")
 
+    def test_head_allowed(self):
+        # monitory i roboty sprawdzają strony zapytaniem HEAD – nie może być 405
+        for public, urls in ((False, ("/", "/healthz")),
+                             (True, ("/metodologia/", "/kalkulatory/rata-kredytu/", "/kalkulatory/koszty-zakupu/"))):
+            with self.settings(SITE_PUBLIC=public):
+                for url in urls:
+                    self.assertEqual(self.client.head(url).status_code, 200, url)
+        self.assertEqual(self.client.post("/").status_code, 405)
+
     def test_healthz(self):
         r = self.client.get("/healthz")
         self.assertEqual(r.content, b"ok\n")

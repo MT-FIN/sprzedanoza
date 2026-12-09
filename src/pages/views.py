@@ -11,7 +11,7 @@ from django.core.cache import cache
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.html import escape
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_safe
 
 from geo.models import Area, Street
 from pages import costs, data
@@ -86,7 +86,7 @@ def with_redirects(view):
     return wrapped
 
 
-@require_GET
+@require_safe
 @with_redirects
 def area_page(request, city, kind=None, slug=None):
     city_area = get_object_or_404(Area.objects.defer("geom"), kind=Area.Kind.CITY, slug=city)
@@ -112,7 +112,7 @@ def area_page(request, city, kind=None, slug=None):
     return render(request, template, ctx)
 
 
-@require_GET
+@require_safe
 @with_redirects
 def street_page(request, city, slug):
     city_area = get_object_or_404(Area.objects.defer("geom"), kind=Area.Kind.CITY, slug=city)
@@ -146,7 +146,7 @@ def param(key, default):
     return p.value if p else default
 
 
-@require_GET
+@require_safe
 def calc_mortgage(request):
     if not site_open(request):
         raise Http404
@@ -239,7 +239,7 @@ RENT_FAQ = [
 ]
 
 
-@require_GET
+@require_safe
 def calc_costs(request):
     if not site_open(request):
         raise Http404
@@ -256,7 +256,7 @@ def calc_costs(request):
     return render(request, "site/calc_costs.html", ctx)
 
 
-@require_GET
+@require_safe
 def calc_rent(request):
     if not site_open(request):
         raise Http404
@@ -294,19 +294,19 @@ def info_page(request, template, path, title, description):
                  "robots": "index, follow" if settings.SITE_PUBLIC and operator_ready() else "noindex, follow"}})
 
 
-@require_GET
+@require_safe
 def privacy(request):
     return info_page(request, "site/privacy.html", "/polityka-prywatnosci/", "Polityka prywatności",
                      "Jakie dane przetwarza SprzedanoZa.pl, w jakim celu, jak długo i jakie masz prawa.")
 
 
-@require_GET
+@require_safe
 def contact(request):
     return info_page(request, "site/contact.html", "/kontakt/", "Kontakt",
                      "Kontakt z redakcją SprzedanoZa.pl: błędy w danych, prawa z RODO, współpraca.")
 
 
-@require_GET
+@require_safe
 def methodology(request):
     if not site_open(request):
         raise Http404
@@ -319,7 +319,7 @@ def methodology(request):
                  "robots": "index, follow" if settings.SITE_PUBLIC else "noindex, follow"}})
 
 
-@require_GET
+@require_safe
 def home(request):
     if not site_open(request):
         return render(request, "coming_soon.html")
@@ -362,14 +362,14 @@ def search(request, q, limit):
     return [{k: v for k, v in e.items() if k != "_k"} for e in hits[:limit]]
 
 
-@require_GET
+@require_safe
 def suggest(request):
     if not site_open(request):
         raise Http404
     return JsonResponse({"results": search(request, request.GET.get("q", ""), 8)})
 
 
-@require_GET
+@require_safe
 def search_page(request):
     if not site_open(request):
         raise Http404
@@ -383,7 +383,7 @@ def search_page(request):
                  "robots": "noindex, follow"}})
 
 
-@require_GET
+@require_safe
 def sitemap(request):
     pages = Page.objects.filter(status=Page.Status.APPROVED, eligible=True, needs_review=False) \
         if settings.SITE_PUBLIC else Page.objects.none()

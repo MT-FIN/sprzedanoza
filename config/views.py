@@ -4,10 +4,10 @@ from django.db import connection
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_safe
 
 
-@require_GET
+@require_safe
 def coming_soon(request):
     return render(request, "coming_soon.html")
 
@@ -16,7 +16,7 @@ def redirect_calc(request):
     return redirect("calc_mortgage", permanent=False)
 
 
-@require_GET
+@require_safe
 def robots_txt(request):
     if settings.SITE_PUBLIC:
         body = ("User-agent: *\nDisallow: /static/admin/\nDisallow: /szukaj/\n\n"
@@ -27,7 +27,7 @@ def robots_txt(request):
 
 
 @never_cache
-@require_GET
+@require_safe
 def healthz(request):
     """Dla monitoringu: 200, jeśli działa aplikacja i baza."""
     try:
