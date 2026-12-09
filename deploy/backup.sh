@@ -17,10 +17,12 @@ echo "Kopia: $F ($(du -h "$F" | cut -f1))"
 find $APP/backups -name 'sprzedanoza-*.dump' -mtime +7 -delete
 
 if [ -n "${RCLONE_REMOTE:-}" ] && [ "$TAG" = daily ]; then
-  rclone copy --quiet "$F" "$RCLONE_REMOTE/daily/"
+  # --s3-no-head: rclone 1.60 po wysłaniu sprawdza plik zapytaniem HEAD ?versionId=, którego R2 nie obsługuje (501).
+  # Integralność zapewnia Content-MD5 weryfikowany przez R2 przy zapisie.
+  rclone copy --quiet --s3-no-head "$F" "$RCLONE_REMOTE/daily/"
   rclone delete --quiet --min-age 30d "$RCLONE_REMOTE/daily/"
   if [ "$(date +%d)" = 01 ]; then
-    rclone copy --quiet "$F" "$RCLONE_REMOTE/monthly/"
+    rclone copy --quiet --s3-no-head "$F" "$RCLONE_REMOTE/monthly/"
     rclone delete --quiet --min-age 370d "$RCLONE_REMOTE/monthly/"
   fi
   echo "Wysłano do $RCLONE_REMOTE"

@@ -81,7 +81,7 @@ Stan 6.12.2026: DNS w Cloudflare (peyton/rita.ns.cloudflare.com, delegacja w NAS
 
 ## Etap 7. Automatyzacja i monitoring (Claude, ok. 1 h)
 - [ ] **Import RCN co tydzień** (noc z niedzieli na poniedziałek, timer systemd): `fetch_rcn` za ostatnie 12 miesięcy → `normalize_rcn` → `geocode_units` → `assign_areas` → `refresh_feed_months` → `compute_stats` → `refresh_pages`. Zapisuje log, a przy błędzie wysyła e-mail.
-- [ ] **Kopia bazy co noc:** `pg_dump` do `/var/backups` (7 dni na serwerze) i wysyłka `rclone` do Cloudflare R2 (30 dni i 12 kopii miesięcznych). **Raz w miesiącu test odtworzenia** kopii do tymczasowej bazy.
+- [x] **Kopia bazy co noc:** `pg_dump` do `/var/backups` (7 dni na serwerze) i wysyłka `rclone` do Cloudflare R2 (30 dni i 12 kopii miesięcznych). **Raz w miesiącu test odtworzenia** kopii do tymczasowej bazy.
 - [ ] Monitoring:
   - UptimeRobot sprawdza `/healthz` co 5 min i wysyła alert e-mailem;
   - healthchecks.io pilnuje, czy import i kopia się wykonały (alert, jeśli timer nie zadziałał).
@@ -91,7 +91,8 @@ Stan 6.12.2026: DNS w Cloudflare (peyton/rita.ns.cloudflare.com, delegacja w NAS
 - Kopia nocna (2:15) i aktualizacja (pn 3:30) działają (pierwsze przebiegi 7–8.12). Kopia sprawdza też dysk: > 80% → `/fail` do healthchecks.io.
 - Test odtworzenia `deploy/restore_test.sh` (timer: 2. dnia miesiąca 4:30, root): pierwszy przebieg 8.12 OK – liczności tabel zgodne, mediana R12 Krakowa 14 983 zł/m².
 - Dziennik dostępu gunicorna wyłączony; ruch loguje tylko nginx (14 dni) – zgodnie z polityką prywatności.
-- Czeka na właściciela: R2 (bucket + token → `.env`), konta healthchecks.io (3 sprawdzenia) i UptimeRobot (`/healthz`). Email Routing działa od 8.12.
+- R2 (9.12.2026): zasobnik `sprzedanoza-kopie` w jurysdykcji UE (endpoint `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`), token ograniczony do zasobnika; pierwsza kopia wysłana, suma MD5 zgodna. rclone 1.60 po wysłaniu robi HEAD `?versionId=`, którego R2 nie obsługuje (501) – stąd `--s3-no-head` w `backup.sh`. Uwaga: nie diagnozować rclone z `-vv` – poziom DEBUG wypisuje klucze z `RCLONE_CONFIG_*`.
+- Czeka na właściciela: konta healthchecks.io (3 sprawdzenia) i UptimeRobot (`/healthz`). Email Routing działa od 8.12.
 
 **Świeżość danych Krakowa (8.12.2026):** usługa krajowa ma za 2026-10 tylko 570 rekordów, za 2026-11 – 39 (typowo 1300–1900/mies.), więc dane są kompletne do 30.09.2026. To opóźnienie rejestru, nie błąd importu (pobrane = zliczone w źródle). Wrzesień przeszedł próg wolumenu ledwo (1051 rekordów, 73% mediany przy progu 70%). Do sprawdzenia po aktualizacji 14.12: czy wrzesień i październik przybywają; jeśli wrzesień wyraźnie urośnie, podnieść `VOLUME_RATIO` albo porównywać z tym samym miesiącem rok wcześniej.
 
