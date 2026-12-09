@@ -93,7 +93,7 @@ Stan 6.12.2026: DNS w Cloudflare (peyton/rita.ns.cloudflare.com, delegacja w NAS
 - Dziennik dostępu gunicorna wyłączony; ruch loguje tylko nginx (14 dni) – zgodnie z polityką prywatności.
 - R2 (9.12.2026): zasobnik `sprzedanoza-kopie` w jurysdykcji UE (endpoint `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com`), token ograniczony do zasobnika; pierwsza kopia wysłana, suma MD5 zgodna. rclone 1.60 po wysłaniu robi HEAD `?versionId=`, którego R2 nie obsługuje (501) – stąd `--s3-no-head` w `backup.sh`. Uwaga: nie diagnozować rclone z `-vv` – poziom DEBUG wypisuje klucze z `RCLONE_CONFIG_*`.
 - healthchecks.io (9.12.2026): 3 sprawdzenia typu OnCalendar, Europe/Warsaw, tag `sprzedanoza` – kopia `*-*-* 02:15:00` (grace 1 h), aktualizacja RCN `Mon *-*-* 03:30:00` (3 h), test odtworzenia `*-*-02 04:30:00` (2 h). Adresy w `.env` (`HC_*_URL`). Kopia i test odtworzenia wysłały sygnały 9.12; aktualizacja – pierwszy sygnał 14.12.
-- Czeka na właściciela: UptimeRobot (`/healthz`). Email Routing działa od 8.12.
+- UptimeRobot (9.12.2026): monitor HTTP(s) `https://sprzedanoza.pl/healthz` co 5 min, alert e-mailem. Wykrył, że widoki odrzucały HEAD (405) – poprawione (`require_safe`). Email Routing działa od 8.12.
 
 **Świeżość danych Krakowa (8.12.2026):** usługa krajowa ma za 2026-10 tylko 570 rekordów, za 2026-11 – 39 (typowo 1300–1900/mies.), więc dane są kompletne do 30.09.2026. To opóźnienie rejestru, nie błąd importu (pobrane = zliczone w źródle). Wrzesień przeszedł próg wolumenu ledwo (1051 rekordów, 73% mediany przy progu 70%). Do sprawdzenia po aktualizacji 14.12: czy wrzesień i październik przybywają; jeśli wrzesień wyraźnie urośnie, podnieść `VOLUME_RATIO` albo porównywać z tym samym miesiącem rok wcześniej.
 
