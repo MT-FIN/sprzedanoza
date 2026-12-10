@@ -69,6 +69,25 @@ Pytanie przy każdej stronie: czy wynik ma sensowne wyjaśnienie (nowa inwestycj
 - [ ] /krakow/osiedle/witkowice/: 20 transakcji, typowy metraż 84 m²
 - [ ] /krakow/osiedle/stare-miasto/: 22 transakcje (dzielnica ma 635)
 
+### Wyjaśnienia z danych (10.12.2026)
+
+W żadnej stronie nie znaleziono błędu danych. Anomalie wynikają ze składu transakcji:
+- **Skoki rok do roku** (Łagiewniki, Cegielniana, Wesoła I): w jednym z okresów dominowała jedna inwestycja deweloperska. Przykłady:
+  - Łagiewniki-Borek Fałęcki: rok wcześniej 69% rynku pierwotnego po 12,3 tys., teraz rynek pierwotny po 17,3 tys.; rynek wtórny +11%;
+  - osiedle Łagiewniki: rok wcześniej 207 transakcji, z czego 91% z rynku pierwotnego; teraz 32 transakcje;
+  - Wesoła I: rok wcześniej 44% stanowiła droga inwestycja (28 tys.), teraz 11%.
+- **Ul. Niebyła i Kantorowicka** (Wzgórza Krzesławickie): deweloper sprzedawał lokale pojedynczo osobom prywatnym według spójnego cennika (6,1–7,7 tys. zł/m²). Na Niebyłej to najpewniej „Osiedle dla Rodziny” (Spółka Mieszkaniowa Salwator). Transakcje są prawdziwe, ale nie odpowiadają typowym cenom rynkowym.
+- **Paszkowskiego, Ważewskiego, Przewóz, Witkowice, Tonie:** zwykle 4 i więcej pokoi, parter lub I piętro, 63–131 m². To segmenty i bliźniaki sprzedawane jako lokale, a takie lokale mają niższą cenę za m².
+- **Św. Sebastiana, Stradom:** nowa inwestycja premium (rynek pierwotny ok. 31 tys. zł/m²), 23–29% lokali ma poniżej 30 m².
+- **Al. Daszyńskiego:** 52% lokali ma poniżej 30 m² (mikroapartamenty). **Nowy Świat:** rynek pierwotny 29 tys., wtórny 20,6 tys.
+
+RCN nie podaje roku budowy, standardu ani typu budynku. Pola dostępne do wyjaśniania cen:
+- rynek;
+- metraż, liczba izb, piętro;
+- typ sprzedającego i kupującego;
+- VAT;
+- `LOK_INFO`, opis tekstowy w ok. 12% rekordów: balkon, ogródek, miejsce postojowe, piwnica, czasem osobne ceny. Te osobne ceny mogą zawyżać cenę za m².
+
 ## D. Strony stałe (2)
 
 - [ ] /polityka-prywatnosci/: przed startem warto, żeby przeczytał ją prawnik
