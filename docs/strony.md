@@ -31,6 +31,19 @@ Wdrożenie projektu z Claude Design (`docs/design/HANDOFF.md`, paczka `docs/desi
 - **Reklamy**: `ADS_MODE=placeholder` pokazuje zarezerwowane, oznaczone miejsca; `adsense` wstawia jednostki; `off` – nic.
 - **Kalkulatory kosztów i najmu** (8.12.2026): stawki tylko w `pages/costs.py` (`RULES`, ze źródłami w docstringu); serwer liczy wynik startowy (widoczny bez JS i dla Google), `calc-tools.js` dostaje te same stawki z `<script id="calc-rules">` i liczy tymi samymi wzorami – testy `CostsTests` mają wartości policzone ręcznie. Taksa po nowelizacji z 5.11.2026 (Dz.U. 2026 poz. 1370): wniosek do KW 300 zł, wypis 12 zł/str., nowe progi > 2 mln zł. Przy zmianie przepisów: poprawić `RULES`, testy i teksty FAQ/„Jak liczymy”.
 - **Polityka prywatności** (8.12.2026) opisuje stan faktyczny: brak cookies serwisu (poza możliwym `__cf_bm` Cloudflare), logi nginx 14 dni (logrotate), bez dziennika dostępu gunicorna, hosting IONOS SE (Berlin), Cloudflare (USA, DPF + SCC), dane RCN tylko jako agregaty (art. 6 ust. 1 lit. f, obowiązek z art. 14). Sekcja o reklamach Google pojawia się dopiero przy `ADS_MODE=adsense`. **Przed włączeniem AdSense** potrzebna jest certyfikowana przez Google platforma zgód (CMP, TCF) – wymóg Google dla EOG – i aktualizacja polityki. Każda nowa usługa (analityka, formularz, newsletter) = aktualizacja polityki i daty.
+- **Blok „Co wpływa na cenę”** (10.12.2026) na stronach miasta, dzielnicy, osiedla i ulicy.
+  - **Dane:** `compute_stats` zapisuje skład transakcji (`stats.Composition`, same liczniki):
+    - udział rynku pierwotnego;
+    - udział lokali < 30 m² i z ≥ 4 izbami;
+    - mediana metrażu;
+    - największa liczba transakcji pod jednym adresem.
+
+    Okna: R12 bieżące i rok wcześniej oraz R24, a dla ulic tylko R24. Do tego mediany segmentów miasta (`PriceStat.segment` = `m2_lt30`, `rooms_4plus`).
+  - **Teksty:** `pages/factors.py` składa je z reguł. Osiedle porównujemy z dzielnicą, dzielnicę z miastem, ulicę z jej osiedlem. Kierunek wpływu („podnosi/obniża”) wynika z różnicy median rynków w obszarze (albo w obszarze odniesienia) i median segmentów miasta. Ze zmiany r/r liczymy też wariant „przy niezmienionym składzie”.
+  - **Bez wyraźnych różnic w składzie** blok mówi wprost, że różnica wynika z położenia i cech budynków, których rejestr nie opisuje.
+  - **Kraków (Q3 2026):** blok jest na wszystkich 341 stronach; 102 strony mają typowy skład.
+  - **Kalibracja:** progi są na górze `factors.py`, testy w `PriceFactorsTests`.
+  - **Uwaga:** „izby” według RCN to zwykle pokoje, czasem razem z kuchnią; opisane w podpisie bloku.
 - **Moduł partnerski** wyświetla się dopiero po ustawieniu `PARTNER_MORTGAGE_URL` (bez fikcyjnego partnera).
 
 ## Do zrobienia

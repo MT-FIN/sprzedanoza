@@ -55,12 +55,13 @@
         </details>
       </section>{% endif %}
 
-      {% include "site/inc/estimate.html" with num="03" place=area.locative ref_label="osiedla" %}
+      {% if factors %}{% include "site/inc/factors.html" with num="03" place=area.locative here_label=area.label %}{% endif %}
+      {% include "site/inc/estimate.html" with num="04" place=area.locative ref_label="osiedla" %}
       {% include "site/inc/ad.html" with slot="nb-mid" %}
-      {% include "site/inc/streets.html" with num="04" heading="Ulice "|add:area.locative %}
+      {% include "site/inc/streets.html" with num="05" heading="Ulice "|add:area.locative %}
 
       {% if siblings %}<section class="card" aria-labelledby="os-h" style="gap:12px">
-        <div class="sec-h"><div class="label">05 / Okolica</div><h2 id="os-h" class="h2">Osiedla {{ district.locative }}</h2></div>
+        <div class="sec-h"><div class="label">06 / Okolica</div><h2 id="os-h" class="h2">Osiedla {{ district.locative }}</h2></div>
         <div class="cap-13">Kreska na pasku = mediana dzielnicy {{ district.label }}, {{ district_stat.median|pl_int }} zł/m²</div>
         <div class="nlist">{% for e in siblings.rows %}
           <div class="nrow{% if e.current %} on{% endif %}">
@@ -70,7 +71,7 @@
           </div>{% endfor %}
         </div>
       </section>{% endif %}
-      {% include "site/inc/datablock.html" with num="06" %}
+      {% include "site/inc/datablock.html" with num="07" %}
     </div>
     <aside class="aside" aria-label="Panel boczny">{% include "site/inc/ad.html" with slot="nb-side" tall=True %}</aside>
   </div>

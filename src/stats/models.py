@@ -59,6 +59,44 @@ class PriceStat(models.Model):
         ]
 
 
+class Composition(models.Model):
+    """Skład transakcji w oknie – do bloku „Co wpływa na cenę”. Same liczniki, nic o pojedynczych lokalach.
+    Okna jak w PriceStat: R12 (bieżące i rok wcześniej) i R24 dla obszarów, R24 dla ulic."""
+
+    area = models.ForeignKey(Area, null=True, blank=True, on_delete=models.CASCADE, related_name="compositions")
+    street = models.ForeignKey(Street, null=True, blank=True, on_delete=models.CASCADE, related_name="compositions")
+    period = models.CharField(max_length=3, choices=PriceStat.Period.choices)
+    period_start = models.DateField()
+    period_end = models.DateField()
+    n = models.PositiveIntegerField()
+    n_primary = models.PositiveIntegerField()
+    n_secondary = models.PositiveIntegerField()
+    n_small = models.PositiveIntegerField()  # poniżej 30 m²
+    n_large = models.PositiveIntegerField()  # 4 i więcej izb
+    # najwięcej transakcji pod jednym punktem adresowym – sygnał, że medianę kształtuje jedna inwestycja
+    n_top_address = models.PositiveIntegerField()
+    median_area_m2 = models.DecimalField(max_digits=7, decimal_places=2)
+    rules_version = models.PositiveSmallIntegerField()
+
+    SMALL_M2 = 30
+    LARGE_ROOMS = 4
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(n__gte=MIN_N_STAT), name="composition_min_n"),
+            models.CheckConstraint(condition=(Q(area__isnull=False, street__isnull=True) |
+                                              Q(area__isnull=True, street__isnull=False)),
+                                   name="composition_area_xor_street"),
+            models.UniqueConstraint(fields=["area", "period", "period_start"], condition=Q(area__isnull=False),
+                                    name="composition_unique_area"),
+            models.UniqueConstraint(fields=["street", "period", "period_start"], condition=Q(street__isnull=False),
+                                    name="composition_unique_street"),
+        ]
+
+    def share(self, field):
+        return getattr(self, field) / self.n if self.n else None
+
+
 class Benchmark(models.Model):
     """Zewnętrzne punkty odniesienia (NBP BaRN) – kontrola jakości i kontekst w treści."""
 

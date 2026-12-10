@@ -68,6 +68,8 @@
         </section>{% endif %}
       </div>{% endif %}
 
+      {% if factors %}{% include "site/inc/factors.html" with num="03" small=True place=street.phrase here_label=street.label %}{% endif %}
+
       {% include "site/inc/ad.html" with slot="street-mid" %}
 
       {% if estimate %}<section class="estbar" aria-label="Szacunek i rata">
@@ -83,7 +85,7 @@
       </section>{% endif %}
 
       {% if others %}<section class="sec" aria-labelledby="inne-h">
-        <div class="sec-h"><div class="label">{% if stat %}03{% else %}01{% endif %} / Okolica</div><h2 id="inne-h" class="h2 sm">Inne ulice w okolicy</h2></div>
+        <div class="sec-h"><div class="label">{% if factors %}04{% elif stat %}03{% else %}01{% endif %} / Okolica</div><h2 id="inne-h" class="h2 sm">Inne ulice w okolicy</h2></div>
         <div class="cards">{% for s in others %}<a class="scard" href="{{ s.url }}"><span class="t">{{ s.name }}</span><span class="v">{{ s.median }} <small>zł/m² · {{ s.n|pl_int }} {{ s.n|plural:"transakcja" }}</small></span></a>{% endfor %}</div>
       </section>{% endif %}
     </div>

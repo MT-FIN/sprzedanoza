@@ -26,6 +26,7 @@
 
 <nav class="jump" aria-label="Na tej stronie"><div class="wrap jump-in">
   {% if trends %}<a href="#trend">Trend cen</a>{% endif %}
+  {% if factors %}<a href="#czynniki">Co wpływa na cenę</a>{% endif %}
   {% if ranking %}<a href="#obszary">{% if children_kind == "dzielnica" %}Dzielnice{% else %}Osiedla{% endif %}</a>{% endif %}
   <a href="#ile">Ile kosztuje mieszkanie</a>
   {% if streets %}<a href="#ulice">Ulice</a>{% endif %}
@@ -39,21 +40,22 @@
       {% include "site/inc/ad.html" with slot="area-top" %}
       {% if meta.page.intro %}<div class="intro">{{ meta.page.intro|linebreaks }}</div>{% endif %}
       {% if trends %}{% include "site/inc/trend.html" with num="01" %}{% endif %}
-      {% if tiles %}{% include "site/inc/areas_map.html" with num="02" %}{% endif %}
-      {% include "site/inc/estimate.html" with num="03" place=area.locative ref_label=area.label %}
+      {% if factors %}{% include "site/inc/factors.html" with num="02" place=area.locative here_label=area.label %}{% endif %}
+      {% if tiles %}{% include "site/inc/areas_map.html" with num="03" %}{% endif %}
+      {% include "site/inc/estimate.html" with num="04" place=area.locative ref_label=area.label %}
       {% include "site/inc/ad.html" with slot="area-mid" %}
-      {% if kind == "miasto" %}{% include "site/inc/streets.html" with num="04" heading="Najpopularniejsze ulice" %}
-      {% else %}{% include "site/inc/streets.html" with num="04" heading="Najpopularniejsze ulice w dzielnicy" %}{% endif %}
+      {% if kind == "miasto" %}{% include "site/inc/streets.html" with num="05" heading="Najpopularniejsze ulice" %}
+      {% else %}{% include "site/inc/streets.html" with num="05" heading="Najpopularniejsze ulice w dzielnicy" %}{% endif %}
       {% if neighbours %}<section id="sasiedzi" class="sec" aria-labelledby="sas-h">
-        <div class="sec-h"><div class="label">05 / Okolica</div><h2 id="sas-h" class="h2">Sąsiednie dzielnice</h2></div>
+        <div class="sec-h"><div class="label">06 / Okolica</div><h2 id="sas-h" class="h2">Sąsiednie dzielnice</h2></div>
         <div class="cards">{% for n in neighbours %}{% if n.stat %}
           {% if n.url %}<a class="scard" href="{{ n.url }}">{% else %}<div class="scard">{% endif %}
           <span class="t">{{ n.name }}</span><span class="v">{{ n.stat.median|pl_int }} <small>zł/m² · {{ n.diff|pl_pct }} vs {{ area.label }}</small></span>
           {% if n.url %}</a>{% else %}</div>{% endif %}{% endif %}{% endfor %}</div>
       </section>{% endif %}
-      {% include "site/inc/calcs.html" with num="06" %}
-      {% include "site/inc/datablock.html" with num="07" %}
-      {% include "site/inc/faq.html" with num="08" %}
+      {% include "site/inc/calcs.html" with num="07" %}
+      {% include "site/inc/datablock.html" with num="08" %}
+      {% include "site/inc/faq.html" with num="09" %}
     </div>
     <aside class="aside" aria-label="Panel boczny">
       {% if extremes %}<div class="side-card">

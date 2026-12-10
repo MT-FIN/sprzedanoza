@@ -237,6 +237,21 @@ details.data td, details.data th { padding: 4px 24px 4px 0; border-bottom: 1px s
 details.data td.r, details.data th.r { text-align: right; }
 details.data td.b { font-weight: 600; }
 
+/* --- co wpływa na cenę --- */
+.fct { display: flex; flex-wrap: wrap; gap: 20px 32px; align-items: flex-start; }
+.fct-t { flex: 1 1 260px; border-collapse: collapse; font-size: 15px; }
+.fct-t th, .fct-t td { padding: 9px 0; border-bottom: 1px solid var(--line-soft); text-align: left; font-weight: 400; }
+.fct-t thead th { font-size: 12px; color: var(--muted); padding-top: 0; }
+.fct-t td.r, .fct-t th.r { text-align: right; padding-left: 16px; white-space: nowrap; }
+.fct-t td.r { font-weight: 600; }
+.fct-t td.ref { color: var(--muted); font-weight: 400; }
+.fct-t thead th.r { white-space: normal; max-width: 8.5em; vertical-align: bottom; line-height: 1.3; }
+@media (max-width: 520px) { .fct-t { font-size: 14px; } .fct-t th[scope="row"] { padding-right: 4px; } }
+.fct-t tr.on th, .fct-t tr.on td:not(.ref) { color: var(--accent); }
+.fct-t tr.on th::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+  margin: 0 8px 2px 0; vertical-align: middle; }
+.fct-n { flex: 1.4 1 300px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+
 /* --- kartogram --- */
 .map-row { display: flex; flex-wrap: wrap; gap: 20px 28px; align-items: stretch; }
 .map-col { flex: 3 1 320px; display: flex; flex-direction: column; gap: 12px; }

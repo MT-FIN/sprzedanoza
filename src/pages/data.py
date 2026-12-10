@@ -11,7 +11,7 @@ from django.core.cache import cache
 from django.db.models import Max
 
 from geo.models import Area, Street
-from pages import charts
+from pages import charts, factors
 from pages.models import Page
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form, quarter_label
 from rcn.dates import add_months, month_end
@@ -330,6 +330,11 @@ def area_context(area, site):
     pstats = site.r12(parents) if parents else {}
     ctx["vs"] = [{"area": p, "stat": pstats[p.id], "diff": diff_pct(s.median, pstats[p.id].median),
                   "url": site.link(area_path(p))} for p in parents if p.id in pstats]
+    # osiedle porównujemy z dzielnicą, dzielnicę z miastem
+    ref = next((p for p in parents if p.id in pstats), None)
+    ctx["factors"] = price_factors(site, ref, here=factors.composition("R12", site.until, area=area),
+                                   prev=factors.composition("R12", site.prev_until, area=area),
+                                   markets_here=cur, markets_prev=prev, yoy=yoy)
 
     if area.kind in (Area.Kind.CITY, Area.Kind.DISTRICT):
         child_kind = Area.Kind.DISTRICT if area.kind == Area.Kind.CITY else Area.Kind.NEIGHBOURHOOD
@@ -373,6 +378,20 @@ def area_context(area, site):
              "#9DB3E8" if i == 0 else "#C9D3E2", False) for i, v in enumerate(ctx["vs"])])
         ctx["minimap"] = minimap(area)
     return ctx
+
+
+def price_factors(site, ref, here, prev=None, markets_here=None, markets_prev=None, yoy=None, window=12):
+    """Blok „Co wpływa na cenę” (pages.factors) – ref: obszar odniesienia albo None (strona miasta)."""
+    period = "R12" if window == 12 else "R24"
+    markets_ref = {}
+    if ref is not None:
+        markets_ref = {m: site.r12([ref], market=m).get(ref.id) for m in ("pierwotny", "wtorny")}
+    return factors.build(
+        here=here, ref=factors.composition(period, site.until, area=ref) if ref is not None else None,
+        ref_label=ref.label if ref is not None else None, ref_loc=ref.locative if ref is not None else None,
+        city_loc=site.city.locative, segments=factors.city_segments(site.city, site.until),
+        markets_here={k: v for k, v in (markets_here or {}).items() if k != "all"}, markets_ref=markets_ref,
+        prev=prev, markets_prev=markets_prev, yoy=yoy, window=window)
 
 
 def compare_bars(items):
@@ -444,6 +463,9 @@ def street_context(street, site):
                           "p90": pos(s.p90), "w": f"{float(pos(s.q3)) - float(pos(s.q1)):.1f}", "ww": "84",
                           "v": {k: fmt_int(getattr(s, k)) for k in ("p10", "q1", "median", "q3", "p90")}}
         ctx["estimate"] = estimate(s)
+        ref = next((a for a in (nb, ds, site.city) if a is not None and a.id in rs), None)
+        ctx["factors"] = price_factors(site, ref, here=factors.composition("R24", site.until, street=street),
+                                       window=24)
     qs = streets_qs(site).exclude(street=street)
     if nb:
         qs = qs.filter(street__main_neighbourhood=nb)

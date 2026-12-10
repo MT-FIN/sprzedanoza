@@ -1,0 +1,14 @@
+{% load pl %}<section id="czynniki" class="card" aria-labelledby="czy-h" style="gap:18px">
+  <div class="sec-h"><div class="label">{{ num }} / Skład transakcji</div><h2 id="czy-h" class="h2{% if small %} sm{% endif %}">Co wpływa na cenę {{ place }}</h2></div>
+  <div class="fct">
+    <table class="fct-t">
+      <thead><tr><th scope="col"><span class="sr-only">Cecha</span></th><th scope="col" class="r">{{ here_label }}</th>{% if factors.ref_label %}<th scope="col" class="r">{{ factors.ref_label }}</th>{% endif %}</tr></thead>
+      <tbody>{% for r in factors.rows %}<tr{% if r.on %} class="on"{% endif %}><th scope="row">{{ r.label }}</th><td class="r">{{ r.here }}</td>{% if factors.ref_label %}<td class="r ref">{{ r.ref|default:"–" }}</td>{% endif %}</tr>{% endfor %}</tbody>
+    </table>
+    <div class="fct-n">
+      {% for n in factors.notes %}<p>{{ n.text }}</p>{% endfor %}
+      {% if factors.plain %}<p>{{ factors.plain }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="cap">{{ factors.n|pl_int }} {{ factors.n|plural:"transakcja" }} z {{ factors.window }} miesięcy · izby według rejestru: zwykle pokoje, czasem razem z kuchnią · wyłącznie dane zbiorcze</div>
+</section>

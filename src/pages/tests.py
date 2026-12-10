@@ -47,11 +47,11 @@ from django.contrib.gis.geos import MultiPolygon, Polygon  # noqa: E402
 
 from geo.grammar import street_phrase  # noqa: E402
 from geo.models import Area, Dataset, Street  # noqa: E402
-from pages import charts  # noqa: E402
+from pages import charts, factors  # noqa: E402
 from pages.models import Page  # noqa: E402
 from pages.templatetags.pl import fmt_int, fmt_pct, plural_form  # noqa: E402
 from rcn.models import Feed  # noqa: E402
-from stats.models import PriceStat  # noqa: E402
+from stats.models import Composition, PriceStat  # noqa: E402
 
 
 class FormattingTests(TestCase):
@@ -150,6 +150,22 @@ class SitePagesTests(TestCase):
         r = self.client.get("/krakow/ulica/mysliwska/")
         self.assertContains(r, "przy ul. Myśliwskiej")
         self.assertContains(r, "Okno 24 mies.")
+
+    def test_price_factors_block(self):
+        until, start = date(2026, 9, 30), date(2025, 10, 1)
+        for kw, n_p in (({"area": self.district}, 30), ({"area": self.nb}, 80)):
+            Composition.objects.create(period="R12", period_start=start, period_end=until, n=100, n_primary=n_p,
+                                       n_secondary=100 - n_p, n_small=5, n_large=15, n_top_address=10,
+                                       median_area_m2=48, rules_version=1, **kw)
+        stat(area=self.nb, market="pierwotny", med=21000, n=80)
+        stat(area=self.nb, market="wtorny", med=16000, n=20)
+        self.client.force_login(self.staff)
+        r = self.client.get("/krakow/osiedle/zablocie/")
+        self.assertContains(r, "Co wpływa na cenę na Zabłociu")
+        self.assertContains(r, "Rynek pierwotny to 80% transakcji, wobec 30% w Podgórzu")
+        self.assertContains(r, "podnosi medianę")
+        r = self.client.get("/krakow/ulica/mysliwska/")  # brak składu dla ulicy – bez bloku
+        self.assertNotContains(r, "Co wpływa na cenę")
 
     def test_street_without_stat_shows_fallback(self):
         self.client.force_login(self.staff)
@@ -261,3 +277,78 @@ class InfoPagesTests(TestCase):
     @override_settings(SITE_PUBLIC=True, ADS_MODE="adsense", **OPERATOR)
     def test_ads_section(self):
         self.assertContains(self.client.get("/polityka-prywatnosci/"), "Google Ireland")
+
+
+class PriceFactorsTests(TestCase):
+    """Reguły bloku „Co wpływa na cenę” – zdania muszą wynikać z liczb i mieć właściwy kierunek."""
+
+    def comp(self, n=100, primary=50, small=5, large=15, top=5, m2=48):
+        return Composition(period="R12", period_start=date(2025, 10, 1), period_end=date(2026, 9, 30), n=n,
+                           n_primary=primary, n_secondary=n - primary, n_small=small, n_large=large,
+                           n_top_address=top, median_area_m2=m2, rules_version=1)
+
+    def mk(self, p=None, w=None):
+        from pages.data import Stat
+        return {k: Stat(v, v - 1000, v + 1000, 50) for k, v in (("pierwotny", p), ("wtorny", w)) if v}
+
+    SEG = {"m2_lt30": {"median": 17078, "diff": 14.0, "n": 862}, "rooms_4plus": {"median": 13454, "diff": -10.2, "n": 2626}}
+
+    def build(self, here, ref=None, **kw):
+        args = dict(ref_label="Podgórze" if ref else None, ref_loc="w Podgórzu" if ref else None,
+                    city_loc="w Krakowie", segments=self.SEG, markets_here={}, markets_ref={})
+        args.update(kw)
+        return factors.build(here=here, ref=ref, **args)
+
+    def texts(self, f):
+        return " ".join(n["text"] for n in f["notes"])
+
+    def test_too_few(self):
+        self.assertIsNone(self.build(self.comp(n=19, primary=5, small=1, large=1, top=1)))
+
+    def test_market_direction(self):
+        f = self.build(self.comp(primary=80), self.comp(primary=30), markets_here=self.mk(21000, 16000))
+        self.assertIn("Rynek pierwotny to 80% transakcji, wobec 30% w Podgórzu", self.texts(f))
+        self.assertIn("są tu o 31% droższe", self.texts(f))
+        self.assertIn("podnosi medianę", self.texts(f))
+        # tańszy rynek pierwotny przy większym udziale obniża medianę; różnica z obszaru odniesienia
+        f = self.build(self.comp(primary=80), self.comp(primary=30), markets_ref=self.mk(9000, 14000))
+        self.assertIn("W Podgórzu mieszkania od dewelopera są o 36% tańsze", self.texts(f))
+        self.assertIn("obniża medianę", self.texts(f))
+        self.assertTrue(f["rows"][0]["on"])
+
+    def test_all_secondary_and_all_large(self):
+        f = self.build(self.comp(primary=0, large=100, m2=130), self.comp(primary=40, large=20),
+                       markets_ref=self.mk(20000, 15000))
+        t = self.texts(f)
+        self.assertIn("Wszystkie transakcje dotyczą rynku wtórnego, a w Podgórzu rynek pierwotny to 40%", t)
+        self.assertIn("Wszystkie transakcje dotyczą lokali z co najmniej 4 izbami", t)
+        self.assertNotIn("0%", t.replace("40%", "").replace("20%", "").replace("10%", ""))
+
+    def test_small_units_and_single_address(self):
+        f = self.build(self.comp(small=30, top=70), self.comp(small=6))
+        t = self.texts(f)
+        self.assertIn("Mieszkania poniżej 30 m² to 30% transakcji (wobec 6% w Podgórzu)", t)
+        self.assertIn("17 078 zł/m², o 14% więcej", t)
+        self.assertIn("70% transakcji dotyczyło lokali pod jednym adresem", t)
+        self.assertIn("przede wszystkim ten budynek", t)
+
+    def test_typical_mix_says_location(self):
+        f = self.build(self.comp(), self.comp())
+        self.assertEqual(f["notes"], [])
+        self.assertIn("zbliżony do średniej w Podgórzu", f["plain"])
+
+    def test_yoy_split_by_market(self):
+        f = self.build(self.comp(primary=40), self.comp(primary=40), prev=self.comp(primary=90), yoy=33.0,
+                       markets_here=self.mk(17000, 14000), markets_prev=self.mk(12000, 13000))
+        t = f["notes"][0]["text"]
+        self.assertIn("Mediana zmieniła się o +33% rok do roku. Udział rynku pierwotnego: 90% → 40%.", t)
+        self.assertIn("na rynku wtórnym +8% i na rynku pierwotnym +42%", t)
+        self.assertIn("Przy niezmienionym składzie transakcji zmiana wyniosłaby ok. +21%", t)
+
+    def test_city_without_reference(self):
+        f = self.build(self.comp(primary=53, small=6, large=19), markets_here=self.mk(15098, 14809))
+        t = self.texts(f)
+        self.assertIn("Lokale poniżej 30 m² kosztowały w medianie 17 078 zł/m² (+14% wobec całego miasta)", t)
+        self.assertIn("prawie tyle samo co używane", t)
+        self.assertIsNone(f["plain"])
+        self.assertIsNone(f["rows"][0]["ref"])
