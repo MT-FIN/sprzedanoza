@@ -167,6 +167,18 @@ class SitePagesTests(TestCase):
         r = self.client.get("/krakow/ulica/mysliwska/")  # brak składu dla ulicy – bez bloku
         self.assertNotContains(r, "Co wpływa na cenę")
 
+    def test_retired_page_redirects_and_stays_retired(self):
+        from io import StringIO
+        from django.core.management import call_command
+        call_command("retire_page", "/krakow/osiedle/zablocie/", to="/krakow/dzielnica/podgorze/", stdout=StringIO())
+        self.client.force_login(self.staff)
+        r = self.client.get("/krakow/osiedle/zablocie/")
+        self.assertEqual(r.status_code, 301)
+        self.assertEqual(r["Location"], "/krakow/dzielnica/podgorze/")
+        self.assertNotContains(self.client.get("/krakow/dzielnica/podgorze/"), 'href="/krakow/osiedle/zablocie/"')
+        call_command("refresh_pages", city="krakow", stdout=StringIO())  # nie zakłada strony ponownie
+        self.assertEqual(Page.objects.filter(area=self.nb).exclude(status="retired").count(), 0)
+
     def test_street_without_stat_shows_fallback(self):
         self.client.force_login(self.staff)
         r = self.client.get("/krakow/ulica/cicha/")
