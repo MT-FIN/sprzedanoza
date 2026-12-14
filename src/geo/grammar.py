@@ -43,7 +43,8 @@ def street_phrase(prefix: str, name: str) -> str:
 
 
 
-STREET_TYPE_WORDS = ("ulica ", "Ulica ", "aleja ", "Aleja ", "aleje ", "Aleje ", "plac ", "Plac ")
+STREET_TYPE_WORDS = ("ulica ", "Ulica ", "aleja ", "Aleja ", "aleje ", "Aleje ", "plac ", "Plac ",
+                     "ul. ", "al. ", "pl. ")  # PRG Wrocławia: „ul. Trzmielowicka”, „al. gen. Józefa Hallera”
 
 
 def strip_street_type(name: str) -> str:

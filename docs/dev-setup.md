@@ -78,3 +78,20 @@ Kontrola: mediana R12 (X 2025 – IX 2026) 14 983 zł/m² (pierwotny 15 098, wt�
 - `micromamba run pg_ctl start` zawiesza się (serwer dziedziczy stdout) – dlatego `wsl_db.sh` woła binaria środowiska bezpośrednio.
 - Git Bash przerabia ścieżki `/mnt/c/...` przekazywane do `wsl` – używać `MSYS_NO_PATHCONV=1`.
 - Produkcja: ten sam kod na VPS z PostgreSQL/PostGIS z pakietów systemowych albo w Dockerze.
+
+## Import Wrocławia (15.12.2026)
+```bash
+bash $M load_areas data/boundaries/wroclaw_dzielnica_um-osiedla.geojson --city wroclaw --city-name Wrocław --teryt 0264 \
+     --kind dzielnica --historical --dataset um-wroclaw-dzielnice --dataset-name "Dawne dzielnice Wrocławia – suma osiedli (Geoportal Wrocławia)" \
+     --licence "Geoportal Wrocławia: brak ograniczeń" --attribution "Dawne dzielnice: suma osiedli z Geoportalu Wrocławia" \
+     --url "https://geoportal.wroclaw.pl" --publication-allowed
+bash $M load_areas data/boundaries/wroclaw_osiedle_um.geojson --city wroclaw --kind osiedle --dataset um-wroclaw \
+     --dataset-name "Granice osiedli – Geoportal Wrocławia (uchwała XX/419/16)" --licence "Geoportal Wrocławia: brak ograniczeń" \
+     --attribution "Granice osiedli: Geoportal Wrocławia" --url "https://geoportal.wroclaw.pl" --publication-allowed
+bash $M load_locatives --city wroclaw
+# dalej: load_prg_addresses, split_streets, fetch_rcn --teryt 0264 --city wroclaw, normalize_rcn --teryt 0264, geocode_units,
+# assign_areas, refresh_feed_months --teryt 0264, compute_stats, refresh_pages
+```
+Wynik: 62 458 lokali (źródło zlicza 345 351; WFS wydaje dane od II 2023), dane do 31.07.2026, geokodowanie 100% (mediana 8,7 m),
+293 szkice: miasto 1, dawne dzielnice 5, osiedla 44/48, ulice 243. PRG Wrocławia ma skrót w nazwie ulicy („ul. Gazowa”) –
+`load_prg_addresses` go rozpoznaje (`street_name_prefix`).

@@ -655,6 +655,12 @@ class StreetNameTests(TestCase):
         city = Area.objects.create(kind="miasto", name="Warszawa", slug="warszawa", geom=square(0, 0), dataset=ds)
         st = Street(city=city, simc="1", ulic="1", name="Aleja Pokoju", prefix="al.", slug="aleja-pokoju", dataset=ds)
         self.assertEqual((st.label, st.phrase), ("al. Pokoju", "przy al. Pokoju"))
+        from geo.management.commands.load_prg_addresses import street_name_prefix
+        name, prefix = street_name_prefix("ul. Trzmielowicka")  # PRG Wrocławia
+        st = Street(city=city, simc="1", ulic="2", name=name, prefix=prefix, slug="trzmielowicka", dataset=ds)
+        self.assertEqual((st.label, st.phrase), ("ul. Trzmielowicka", "przy ul. Trzmielowickiej"))
+        self.assertEqual(street_name_prefix("al. gen. Józefa Hallera"), ("al. gen. Józefa Hallera", "al."))
+        self.assertEqual(street_name_prefix("wybrzeże Wyspiańskiego"), ("Wybrzeże Wyspiańskiego", ""))
 
 
 class AdsenseMetaTests(TestCase):

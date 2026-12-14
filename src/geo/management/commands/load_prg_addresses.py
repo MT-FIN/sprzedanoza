@@ -19,7 +19,19 @@ from geo.utils import slug_pl
 
 TILE = 0.01  # stopnie
 PREFIXES = {"aleja": "al.", "aleje": "al.", "plac": "pl.", "osiedle": "os.", "rondo": "rondo", "skwer": "skwer",
-            "bulwar": "bulw.", "rynek": "rynek"}
+            "bulwar": "bulw.", "rynek": "rynek", "ul.": "ul.", "al.": "al.", "pl.": "pl.",
+            "wybrzeże": "", "wyspa": "", "zaułek": "", "przejście": "", "pasaż": "", "most": "", "grobla": ""}
+# PRG Wrocławia zapisuje te typy małą literą („wybrzeże Wyspiańskiego”) – to nazwa własna, pokazujemy wielką.
+CAPITALIZE = {"wybrzeże", "wyspa", "zaułek", "przejście", "pasaż", "most", "grobla", "skwer", "bulwar", "rondo"}
+
+
+def street_name_prefix(name):
+    """Nazwa do zapisania i skrót typu: „ul. Trzmielowicka” → („ul. Trzmielowicka”, „ul.”) – skrót z nazwy
+    zdejmuje Street.bare_name; „wybrzeże Wyspiańskiego” → („Wybrzeże Wyspiańskiego”, „”)."""
+    first = name.split()[0].lower()
+    if first in CAPITALIZE:
+        name = name[0].upper() + name[1:]
+    return name, PREFIXES.get(first, "ul.")
 
 
 def get_json(url):
@@ -97,16 +109,31 @@ class Command(BaseCommand):
             existing = {(s.simc, s.ulic): s for s in Street.objects.filter(city=city, part=0)}
             used_slugs = set(Street.objects.filter(city=city).values_list("slug", flat=True))
             new = []
-            for (simc, ulic), name in streets.items():
+            with_page = set(Street.objects.filter(city=city, pages__isnull=False).values_list("id", flat=True))
+            for (simc, ulic), raw_name in streets.items():
+                name, prefix = street_name_prefix(raw_name)
                 if (simc, ulic) in existing:
+                    st = existing[(simc, ulic)]
+                    fields = []
+                    if (st.name, st.prefix) != (name, prefix):  # poprawka reguł nazw
+                        st.name, st.prefix = name, prefix
+                        fields += ["name", "prefix"]
+                    # adres ze skrótem w nazwie („ul-gazowa”) poprawiamy tylko, gdy ulica nie ma jeszcze strony
+                    new_slug = slug_pl(strip_street_type(name) if prefix in ("ul.", "al.", "pl.") else name)
+                    if (st.slug == slug_pl(raw_name) != new_slug and st.id not in with_page
+                            and new_slug not in used_slugs):
+                        used_slugs.discard(st.slug)
+                        used_slugs.add(new_slug)
+                        st.slug = new_slug
+                        fields.append("slug")
+                    if fields:
+                        st.save(update_fields=fields)
                     continue
-                first = name.split()[0].lower()
-                slug = slug_pl(strip_street_type(name) if PREFIXES.get(first, "ul.") in ("ul.", "al.", "pl.") else name)
+                slug = slug_pl(strip_street_type(name) if prefix in ("ul.", "al.", "pl.") else name)
                 if slug in used_slugs:  # ta sama nazwa w innej miejscowości w granicach miasta
                     slug = f"{slug}-{simc}"
                 used_slugs.add(slug)
-                new.append(Street(city=city, simc=simc, ulic=ulic, name=name, slug=slug,
-                                  prefix=PREFIXES.get(first, "ul."), dataset=ds))
+                new.append(Street(city=city, simc=simc, ulic=ulic, name=name, slug=slug, prefix=prefix, dataset=ds))
             Street.objects.bulk_create(new, batch_size=2000)
             by_key = {(s.simc, s.ulic): s.id for s in Street.objects.filter(city=city, part=0)}
 
