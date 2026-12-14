@@ -3,6 +3,7 @@
 Twarde zasady (brief, HANDOFF rozdz. 7): tylko agregaty z PriceStat (n ≥ 10), nigdy pojedyncze lokale;
 okno 12 mies. dla obszarów, 24 mies. dla ulic; rynek pierwotny i wtórny osobno z adnotacją.
 """
+import json
 from dataclasses import dataclass
 
 from django.contrib.gis.db.models.functions import PointOnSurface
@@ -16,7 +17,7 @@ from pages.models import Page
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form, quarter_label
 from rcn.dates import add_months, month_end
 from rcn.models import Feed
-from stats.models import PriceStat
+from stats.models import SIZE_BUCKETS, PriceStat
 
 MARKETS = (("all", "Wszystkie", "wszystkie transakcje"),
            ("pierwotny", "Pierwotny", "rynek pierwotny"),
@@ -125,12 +126,39 @@ def hero_markets(cur, prev):
     return out
 
 
-def estimate(stat, m2=DEFAULT_M2):
+def size_buckets(area, site, overall):
+    """Mediany w koszykach metrażu (R12) – tylko koszyki z ≥ MIN_N_STAT transakcji; sekcja od 2 koszyków."""
+    rows = {ps.segment: ps for ps in PriceStat.objects.filter(
+        area=area, period="R12", period_end=site.until, market="all",
+        segment__in=[b[0] for b in SIZE_BUCKETS])}
+    out = []
+    for key, lo, hi, label in SIZE_BUCKETS:
+        ps = rows.get(key)
+        if ps is None:
+            continue
+        st = Stat.of(ps)
+        out.append({"key": key, "lo": lo or 0, "hi": hi or 0, "label": label, "stat": st,
+                    "diff": diff_pct(st.median, overall.median) if overall else None,
+                    "price": float(ps.median_price), "m2": float(ps.median_area_m2)})
+    return out if len(out) >= 2 else []
+
+
+def bucket_for(buckets, m2):
+    return next((b for b in buckets if m2 >= b["lo"] and (not b["hi"] or m2 < b["hi"])), None)
+
+
+def estimate(stat, m2=DEFAULT_M2, buckets=None):
+    """Szacunek ceny mieszkania o danym metrażu: mediana koszyka metrażu, a bez niego – całego obszaru."""
     if not stat:
         return None
-    est = stat.median * m2
+    b = bucket_for(buckets or [], m2)
+    s = b["stat"] if b else stat
+    est = s.median * m2
+    js = [{"lo": x["lo"], "hi": x["hi"], "label": x["label"], "median": round(x["stat"].median),
+           "q1": round(x["stat"].q1), "q3": round(x["stat"].q3)} for x in buckets or []]
     return {"m2": m2, "median": round(stat.median), "q1": round(stat.q1), "q3": round(stat.q3),
-            "est": est, "lo": stat.q1 * m2, "hi": stat.q3 * m2, "price": int(round(est, -3))}
+            "est": est, "lo": s.q1 * m2, "hi": s.q3 * m2, "price": int(round(est, -3)),
+            "bucket": b["label"] if b else None, "buckets_json": json.dumps(js, ensure_ascii=False)}
 
 
 def ranking(site, areas, reference, current_id=None):
@@ -312,9 +340,19 @@ def area_context(area, site):
     years = sorted((ps for ps in stats if ps.period == "Y" and ps.market == "all"), key=lambda ps: ps.period_start)
     ctx = {
         "area": area, "city": city, "kind": area.kind, "site": site, "stat": s, "markets": markets, "yoy": yoy,
-        "until": site.until, "badge": site.badge(s.n), "estimate": estimate(s),
-        "breadcrumbs": breadcrumbs(area),
+        "until": site.until, "badge": site.badge(s.n), "breadcrumbs": breadcrumbs(area),
     }
+    ctx["sizes"] = size_buckets(area, site, s)
+    ctx["estimate"] = estimate(s, buckets=ctx["sizes"])
+    small = next((b for b in ctx["sizes"] if b["key"] == "size_lt35"), None)
+    large = next((b for b in ctx["sizes"] if b["key"] == "size_70plus"), None)
+    if small and large and small["stat"].median and large["stat"].median:
+        d = diff_pct(small["stat"].median, large["stat"].median)
+        if abs(d) >= 3:
+            ctx["sizes_note"] = (
+                f"Metr kwadratowy małego mieszkania (do 35\u00a0m²) kosztował {area.locative} "
+                f"{'o ' + fmt_pct(abs(d), 0).lstrip('+') + (' więcej' if d > 0 else ' mniej')} niż w mieszkaniu "
+                f"od 70\u00a0m². Szacując cenę, porównuj więc mieszkania podobnej wielkości.")
     if len(quarters) >= 3:
         q_last, q_prev = quarters[-1], next((q for q in quarters if q.period_start.year ==
                                              quarters[-1].period_start.year - 1 and

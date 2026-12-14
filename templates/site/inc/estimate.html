@@ -1,5 +1,5 @@
 {% load pl %}{# „Ile kosztuje 50 m²” – suwak metrażu × mediana obszaru. #}
-<section id="ile" class="card flush" aria-labelledby="ile-h" data-estimate data-median="{{ estimate.median }}" data-q1="{{ estimate.q1 }}" data-q3="{{ estimate.q3 }}">
+<section id="ile" class="card flush" aria-labelledby="ile-h" data-estimate data-median="{{ estimate.median }}" data-q1="{{ estimate.q1 }}" data-q3="{{ estimate.q3 }}" data-buckets="{{ estimate.buckets_json }}">
   <div class="est">
     <div class="est-l">
       <div class="sec-h"><div class="label">{% firstof sec.next num %} / Szacunek</div>
@@ -9,7 +9,7 @@
         <input id="metraz" type="range" min="25" max="120" step="1" value="{{ estimate.m2 }}" data-m-input>
         <div class="range-ends"><span>25 m²</span><span>120 m²</span></div>
       </div>
-      <div class="cap-13">Mediana {{ ref_label }} × metraż. Szacunek, nie wycena konkretnego mieszkania.</div>
+      <div class="cap-13">Mediana {% if estimate.bucket %}mieszkań <span data-bucket>{{ estimate.bucket }}</span> {{ place }}{% else %}{{ ref_label }}{% endif %} × metraż. Szacunek, nie wycena konkretnego mieszkania.</div>
     </div>
     <div class="est-r" aria-live="polite">
       <div class="est-k">Szacunkowa cena</div>

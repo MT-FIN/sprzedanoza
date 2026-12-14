@@ -11,7 +11,7 @@ from django.db import connection, transaction
 from geo.models import Area
 from rcn.dates import add_months, month_end
 from rcn.models import RULES_VERSION, Feed, FeedMonth
-from stats.models import MIN_N_STAT, Composition, PriceStat
+from stats.models import MIN_N_STAT, SIZE_BUCKETS, Composition, PriceStat
 
 SUBJECTS = {"city": "u.city_id", "district": "u.district_id", "neighbourhood": "u.neighbourhood_id", "street": "u.street_id"}
 
@@ -40,6 +40,11 @@ SEGMENTS = {
     "m2_lt30": f"AND u.area_m2 < {Composition.SMALL_M2}",
     "rooms_4plus": f"AND u.rooms >= {Composition.LARGE_ROOMS}",
 }
+# koszyki metrażu – miasto, dzielnice i osiedla (sekcja „Ceny według metrażu” i szacunek ceny)
+SIZE_SEGMENTS = {key: " ".join(x for x in (f"AND u.area_m2 >= {lo}" if lo else "",
+                                            f"AND u.area_m2 < {hi}" if hi else "") if x)
+                 for key, lo, hi, _ in SIZE_BUCKETS}
+SEGMENTS.update(SIZE_SEGMENTS)
 
 COMPOSITION_SQL = """
 WITH base AS (
@@ -115,6 +120,7 @@ class Command(BaseCommand):
         jobs.append(("street", "R24", *r24, False))
         comp_jobs.append(("street", "R24", *r24))
         segment_jobs = [("city", "R12", *r12, False, seg) for seg in SEGMENTS]
+        segment_jobs += [(s, "R12", *r12, False, seg) for s in ("district", "neighbourhood") for seg in SIZE_SEGMENTS]
         # pełne lata i kwartały (tylko gdy wszystkie miesiące kompletne)
         for y in range(min(months).year, until.year + 1):
             if all(date(y, m, 1) in months for m in range(1, 13)):

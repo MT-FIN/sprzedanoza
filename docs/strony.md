@@ -75,3 +75,9 @@ szablon `templates/site/price_check.html`, skrypt `static/site/js/check.js`.
   14 dni). Wyniki z parametrami mają `noindex` i nie trafiają do pamięci podręcznej stron.
 - **Wejścia:** menu, stopka, blok „Ile kosztuje” na stronach obszarów (`?gdzie=`), pasek szacunku na stronach ulic.
 - **Do zrobienia (wersja 2):** zdjęcie lub zrzut ogłoszenia (model AI, limit zapytań, bez zapisu obrazu).
+
+## Ceny według metrażu (15.12.2026)
+- Koszyki metrażu (`stats.models.SIZE_BUCKETS`): do 35, 35–50, 50–70, od 70 m² – segmenty `size_*` w `PriceStat` (R12, wszystkie rynki) dla miasta, dzielnic i osiedli; ulice bez koszyków (za mało transakcji).
+- Sekcja „Ceny według metrażu” na stronach miasta, dzielnicy i osiedla: mediana zł/m², różnica wobec całego obszaru, mediana ceny całego lokalu, liczba transakcji. Koszyk od 10 transakcji, sekcja od 2 koszyków; zdanie o różnicy małe/duże przy różnicy ≥ 3%.
+- Szacunek „Ile kosztuje 50 m²” liczy z mediany koszyka, do którego wpada wybrany metraż (serwer i `site.js`), bez koszyka – z mediany całego obszaru.
+- Bez podziału koszyków na rynek pierwotny/wtórny i bez osobnych stron dla koszyków (ryzyko „scaled content”).

@@ -56,6 +56,7 @@
       </section>{% endif %}
 
       {% if factors %}{% include "site/inc/factors.html" with num="03" place=area.locative here_label=area.label %}{% endif %}
+      {% if sizes %}{% include "site/inc/sizes.html" with place=area.locative %}{% endif %}
       {% include "site/inc/estimate.html" with num="04" place=area.locative ref_label="osiedla" %}
       {% include "site/inc/ad.html" with slot="nb-mid" %}
       {% include "site/inc/streets.html" with num="05" heading="Ulice "|add:area.locative %}

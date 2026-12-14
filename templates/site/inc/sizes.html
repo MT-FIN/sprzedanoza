@@ -1,0 +1,17 @@
+{% load pl %}{# Ceny według metrażu – koszyki R12 (≥ 10 transakcji w koszyku). #}
+<section id="metraz-sec" class="card" aria-labelledby="mtr-h" style="gap:18px">
+  <div class="sec-h"><div class="label">{% firstof sec.next num %} / Metraż</div><h2 id="mtr-h" class="h2">Ceny według metrażu {{ place }}</h2></div>
+  <div class="tbl-wrap">
+    <table class="fct-t sz-t">
+      <thead><tr><th scope="col">Metraż</th><th scope="col" class="r">Mediana zł/m²</th><th scope="col" class="r">Typowa cena</th><th scope="col" class="r n">Transakcje</th></tr></thead>
+      <tbody>{% for b in sizes %}<tr>
+        <th scope="row">{{ b.label }}</th>
+        <td class="r">{{ b.stat.median|pl_int }}{% if b.diff is not None %} <small class="{% if b.diff >= 0 %}up{% else %}down{% endif %}">{{ b.diff|pl_pct0 }}</small>{% endif %}</td>
+        <td class="r">{{ b.price|pl_amount_txt }}</td>
+        <td class="r n ref">{{ b.stat.n|pl_int }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% if sizes_note %}<p class="prose" style="font-size:15px;margin:0">{{ sizes_note }}</p>{% endif %}
+  <div class="cap">Mediany z 12 miesięcy · procent: różnica wobec mediany wszystkich transakcji {{ place }} · typowa cena: mediana ceny całego lokalu w koszyku · pokazujemy koszyki z co najmniej 10 transakcjami</div>
+</section>

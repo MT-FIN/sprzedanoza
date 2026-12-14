@@ -98,9 +98,10 @@ def square(x, y, size=1000):
 
 
 def stat(area=None, street=None, period="R12", n=100, med=15000, until=date(2026, 9, 30), start=date(2025, 10, 1),
-         market="all"):
+         market="all", segment="all"):
     return PriceStat.objects.create(
         area=area, street=street, period=period, period_start=start, period_end=until, market=market, n=n,
+        segment=segment,
         median_ppm=med, p25_ppm=med - 1000, p75_ppm=med + 1500, p10_ppm=med - 2500, p90_ppm=med + 3000,
         mean_ppm=med, median_price=med * 50, median_area_m2=50, rules_version=1)
 
@@ -140,6 +141,21 @@ class SitePagesTests(TestCase):
 
     def setUp(self):
         cache.clear()  # indeks wyszukiwarki jest w pamięci podręcznej
+
+    def test_size_buckets(self):
+        self.client.force_login(self.staff)
+        r = self.client.get("/krakow/dzielnica/podgorze/")
+        self.assertNotContains(r, "Ceny według metrażu")  # brak koszyków – brak sekcji
+        for seg, med in (("size_lt35", 18500), ("size_50_70", 15100), ("size_70plus", 14200)):
+            stat(area=self.district, med=med, n=30, segment=seg)
+        r = self.client.get("/krakow/dzielnica/podgorze/")
+        self.assertContains(r, "Ceny według metrażu w Podgórzu")
+        self.assertContains(r, "do 35\u00a0m²")
+        self.assertNotContains(r, "35–50\u00a0m²")  # koszyka bez danych nie pokazujemy
+        self.assertContains(r, "o 30% więcej")  # 18 500 wobec 14 200
+        # szacunek 50 m² z mediany koszyka 50–70 m²: 15 100 × 50 = 755 tys. zł
+        self.assertContains(r, '<span data-est>755</span>')
+        self.assertContains(r, '<span data-bucket>50–70\u00a0m²</span>')
 
     def test_hidden_before_launch(self):
         for path in ("/krakow/", "/krakow/osiedle/zablocie/", "/kalkulatory/rata-kredytu/", "/szukaj/podpowiedzi"):

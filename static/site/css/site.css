@@ -248,6 +248,9 @@ details.data td.b { font-weight: 600; }
 .fct-t td.r, .fct-t th.r { text-align: right; padding-left: 16px; white-space: nowrap; }
 .fct-t td.r { font-weight: 600; }
 .fct-t td.ref { color: var(--muted); font-weight: 400; }
+.sz-t { width: 100%; }
+.sz-t td small { font-size: 12px; font-weight: 600; margin-left: 4px; color: var(--muted); }
+@media (max-width: 560px) { .sz-t { font-size: 14px; } .sz-t .n { display: none; } .sz-t td small { display: block; margin: 2px 0 0; } .sz-t td.r, .sz-t th.r { padding-left: 10px; } }
 .fct-t thead th.r { white-space: normal; max-width: 8.5em; vertical-align: bottom; line-height: 1.3; }
 @media (max-width: 520px) { .fct-t { font-size: 14px; } .fct-t th[scope="row"] { padding-right: 4px; } }
 .fct-t tr.on th, .fct-t tr.on td:not(.ref) { color: var(--accent); }

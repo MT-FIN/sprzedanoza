@@ -59,6 +59,15 @@ class PriceStat(models.Model):
         ]
 
 
+# Koszyki metrażu (segmenty PriceStat, R12, market=all) dla miast, dzielnic i osiedli: (klucz, od m², do m², etykieta).
+SIZE_BUCKETS = (
+    ("size_lt35", None, 35, "do 35\u00a0m²"),
+    ("size_35_50", 35, 50, "35–50\u00a0m²"),
+    ("size_50_70", 50, 70, "50–70\u00a0m²"),
+    ("size_70plus", 70, None, "70\u00a0m² i więcej"),
+)
+
+
 class Composition(models.Model):
     """Skład transakcji w oknie – do bloku „Co wpływa na cenę”. Same liczniki, nic o pojedynczych lokalach.
     Okna jak w PriceStat: R12 (bieżące i rok wcześniej) i R24 dla obszarów, R24 dla ulic."""

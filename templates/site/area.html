@@ -43,6 +43,7 @@
       {% if trends %}{% include "site/inc/trend.html" with num="01" %}{% endif %}
       {% if factors %}{% include "site/inc/factors.html" with num="02" place=area.locative here_label=area.label %}{% endif %}
       {% if tiles %}{% include "site/inc/areas_map.html" with num="03" %}{% endif %}
+      {% if sizes %}{% include "site/inc/sizes.html" with place=area.locative %}{% endif %}
       {% include "site/inc/estimate.html" with num="04" place=area.locative ref_label=area.label %}
       {% include "site/inc/ad.html" with slot="area-mid" %}
       {% if kind == "miasto" %}{% include "site/inc/streets.html" with num="05" heading="Najpopularniejsze ulice" %}

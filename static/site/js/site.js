@@ -188,10 +188,16 @@
 
   /* „Ile kosztuje X m²” */
   $$('[data-estimate]').forEach(function (sec) {
-    var input = $('[data-m-input]', sec), med = +sec.dataset.median, q1 = +sec.dataset.q1, q3 = +sec.dataset.q3;
-    var link = $('[data-rate-link]', sec);
+    var input = $('[data-m-input]', sec), med0 = +sec.dataset.median, q10 = +sec.dataset.q1, q30 = +sec.dataset.q3;
+    var link = $('[data-rate-link]', sec), buckets = [];
+    try { buckets = JSON.parse(sec.dataset.buckets || '[]'); } catch (e) { buckets = []; }
     input.addEventListener('input', function () {
-      var m = +input.value;
+      var m = +input.value, med = med0, q1 = q10, q3 = q30;
+      /* mediana koszyka metrażu, do którego wpada wybrany metraż (jak estimate() w data.py) */
+      var b = buckets.filter(function (x) { return m >= x.lo && (!x.hi || m < x.hi); })[0];
+      if (b) { med = b.median; q1 = b.q1; q3 = b.q3; }
+      var lbl = $('[data-bucket]', sec);
+      if (lbl) lbl.textContent = b ? b.label : 'wszystkich metraży';
       $$('[data-m]', sec).forEach(function (el) { el.textContent = m; });
       $$('[data-est]', sec).forEach(function (el) { el.textContent = fmtInt(med * m / 1000); });
       $('[data-lo]', sec).textContent = fmtInt(q1 * m / 1000);
