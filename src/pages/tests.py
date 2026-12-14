@@ -502,7 +502,9 @@ class PriceCheckTests(TestCase):
             unit(cls.city, cls.nb, cls.ds, cls.quiet, 16000 + 100 * i)
 
     def setUp(self):
+        from config.middleware import clear_page_cache
         cache.clear()
+        clear_page_cache()  # tu są też korekty „Sprawdź cenę”
 
     def test_check_street_and_fallback(self):
         r = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=750_000, m2=50)
@@ -561,6 +563,10 @@ class PriceCheckTests(TestCase):
         self.assertEqual(names, ["ul. Cicha"])  # ulica bez własnej strony, ale z transakcjami
         names = [x["name"] for x in self.client.get("/sprawdz-cene/miejsca?q=zab").json()["results"]]
         self.assertEqual(names, ["Zabłocie"])
+
+    def test_warm(self):
+        checker.warm()
+        self.assertIsNotNone(checker.store().get(f"checker-factors:{self.city.id}:2026-09-30"))
 
     @override_settings(SITE_PUBLIC=False)
     def test_hidden_before_launch(self):

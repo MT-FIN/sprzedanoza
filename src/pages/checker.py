@@ -13,12 +13,17 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import timedelta
 
-from django.core.cache import cache
+from django.core.cache import caches
 
 from geo.models import Area, Street
 from pages.templatetags.pl import fmt_date, fmt_int, plural_form, quarter_label
 from rcn.dates import add_months, month_end
 from rcn.models import Unit
+
+def store():
+    """Wspólna dla procesów serwera pamięć na dysku (ta sama co gotowe strony – czyszczona po imporcie i wdrożeniu)."""
+    return caches["pages"]
+
 
 MIN_N = 20
 WINDOW_MONTHS = 24
@@ -70,7 +75,7 @@ def city_factors(city, until):
     Wynik: {rynek: {"size": [(mediana m² przedziału, współczynnik), ...], "floor": {przedział: współczynnik}}}.
     """
     key = f"checker-factors:{city.id}:{until}"
-    out = cache.get(key)
+    out = store().get(key)
     if out is not None:
         return out
     since = month_end(add_months(until.replace(day=1), -FACTOR_MONTHS))
@@ -94,7 +99,7 @@ def city_factors(city, until):
                     for _, v in sorted(sizes.items()) if len(v) >= FACTOR_MIN_N]
         out[market] = {"size": size_pts or [(50.0, 1.0)],
                        "floor": {b: st.median(v) for b, v in floors.items() if len(v) >= FACTOR_MIN_N}}
-    cache.set(key, out, 24 * 3600)
+    store().set(key, out, 7 * 24 * 3600)  # klucz zawiera datę danych
     return out
 
 
@@ -116,7 +121,7 @@ def trend_index(city, market, until):
     tego, gdzie i co sprzedawano (na rynku pierwotnym wyraźnie).
     """
     key = f"checker-trend:{city.id}:{market}:{until}"
-    out = cache.get(key)
+    out = store().get(key)
     if out is not None:
         return out
     size_pts = city_factors(city, until)[market]["size"]
@@ -142,7 +147,7 @@ def trend_index(city, market, until):
         target = smooth[qs[-1][0]]
         out = {q: min(1 + TREND_CAP, max(1 - TREND_CAP, target / v)) for q, v in smooth.items()}
         out["_last"] = qs[-1][0]
-    cache.set(key, out, 24 * 3600)
+    store().set(key, out, 7 * 24 * 3600)  # klucz zawiera datę danych
     return out
 
 
@@ -206,7 +211,7 @@ def place_index(city, until):
     """Podpowiedzi miejsc: dzielnice, osiedla i ulice z transakcjami w oknie porównań (także bez własnej strony)."""
     from pages.data import area_path, street_path  # data importuje dużo – tu leniwie
     key = f"checker-places:{city.id}:{until}"
-    out = cache.get(key)
+    out = store().get(key)
     if out is not None:
         return out
     since = month_end(add_months(until.replace(day=1), -WINDOW_MONTHS))
@@ -224,7 +229,7 @@ def place_index(city, until):
         nb = s.main_neighbourhood
         out.append({"name": s.label, "type": "ulica", "n": n_street[s.id], "path": street_path(s),
                     "parent": ", ".join(x for x in ((nb.label if nb else ""), city.label) if x)})
-    cache.set(key, out, 3600)
+    store().set(key, out, 7 * 24 * 3600)
     return out
 
 
@@ -308,3 +313,16 @@ def check(*, target, until, market, price, m2, floor=None, condition=None, extra
         "median_price": round(q[50] * m2 + extras, -3),
         "modifiers": modifiers, "condition": cond_key, "extras": extras,
     }
+
+
+def warm():
+    """Korekty i podpowiedzi miejsc dla wszystkich miast – po imporcie i wdrożeniu, żeby nikt nie czekał."""
+    from pages.data import data_until
+    for city in Area.objects.filter(kind=Area.Kind.CITY).defer("geom"):
+        until = data_until(city)
+        if not until:
+            continue
+        city_factors(city, until)
+        for market in MARKETS:
+            trend_index(city, market, until)
+        place_index(city, until)
