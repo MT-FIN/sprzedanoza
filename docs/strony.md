@@ -61,7 +61,7 @@ szablon `templates/site/price_check.html`, skrypt `static/site/js/check.js`.
 
 - **Porównania:** ten sam rynek, 24 miesiące do `data_until`, metraż od połowy do dwukrotności podanego. Poziomy:
   ulica → osiedle → dzielnica → miasto; pierwszy z co najmniej 20 transakcjami. Tylko statystyki zbiorcze.
-- **Korekty z danych** (liczone na miasto i rynek, w pamięci podręcznej na dobę):
+- **Korekty z danych** (liczone na miasto i rynek; wspólna pamięć na dysku „pages”, liczona od razu przez `clear_page_cache` przy wdrożeniu i po `update_feeds`, bo na zimno trwa ok. 4 s):
   - trend: indeks o stałym składzie – cena za m² po korekcie za metraż względem mediany swojego osiedla, mediana
     kwartalna, wygładzona ±1 kwartał, przeliczenie na ostatni kwartał danych (maks. ±15%). Sama mediana miasta
     na rynku pierwotnym myliła wzrost cen ze zmianą lokalizacji sprzedaży (Mogilska: +13,4% zamiast +10,2%);
