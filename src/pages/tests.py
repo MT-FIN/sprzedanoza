@@ -611,3 +611,16 @@ class AdminApproveTests(TestCase):
         old.refresh_from_db(), target.refresh_from_db()
         self.assertEqual((old.status, target.status), ("retired", "approved"))
 
+
+
+class StreetNameTests(TestCase):
+    def test_type_word_stripped(self):
+        from geo.grammar import strip_street_type
+        self.assertEqual(strip_street_type("ulica Prosta"), "Prosta")
+        self.assertEqual(strip_street_type("Aleje Jerozolimskie"), "Jerozolimskie")
+        self.assertEqual(strip_street_type("Osiedle Piastów"), "Osiedle Piastów")
+        self.assertEqual(street_phrase("ul.", strip_street_type("ulica Mokotowska")), "przy ul. Mokotowskiej")
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        city = Area.objects.create(kind="miasto", name="Warszawa", slug="warszawa", geom=square(0, 0), dataset=ds)
+        st = Street(city=city, simc="1", ulic="1", name="Aleja Pokoju", prefix="al.", slug="aleja-pokoju", dataset=ds)
+        self.assertEqual((st.label, st.phrase), ("al. Pokoju", "przy al. Pokoju"))

@@ -1,3 +1,5 @@
+import re
+
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -8,8 +10,29 @@ from pages.models import Page
 from stats.models import PriceStat
 
 
+SIMC_SUFFIX = re.compile(r"^(.+)-\d{7}$")
+
+
 class Command(BaseCommand):
     help = "Przelicza kwalifikację stron (próg transakcji) i tworzy nowe strony jako szkice do przeglądu."
+
+    @staticmethod
+    def readable_street_slugs(city):
+        """Ta sama nazwa ulicy w dwóch miejscowościach miasta dostaje przy imporcie dopisek SIMC
+        („narutowicza-0918123”). Przed założeniem strony zamieniamy go na dzielnicę („narutowicza-wesola”).
+        Ulic z istniejącą stroną nie ruszamy – ich adres już mógł trafić do Google."""
+        with_page = set(Page.objects.filter(street__city=city).values_list("street_id", flat=True))
+        taken = set(Street.objects.filter(city=city).values_list("slug", flat=True))
+        for st in Street.objects.filter(city=city, main_district__isnull=False).select_related("main_district"):
+            m = SIMC_SUFFIX.match(st.slug)
+            if not m or st.id in with_page:
+                continue
+            new = f"{m.group(1)}-{st.main_district.slug}"
+            if new not in taken:
+                taken.discard(st.slug)
+                taken.add(new)
+                st.slug = new
+                st.save(update_fields=["slug"])
 
     def add_arguments(self, p):
         p.add_argument("--city", required=True)
@@ -26,6 +49,7 @@ class Command(BaseCommand):
                       .values_list("area_id", "n"))
         street_n = dict(PriceStat.objects.filter(period="R24", market="all", segment="all", street__city=city)
                         .values_list("street_id", "n"))
+        self.readable_street_slugs(city)
         subjects = [(city, None, "miasto", f"/{city.slug}/")]
         subjects += [(a, None, a.kind, f"/{city.slug}/{a.kind}/{a.slug}/") for a in Area.objects.filter(city=city)]
         subjects += [(None, s, "ulica", f"/{city.slug}/ulica/{s.slug}/") for s in Street.objects.filter(city=city)]

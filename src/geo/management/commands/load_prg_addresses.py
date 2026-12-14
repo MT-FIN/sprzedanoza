@@ -14,6 +14,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from geo.models import AddressPoint, Area, Dataset, Street
+from geo.grammar import strip_street_type
 from geo.utils import slug_pl
 
 TILE = 0.01  # stopnie
@@ -99,11 +100,11 @@ class Command(BaseCommand):
             for (simc, ulic), name in streets.items():
                 if (simc, ulic) in existing:
                     continue
-                slug = slug_pl(name)
+                first = name.split()[0].lower()
+                slug = slug_pl(strip_street_type(name) if PREFIXES.get(first, "ul.") in ("ul.", "al.", "pl.") else name)
                 if slug in used_slugs:  # ta sama nazwa w innej miejscowości w granicach miasta
                     slug = f"{slug}-{simc}"
                 used_slugs.add(slug)
-                first = name.split()[0].lower()
                 new.append(Street(city=city, simc=simc, ulic=ulic, name=name, slug=slug,
                                   prefix=PREFIXES.get(first, "ul."), dataset=ds))
             Street.objects.bulk_create(new, batch_size=2000)

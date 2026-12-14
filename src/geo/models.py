@@ -127,16 +127,22 @@ class Street(models.Model):
         return self.name
 
     @property
+    def bare_name(self):
+        """Nazwa bez słowa „ulica”/„aleja”/„plac” na początku (PRG Warszawy: „ulica Prosta”)."""
+        from geo.grammar import strip_street_type
+        return strip_street_type(self.name) if self.prefix in ("ul.", "al.", "pl.") else self.name
+
+    @property
     def label(self):
         """„ul. Myśliwska” – na kartach i w okruszkach."""
         if self.prefix in ("ul.", "al.", "pl."):
-            return f"{self.prefix} {self.name}"
+            return f"{self.prefix} {self.bare_name}"
         return self.name
 
     @property
     def phrase(self):
         from geo.grammar import street_phrase
-        return self.title_phrase or street_phrase(self.prefix, self.name)
+        return self.title_phrase or street_phrase(self.prefix, self.bare_name)
 
 
 class AddressPoint(models.Model):

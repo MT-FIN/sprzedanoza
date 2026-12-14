@@ -40,6 +40,21 @@ bash $M refresh_pages --city krakow
 ```
 Kolejność ma znaczenie: geokodowanie i przypisanie obszarów po normalizacji; statystyki po `refresh_feed_months` (potrzebne kompletne miesiące i `data_until`).
 
+## Import Warszawy (14.12.2026, lokalnie)
+```bash
+bash $M load_areas data/boundaries/warszawa_dzielnica_prg.geojson --city warszawa --city-name Warszawa --teryt 1465 \
+     --kind dzielnica --dataset prg-jednostki --dataset-name "PRG – jednostki ewidencyjne (GUGiK)" \
+     --licence "otwarte dane GUGiK" --attribution "Granice dzielnic: PRG (GUGiK)" --publication-allowed
+bash $M load_areas data/boundaries/warszawa_osiedle_osm10.geojson --city warszawa --kind osiedle --dataset osm
+bash $M load_locatives --city warszawa
+# dalej jak dla Krakowa: load_prg_addresses, fetch_rcn --teryt 1465, normalize_rcn, geocode_units, assign_areas,
+# refresh_feed_months, compute_stats, refresh_pages
+```
+Wynik: 191 696 lokali pobranych (źródło zlicza 514 662; 2017–2020 prawie puste w WFS), 144 280 czystych, dane do
+31.05.2026 (opóźnienie zasilania ok. 6 mies.), geokodowanie 99,9% (mediana 15 m), 635 szkiców: miasto 1,
+dzielnice 18, osiedla 107, ulice 509. Granice osiedli: OSM admin_level=10 (decyzja 14.12.2026 – bez zgłoszenia do UM).
+PRG Warszawy podaje typ w nazwie ulicy („ulica Prosta”) – etykiety i adresy stron go pomijają (`strip_street_type`).
+
 ## Wynik importu Krakowa (5.12.2026)
 | Etap | Wynik | Czas |
 |---|---|---|

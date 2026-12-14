@@ -41,3 +41,15 @@ def street_phrase(prefix: str, name: str) -> str:
             return f"przy {short} {gen}"
     return f"przy {short} {name}"
 
+
+
+STREET_TYPE_WORDS = ("ulica ", "Ulica ", "aleja ", "Aleja ", "aleje ", "Aleje ", "plac ", "Plac ")
+
+
+def strip_street_type(name: str) -> str:
+    """„ulica Prosta” → „Prosta”, „Aleja Pokoju” → „Pokoju” (PRG w części miast podaje typ w nazwie; typ i tak
+    pokazujemy skrótem „ul.”/„al.”/„pl.”). Osiedla, ronda, rynki – bez zmian (to część nazwy własnej)."""
+    for w in STREET_TYPE_WORDS:
+        if name.startswith(w) and len(name) > len(w):
+            return name[len(w):]
+    return name
