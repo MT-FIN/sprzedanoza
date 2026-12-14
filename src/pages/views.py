@@ -590,6 +590,10 @@ def check_input(request):
     if val["price"] and val["m2"] and not 2_000 <= (val["price"] - val["extras"]) / val["m2"] <= 80_000:
         errors.append("Cena za m² wychodzi nierealna – sprawdź cenę i metraż.")
     target = checker.resolve(f["gdzie"]) if f["gdzie"] else None
+    if target is not None:
+        tcity = target if isinstance(target, Area) and target.kind == Area.Kind.CITY else target.city
+        if tcity.id not in {c.id for c in data.visible_cities(is_preview(request))}:
+            target, f["gdzie"] = None, ""
     if target is None and f["miejsce"].strip():
         hit = next((p for p in check_places(request, f["miejsce"], 1)), None)
         target = checker.resolve(hit["path"]) if hit else None
@@ -613,7 +617,7 @@ def check_places(request, q, limit):
     if len(q) < 2:
         return []
     hits = []
-    for city in Area.objects.filter(kind=Area.Kind.CITY).defer("geom"):
+    for city in data.visible_cities(is_preview(request)):
         until = data.data_until(city)
         if not until:
             continue

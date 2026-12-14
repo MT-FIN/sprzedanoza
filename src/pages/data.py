@@ -511,10 +511,20 @@ def district_prices(site):
     return sorted(rows, key=lambda r: r["median"])
 
 
+def visible_cities(preview):
+    """Miasta widoczne dla odwiedzającego: z zatwierdzoną stroną miasta (podgląd: wszystkie)."""
+    cities = Area.objects.filter(kind=Area.Kind.CITY).defer("geom").order_by("name")
+    if preview:
+        return list(cities)
+    ok = set(Page.objects.filter(kind=Page.Kind.CITY, status=Page.Status.APPROVED, eligible=True)
+             .values_list("path", flat=True))
+    return [c for c in cities if area_path(c) in ok]
+
+
 def city_cards(preview):
     """Kafelki miast na stronie głównej."""
     out = []
-    for city in Area.objects.filter(kind=Area.Kind.CITY).defer("geom").order_by("name"):
+    for city in visible_cities(preview):
         site = Site(city, preview)
         if not site.until:
             continue

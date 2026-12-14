@@ -513,6 +513,8 @@ class PriceCheckTests(TestCase):
         cls.busy = Street.objects.create(ulic="1", name="Myśliwska", slug="mysliwska", **kw)
         cls.quiet = Street.objects.create(ulic="2", name="Cicha", slug="cicha", **kw)
         Feed.objects.create(teryt_powiat="1261", name="Kraków", city=cls.city, data_until=date(2026, 9, 30))
+        cls.city_page = Page.objects.create(path="/krakow/", kind="miasto", area=cls.city, status="approved",
+                                            eligible=True, eligibility_n=40)
         rnd = random.Random(1)
         for i in range(30):  # ulica z wystarczającą liczbą transakcji: 15 000 ± 1 500 zł/m²
             unit(cls.city, cls.nb, cls.ds, cls.busy, 13500 + 100 * i, m2=rnd.choice([40, 50, 60]))
@@ -581,6 +583,13 @@ class PriceCheckTests(TestCase):
         self.assertEqual(names, ["ul. Cicha"])  # ulica bez własnej strony, ale z transakcjami
         names = [x["name"] for x in self.client.get("/sprawdz-cene/miejsca?q=zab").json()["results"]]
         self.assertEqual(names, ["Zabłocie"])
+
+    def test_city_without_approved_page_hidden(self):
+        Page.objects.filter(pk=self.city_page.pk).update(status="draft")
+        self.assertEqual(self.client.get("/sprawdz-cene/miejsca?q=zab").json()["results"], [])
+        r = self.client.get("/sprawdz-cene/?gdzie=/krakow/ulica/mysliwska/&rynek=wtorny&cena=750000&metraz=50")
+        self.assertContains(r, "Wybierz miejsce z listy podpowiedzi")
+        self.assertNotContains(self.client.get("/"), 'class="city-card"')
 
     def test_warm(self):
         checker.warm()
