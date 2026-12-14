@@ -1,13 +1,13 @@
 # Przegląd stron Wrocławia (15.12.2026)
 
-Import lokalny (taki sam będzie na serwerze): 62 458 lokali, dane II 2023 – VII 2026 (krajowa usługa WFS nie wydaje starszych rekordów), 100% dopasowanych do adresów PRG (mediana 8,7 m), 293 szkice: miasto 1, dawne dzielnice 5, osiedla 44 z 48 (Świniary, Bieńkowice, Pawłowice – za mało transakcji), ulice 243. Mediana R12 miasta 12 787 zł/m² (n = 12 014; pierwotny 12 939, wtórny 12 623).
+Import na serwerze (15.12.2026, identyczny z lokalnym): 62 458 lokali, dane II 2023 – VII 2026 (krajowa usługa WFS nie wydaje starszych rekordów), 100% dopasowanych do adresów PRG (mediana 8,7 m), 293 szkice: miasto 1, dawne dzielnice 5, osiedla 44 z 48 (Świniary, Bieńkowice, Pawłowice – za mało transakcji), ulice 243. Mediana R12 miasta 12 787 zł/m² (n = 12 014; pierwotny 12 939, wtórny 12 623).
 
 Granice: 48 osiedli z Geoportalu Wrocławia (uchwała XX/419/16, „brak ograniczeń”, podajemy źródło); 5 dawnych dzielnic (Fabryczna, Krzyki, Psie Pole, Stare Miasto, Śródmieście) jako suma osiedli – na stronie etykieta „Dawna dzielnica” i zdanie wyjaśnienia.
 
 Kontrola automatyczna: wszystkie strony bez błędów; tekst bez pustych wartości i powtórzeń. Flagi (kryteria jak dla Warszawy): 112 z 293 stron.
 
 ## Poprawione przed przeglądem
-- **Nazwy ulic z PRG Wrocławia** mają skrót w nazwie („ul. Trzmielowicka”, „al. gen. Józefa Hallera”) – były „przy ul. ul. …” i adresy `ul-…`. Teraz skrót jest rozpoznawany przy wczytywaniu adresów. 4 ulice zachowują `ul-` w adresie, bo bez niego pokrywałyby się z placem o tej samej nazwie (Kościuszki, Piłsudskiego, Powstańców Śląskich, Pereca).
+- **Nazwy ulic z PRG Wrocławia** mają skrót w nazwie („ul. Trzmielowicka”, „al. gen. Józefa Hallera”) – były „przy ul. ul. …” i adresy `ul-…`. Teraz skrót jest rozpoznawany przy wczytywaniu adresów. Gdy ulica i plac mają tę samą nazwę (Kościuszki, Piłsudskiego, Powstańców Śląskich, Pereca), ulica dostaje zwykły adres, a plac – dopisek dzielnicy (`tadeusza-kosciuszki-stare-miasto`).
 - Typy pisane w PRG małą literą („wybrzeże Wyspiańskiego”) – pokazywane jako nazwa własna („Wybrzeże Wyspiańskiego”), bez „ul.”.
 - Podpis mapy: „granice Geoportal Wrocławia”; stopka i metodologia uzupełnione.
 
