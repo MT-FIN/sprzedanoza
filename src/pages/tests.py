@@ -572,3 +572,23 @@ class PriceCheckTests(TestCase):
     def test_hidden_before_launch(self):
         self.assertEqual(self.client.get("/sprawdz-cene/").status_code, 404)
         self.assertEqual(self.client.get("/sprawdz-cene/miejsca?q=zab").status_code, 404)
+
+
+class AdminApproveTests(TestCase):
+    def test_approve_skips_retired(self):
+        from django.contrib.admin.sites import AdminSite
+        from django.test import RequestFactory
+        from pages.admin import PageAdmin
+        city = Area.objects.create(kind="miasto", name="Kraków", slug="krakow", geom=square(0, 0),
+                                   dataset=Dataset.objects.create(code="t", name="t", licence="x", attribution="x",
+                                                                  publication_allowed=True))
+        target = Page.objects.create(path="/krakow/", kind="miasto", area=city)
+        old = Page.objects.create(path="/krakow/osiedle/x/", kind="osiedle", area=city, status="retired",
+                                  redirect_to=target)
+        req = RequestFactory().post("/")
+        req.user = get_user_model().objects.create_user("a", is_staff=True)
+        admin_ = PageAdmin(Page, AdminSite())
+        admin_.message_user = lambda *a, **k: None
+        admin_.approve(req, Page.objects.all())
+        old.refresh_from_db(), target.refresh_from_db()
+        self.assertEqual((old.status, target.status), ("retired", "approved"))

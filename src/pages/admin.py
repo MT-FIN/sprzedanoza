@@ -28,8 +28,11 @@ class PageAdmin(admin.ModelAdmin):
 
     @admin.action(description="Zatwierdź zaznaczone strony")
     def approve(self, request, queryset):
-        ok, blocked = 0, []
+        ok, blocked, retired = 0, [], 0
         for page in queryset.select_related("area__dataset", "area__city__dataset", "street__dataset"):
+            if page.status == Page.Status.RETIRED:  # wycofana strona zostaje przekierowaniem
+                retired += 1
+                continue
             ds = blocking_dataset(page)
             if ds:
                 blocked.append(f"{page.path} ({ds.code})")
@@ -39,7 +42,7 @@ class PageAdmin(admin.ModelAdmin):
             page.published_at = page.published_at or timezone.now()
             page.save()
             ok += 1
-        self.message_user(request, f"Zatwierdzono {ok}.")
+        self.message_user(request, f"Zatwierdzono {ok}." + (f" Pominięto wycofane: {retired}." if retired else ""))
         if blocked:
             self.message_user(request, "Zablokowane przez warunki licencji źródła: " + ", ".join(blocked[:20]),
                               level=messages.WARNING)
