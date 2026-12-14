@@ -27,7 +27,7 @@ class LaunchGuardTests(TestCase):
         # monitory i roboty sprawdzają strony zapytaniem HEAD – nie może być 405
         for public, urls in ((False, ("/", "/healthz")),
                              (True, ("/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/",
-                                      "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/"))):
+                                      "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/", "/sprawdz-cene/"))):
             with self.settings(SITE_PUBLIC=public):
                 for url in urls:
                     self.assertEqual(self.client.head(url).status_code, 200, url)
@@ -454,3 +454,114 @@ class PriceFactorsTests(TestCase):
         self.assertIn("prawie tyle samo co używane", t)
         self.assertIsNone(f["plain"])
         self.assertIsNone(f["rows"][0]["ref"])
+
+
+# --- sprawdź cenę mieszkania ---------------------------------------------------------------------
+import itertools  # noqa: E402
+import random  # noqa: E402
+from decimal import Decimal  # noqa: E402
+
+from pages import checker  # noqa: E402
+from rcn.models import RawRecord, Transaction, Unit  # noqa: E402
+
+_ids = itertools.count(1)
+
+
+def unit(city, nb, district, street, ppm, m2=50, floor=2, market="wtorny", d=date(2026, 6, 15)):
+    feed = Feed.objects.get(city=city)
+    i = next(_ids)
+    tr = Transaction.objects.create(feed=feed, namespace="t", local_id=str(i), doc_date=d, type="wolnyRynek",
+                                    market=market, market_source="rcn", property_kind="nieruchomoscLokalowa")
+    raw = RawRecord.objects.create(feed=feed, layer="lokale", namespace="t", tran_local_id=str(i), object_id=str(i),
+                                   source_gid=i, doc_date=d, payload={}, payload_hash=str(i))
+    return Unit.objects.create(transaction=tr, raw=raw, lok_id=str(i), area_m2=Decimal(m2), floor=floor,
+                               price_gross=Decimal(ppm * m2), city=city, doc_date=d, market=market,
+                               market_source="rcn", street=street, neighbourhood=nb, district=district,
+                               ppm=Decimal(ppm), is_clean=True)
+
+
+@override_settings(SITE_PUBLIC=True)
+class PriceCheckTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        cls.city = Area.objects.create(kind="miasto", name="Kraków", slug="krakow", geom=square(0, 0, 4000),
+                                       dataset=ds, name_locative="w Krakowie")
+        cls.ds = Area.objects.create(kind="dzielnica", name="Podgórze", slug="podgorze", parent=cls.city,
+                                     city=cls.city, geom=square(0, 0, 2000), dataset=ds, name_locative="w Podgórzu")
+        cls.nb = Area.objects.create(kind="osiedle", name="Zabłocie", slug="zablocie", parent=cls.ds, city=cls.city,
+                                     geom=square(0, 0), dataset=ds, name_locative="na Zabłociu")
+        kw = dict(city=cls.city, simc="1", dataset=ds, main_neighbourhood=cls.nb, main_district=cls.ds, prefix="ul.")
+        cls.busy = Street.objects.create(ulic="1", name="Myśliwska", slug="mysliwska", **kw)
+        cls.quiet = Street.objects.create(ulic="2", name="Cicha", slug="cicha", **kw)
+        Feed.objects.create(teryt_powiat="1261", name="Kraków", city=cls.city, data_until=date(2026, 9, 30))
+        rnd = random.Random(1)
+        for i in range(30):  # ulica z wystarczającą liczbą transakcji: 15 000 ± 1 500 zł/m²
+            unit(cls.city, cls.nb, cls.ds, cls.busy, 13500 + 100 * i, m2=rnd.choice([40, 50, 60]))
+        for i in range(5):  # cicha ulica – za mało, porównanie z osiedlem
+            unit(cls.city, cls.nb, cls.ds, cls.quiet, 16000 + 100 * i)
+
+    def setUp(self):
+        cache.clear()
+
+    def test_check_street_and_fallback(self):
+        r = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=750_000, m2=50)
+        self.assertEqual(r["place"].kind, "ulica")
+        self.assertEqual(r["n"], 30)
+        self.assertEqual(r["verdict"], "typical")
+        self.assertAlmostEqual(r["q"][50], 14950, delta=200)
+        r = checker.check(target=self.quiet, until=date(2026, 9, 30), market="wtorny", price=750_000, m2=50)
+        self.assertEqual(r["place"].kind, "osiedle")  # 5 transakcji na ulicy to za mało
+        self.assertEqual([p.kind for p in r["skipped"]], ["ulica"])
+        self.assertEqual(r["n"], 35)
+        r = checker.check(target=self.busy, until=date(2026, 9, 30), market="pierwotny", price=750_000, m2=50)
+        self.assertIn("Za mało", r["error"])  # nigdzie 20 transakcji z rynku pierwotnego
+
+    def test_verdicts_and_modifiers(self):
+        cheap = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=500_000, m2=50)
+        self.assertEqual(cheap["verdict"], "much-lower")
+        dear = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=1_000_000, m2=50)
+        self.assertEqual(dear["verdict"], "much-higher")
+        # stan „do remontu” obniża oczekiwaną cenę o 12%, miejsce postojowe odejmujemy od ceny oferty
+        base = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=750_000, m2=50)
+        reno = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=750_000, m2=50,
+                             condition="remont", extras=50_000)
+        self.assertAlmostEqual(reno["q"][50], base["q"][50] * 0.88, delta=1)
+        self.assertAlmostEqual(reno["offer_ppm"], 14000)
+        self.assertEqual(reno["modifiers"][-1]["src"], "szacunek")
+
+    def test_resolve(self):
+        self.assertEqual(checker.resolve("/krakow/ulica/cicha/"), self.quiet)
+        self.assertEqual(checker.resolve("/krakow/osiedle/zablocie/"), self.nb)
+        self.assertEqual(checker.resolve("/krakow/"), self.city)
+        for bad in ("", "/x/", "/krakow/ulica/", "/krakow/zespol/zablocie/", "/krakow/ulica/nie-ma/"):
+            self.assertIsNone(checker.resolve(bad), bad)
+
+    def test_page(self):
+        r = self.client.get("/sprawdz-cene/")
+        self.assertContains(r, "Sprawdź cenę mieszkania z ogłoszenia")
+        self.assertContains(r, 'content="index, follow"')
+        self.assertNotContains(r, 'class="errs"')
+        r = self.client.get("/sprawdz-cene/?gdzie=/krakow/ulica/cicha/")  # link ze strony ulicy: bez błędów
+        self.assertContains(r, 'value="ul. Cicha"')
+        self.assertNotContains(r, 'class="errs"')
+        r = self.client.get("/sprawdz-cene/?miejsce=mysliw&rynek=wtorny&cena=750+000&metraz=50&pietro=0&stan=dobry")
+        self.assertContains(r, "W typowym przedziale cen")  # miejsce dopasowane bez JS
+        self.assertContains(r, 'content="noindex, follow"')
+        self.assertContains(r, "30 transakcji")
+        r = self.client.get("/sprawdz-cene/?miejsce=&rynek=wtorny&cena=abc&metraz=500")
+        self.assertContains(r, "Nieprawidłowa wartość: cenę z ogłoszenia.")
+        self.assertContains(r, "Metraż spoza zakresu")
+        self.assertContains(r, "Wybierz miejsce")
+        self.assertNotIn("X-Page-Cache", r)  # parametry – bez pamięci podręcznej
+
+    def test_suggest(self):
+        names = [x["name"] for x in self.client.get("/sprawdz-cene/miejsca?q=cich").json()["results"]]
+        self.assertEqual(names, ["ul. Cicha"])  # ulica bez własnej strony, ale z transakcjami
+        names = [x["name"] for x in self.client.get("/sprawdz-cene/miejsca?q=zab").json()["results"]]
+        self.assertEqual(names, ["Zabłocie"])
+
+    @override_settings(SITE_PUBLIC=False)
+    def test_hidden_before_launch(self):
+        self.assertEqual(self.client.get("/sprawdz-cene/").status_code, 404)
+        self.assertEqual(self.client.get("/sprawdz-cene/miejsca?q=zab").status_code, 404)

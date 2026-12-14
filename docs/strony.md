@@ -54,3 +54,24 @@ Wdrożenie projektu z Claude Design (`docs/design/HANDOFF.md`, paczka `docs/desi
 - Platforma zgód (CMP) przed AdSense.
 - Przełącznik rynku zmienia na razie tylko blok nagłówka; wykres i tabela pokazują wszystkie transakcje.
 - Pamięć podręczna stron (na razie liczone przy każdym żądaniu).
+
+## Sprawdź cenę mieszkania (`/sprawdz-cene/`, 14.12.2026)
+Cena z ogłoszenia na tle podobnych transakcji. Kod: `src/pages/checker.py` (obliczenia), `views.price_check`,
+szablon `templates/site/price_check.html`, skrypt `static/site/js/check.js`.
+
+- **Porównania:** ten sam rynek, 24 miesiące do `data_until`, metraż od połowy do dwukrotności podanego. Poziomy:
+  ulica → osiedle → dzielnica → miasto; pierwszy z co najmniej 20 transakcjami. Tylko statystyki zbiorcze.
+- **Korekty z danych** (liczone na miasto i rynek, w pamięci podręcznej na dobę):
+  - trend: indeks o stałym składzie – cena za m² po korekcie za metraż względem mediany swojego osiedla, mediana
+    kwartalna, wygładzona ±1 kwartał, przeliczenie na ostatni kwartał danych (maks. ±15%). Sama mediana miasta
+    na rynku pierwotnym myliła wzrost cen ze zmianą lokalizacji sprzedaży (Mogilska: +13,4% zamiast +10,2%);
+  - metraż: cena względem mediany osiedla × rynek × rok w przedziałach metrażu, interpolacja liniowa;
+  - piętro: to samo dla przedziałów kondygnacji (w RCN kondygnacja 1 = parter).
+- **Stan mieszkania:** szacunek redakcyjny (`checker.CONDITIONS`), pokazany jako „szacunek”. Rynek wtórny:
+  −12% / −5% / 0 / +5% / +10%; pierwotny: deweloperski 0, pod klucz +8%.
+- **Miejsce postojowe, komórka:** odejmowane od ceny oferty (w RCN to osobne lokale).
+- **Werdykt:** percentyl ceny oferty w rozkładzie po korektach: <P10, P10–25, P25–75, P75–90, >P90.
+- **Prywatność:** wklejone ogłoszenie analizuje tylko przeglądarka; parametry trafiają do serwera w adresie (dzienniki
+  14 dni). Wyniki z parametrami mają `noindex` i nie trafiają do pamięci podręcznej stron.
+- **Wejścia:** menu, stopka, blok „Ile kosztuje” na stronach obszarów (`?gdzie=`), pasek szacunku na stronach ulic.
+- **Do zrobienia (wersja 2):** zdjęcie lub zrzut ogłoszenia (model AI, limit zapytań, bez zapisu obrazu).

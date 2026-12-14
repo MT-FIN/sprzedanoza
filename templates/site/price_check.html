@@ -1,0 +1,140 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Sprawdź cenę</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Narzędzie</div>
+      <h1 id="h1" class="h1">Sprawdź cenę mieszkania z ogłoszenia</h1>
+      <p class="calc-lead">Wpisz cenę, metraż i okolicę z ogłoszenia. Pokażemy, jak wypada na tle cen, za które naprawdę sprzedano podobne mieszkania – według aktów notarialnych, nie ogłoszeń.</p>
+    </div>
+  </div>
+</section>
+
+<main class="wrap calc-main" data-check>
+  <div class="calc-grid{% if res %} has-res{% endif %}">
+    <form class="calc-in" method="get" action="/sprawdz-cene/" aria-label="Dane z ogłoszenia" novalidate>
+      <div class="field paste" data-paste hidden>
+        <label for="ogl">Wklej treść ogłoszenia <small>opcjonalnie</small></label>
+        <textarea id="ogl" rows="4" placeholder="Np. „Mieszkanie 52 m², 2 pokoje, ul. Dietla, 3 piętro, cena 890 000 zł…”"></textarea>
+        <div class="paste-row"><button type="button" class="btn-o" data-paste-go>Uzupełnij pola z ogłoszenia</button>
+          <span class="cap" data-paste-msg>Treść zostaje w Twojej przeglądarce – nie wysyłamy jej na serwer.</span></div>
+      </div>
+
+      <div class="field place">
+        <label for="miejsce">Gdzie jest mieszkanie</label>
+        <input id="miejsce" name="miejsce" class="txt" type="text" autocomplete="off" value="{{ f.miejsce }}" placeholder="Ulica, osiedle albo dzielnica"
+               role="combobox" aria-expanded="false" aria-controls="miejsce-sugg" aria-autocomplete="list" data-place>
+        <input type="hidden" name="gdzie" value="{{ f.gdzie }}" data-place-path>
+        <ul class="sugg" id="miejsce-sugg" role="listbox" hidden></ul>
+        <div class="cap">Gdy na ulicy jest za mało transakcji, porównamy z osiedlem albo dzielnicą.</div>
+      </div>
+
+      <fieldset class="field">
+        <legend class="fl">Rynek</legend>
+        <div class="opts">{% for k, t in markets %}
+          <label><input type="radio" name="rynek" value="{{ k }}"{% if f.rynek == k %} checked{% endif %} data-market-radio><span>{{ t }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="two">
+        <div class="field">
+          <label for="cena">Cena z ogłoszenia</label>
+          <div class="num sm"><input id="cena" name="cena" type="text" inputmode="numeric" value="{{ f.cena }}" placeholder="np. 890000"><span>zł</span></div>
+        </div>
+        <div class="field">
+          <label for="metraz">Metraż</label>
+          <div class="num sm"><input id="metraz" name="metraz" type="text" inputmode="decimal" value="{{ f.metraz }}" placeholder="np. 52"><span>m²</span></div>
+        </div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="pietro">Piętro <small>0 = parter</small></label>
+          <div class="num sm"><input id="pietro" name="pietro" type="text" inputmode="numeric" value="{{ f.pietro }}" placeholder="opcjonalnie"></div>
+        </div>
+        <div class="field">
+          <label for="parking">Miejsce postojowe, komórka <small>w cenie</small></label>
+          <div class="num sm"><input id="parking" name="parking" type="text" inputmode="numeric" value="{{ f.parking }}" placeholder="0"><span>zł</span></div>
+        </div>
+      </div>
+
+      <fieldset class="field">
+        <legend class="fl">Stan mieszkania</legend>
+        {% for m, opts in conditions.items %}<div class="opts" data-cond="{{ m }}"{% if m != f.rynek %} hidden{% endif %}>{% for o in opts %}
+          <label><input type="radio" name="stan" value="{{ o.k }}"{% if m != f.rynek %} disabled{% endif %}{% if f.stan == o.k %} checked{% endif %}><span>{{ o.t }}{% if o.v %} <small>{{ o.v|pl_pct0 }}</small>{% endif %}</span></label>{% endfor %}
+        </div>{% endfor %}
+        <div class="cap">Rejestr nie zna stanu mieszkania – korekty za stan to nasz szacunek.</div>
+      </fieldset>
+
+      {% if errors %}<div class="errs" role="alert">{% for e in errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <button type="submit" class="btn">Sprawdź cenę {% include "site/inc/arrow.svg" %}</button>
+    </form>
+
+    <div class="calc-out">
+      {% if res %}
+      <section class="calc-res chk-res v-{{ res.verdict }}" aria-live="polite" aria-labelledby="wynik-h">
+        <div class="stack-6">
+          <div class="res-k">Cena z ogłoszenia: {{ res.offer_ppm|pl_int }} zł/m²</div>
+          <h2 id="wynik-h" class="chk-v">{{ res.verdict_txt }}</h2>
+          <div class="res-k"><strong>{{ res.diff|pl_pct }}</strong> względem mediany podobnych transakcji ({{ res.q.50|pl_int }} zł/m²). Taniej sprzedano {{ res.pct_below|floatformat:0 }}% z nich.</div>
+        </div>
+        <div class="boxplot dark" role="img" aria-label="Rozkład cen podobnych transakcji: połowa między {{ res.q.25|pl_int }} a {{ res.q.75|pl_int }} zł/m², mediana {{ res.q.50|pl_int }}; cena z ogłoszenia {{ res.offer_ppm|pl_int }} zł/m²">
+          <div class="wh" style="left:{{ res.box.p10|stringformat:'.1f' }}%;width:{{ res.box.ww|stringformat:'.1f' }}%"></div>
+          <div class="tk" style="left:{{ res.box.p10|stringformat:'.1f' }}%"></div><div class="tk" style="left:{{ res.box.p90|stringformat:'.1f' }}%"></div>
+          <div class="bx" style="left:{{ res.box.q1|stringformat:'.1f' }}%;width:{{ res.box.w|stringformat:'.1f' }}%"></div>
+          <div class="md" style="left:{{ res.box.md|stringformat:'.1f' }}%"></div>
+          <div class="of" style="left:{{ res.box.offer|stringformat:'.1f' }}%"><span>Oferta</span></div>
+        </div>
+        <div class="res-list">
+          <div><span>Typowo płacono za taki lokal</span><b>{{ res.range_lo|pl_amount_txt }} – {{ res.range_hi|pl_amount_txt }}</b></div>
+          <div><span>Mediana</span><b>{{ res.median_price|pl_amount_txt }}</b></div>
+          <div><span>Porównania</span><b>{{ res.n_txt }}</b></div>
+        </div>
+        <div class="cap-dark">Środkowa połowa podobnych transakcji (Q1–Q3){% if res.extras %}, z doliczonym miejscem postojowym lub komórką ({{ res.extras|pl_int }} zł){% endif %}. To nie jest wycena – rejestr nie zna stanu, widoku ani wykończenia konkretnego lokalu.</div>
+      </section>
+      {% if res.page %}<a class="ccard" href="{{ res.page }}"><span class="t">Ceny {{ res.place.phrase }}</span><span class="d">Mediany, trend i ulice w okolicy.</span></a>{% endif %}
+      {% else %}
+      <section class="card chk-how" aria-labelledby="jak-dziala-h">
+        <div class="sec-h"><div class="label">Jak to działa</div><h2 id="jak-dziala-h" class="h2 sm">Oferta na tle aktów notarialnych</h2></div>
+        <ol class="prose" style="font-size:15px">
+          <li>Szukamy podobnych transakcji: ten sam rynek, ostatnie {{ window }} miesiące, metraż od połowy do dwukrotności Twojego – najpierw na ulicy, potem na osiedlu i w dzielnicy.</li>
+          <li>Każdą przeliczamy na dzisiejsze ceny i na Twój metraż i piętro – korekty liczymy z danych.</li>
+          <li>Pokazujemy, ile podobnych mieszkań sprzedano taniej niż w ogłoszeniu. Wynik dopiero od {{ min_n }} transakcji.</li>
+        </ol>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if res %}
+  <div class="calc-grid" style="margin-top:32px">
+    <section class="card" aria-labelledby="kor-h" style="flex:1 1 420px">
+      <div class="sec-h"><div class="label">Korekty</div><h2 id="kor-h" class="h2 sm">Jak doszliśmy do wyniku</h2></div>
+      <div class="tbl-wrap"><table class="rank chk-t">
+        <thead><tr><th scope="col">Czynnik</th><th scope="col">Korekta</th><th scope="col">Źródło</th></tr></thead>
+        <tbody>{% for m in res.modifiers %}
+          <tr><td class="nm"><span class="t">{{ m.k }}</span><div class="cap-13">{{ m.d }}</div></td>
+            <td class="md"><b>{{ m.v|pl_pct }}</b></td>
+            <td><span class="tag{% if m.src == 'szacunek' %} tag-est{% endif %}">{{ m.src }}</span></td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+      <p class="cap-13">Korekty z danych to mediany dla porównywanych transakcji. Stan to nasze założenie – wybierz inny, jeśli opis ogłoszenia mówi co innego.</p>
+    </section>
+    <section class="card" aria-labelledby="por-h" style="flex:1 1 320px">
+      <div class="sec-h"><div class="label">Porównania</div><h2 id="por-h" class="h2 sm">Z czym porównujemy</h2></div>
+      <ul class="prose" style="font-size:15px">
+        <li><strong>{{ res.n_txt }}</strong> {{ res.place.phrase }}{% if res.skipped %} ({% for s in res.skipped %}{{ s.phrase }}{% if not forloop.last %}, {% endif %}{% endfor %} – za mało transakcji){% endif %}.</li>
+        <li>Rynek {{ res.market_label }}, akty z okresu {{ res.period }}.</li>
+        <li>Metraż {{ res.m2_lo }}–{{ res.m2_hi }} m².</li>
+        <li>10% transakcji poniżej {{ res.q.10|pl_int }} zł/m², 10% powyżej {{ res.q.90|pl_int }} zł/m² (po korektach).</li>
+      </ul>
+      <p class="cap-13">Ceny w ogłoszeniach są zwykle wyższe od cen w aktach – kupujący negocjują. Cena nieco powyżej mediany nie musi więc oznaczać złej oferty.</p>
+    </section>
+  </div>
+  {% endif %}
+
+  <div style="margin:32px 0 64px">{% include "site/inc/faq.html" with num="FAQ" %}</div>
+</main>
+{{ conditions|json_script:"chk-cond" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/check.js' %}" defer></script>{% endblock %}

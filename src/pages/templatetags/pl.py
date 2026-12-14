@@ -122,3 +122,16 @@ def pl_date(d):
 @register.filter
 def quarter(d):
     return quarter_label(d)
+
+
+@register.filter
+def pl_amount_txt(value):
+    """Kwota w jednym napisie: „749 tys. zł”, „1,2 mln zł”."""
+    num, unit = pl_amount(value)
+    return f"{num} {unit}"
+
+
+@register.filter
+def pl_pct0(value):
+    """Procent ze znakiem, bez miejsc po przecinku: „+5%”, „−12%”."""
+    return fmt_pct(value, 0)

@@ -124,7 +124,7 @@ Zrobione w kodzie:
 
 Po stronie właściciela (panel Cloudflare, rejestrator, Google):
 - [x] (14.12.2026) Cloudflare Access na ścieżce panelu (Zero Trust → Access → aplikacja „self-hosted” na `sprzedanoza.pl/<DJANGO_ADMIN_URL>`, logowanie kodem z e-maila tylko dla własnego adresu).
-- [ ] DNSSEC: Cloudflare → DNS → Settings → Enable DNSSEC, rekord DS wpisać u rejestratora domeny.
+- [-] (pominięte 14.12.2026: rejestrator obsługuje DNSSEC tylko na własnych serwerach DNS) DNSSEC: Cloudflare → DNS → Settings → Enable DNSSEC, rekord DS wpisać u rejestratora domeny.
 - [ ] Google Search Console: usługa „Domena”, rekord TXT w Cloudflare DNS.
 - [ ] Zmiana hasła konta administratora w panelu.
 - [ ] (opcjonalnie) Cloudflare Web Analytics – bez cookies.

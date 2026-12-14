@@ -76,7 +76,8 @@
         <div class="estbar-in">
           <div class="stack" style="gap:4px"><div class="est-k">Mieszkanie {{ estimate.m2 }} m² {{ street.phrase }}</div>
             {% with a=estimate.est|pl_amount %}<div class="v">ok. {{ a.0 }} <small>{{ a.1 }}</small></div>{% endwith %}</div>
-          <a class="btn" href="/kalkulatory/rata-kredytu/?cena={{ estimate.price }}">Sprawdź ratę {% include "site/inc/arrow.svg" %}</a>
+          <div class="estbar-a"><a class="btn" href="/kalkulatory/rata-kredytu/?cena={{ estimate.price }}">Sprawdź ratę {% include "site/inc/arrow.svg" %}</a>
+            <a class="btn-o" href="/sprawdz-cene/?gdzie={{ request.path|urlencode }}">Sprawdź cenę z ogłoszenia</a></div>
         </div>
         {% if PARTNER_MORTGAGE_URL %}<div class="partner">
           <div class="partner-t"><span class="tag">Partner</span><span>Porównaj oferty kredytu na {% with a=estimate.est|pl_amount %}{{ a.0 }} {{ a.1 }}{% endwith %}</span></div>

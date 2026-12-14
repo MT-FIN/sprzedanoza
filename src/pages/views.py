@@ -14,7 +14,7 @@ from django.utils.html import escape
 from django.views.decorators.http import require_safe
 
 from geo.models import Area, Street
-from pages import costs, data
+from pages import checker, costs, data
 from pages.models import Page, Parameter
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -495,7 +495,8 @@ def sitemap(request):
     pages = Page.objects.filter(status=Page.Status.APPROVED, eligible=True, needs_review=False) \
         if settings.SITE_PUBLIC else Page.objects.none()
     urls = [absolute(p) for p in ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/",
-                                  "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/")
+                                  "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/",
+                                  "/sprawdz-cene/")
                     + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())] \
         if settings.SITE_PUBLIC else []
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -535,3 +536,137 @@ def not_found(request, exception=None):
     return render(request, "site/404.html", {
         "links": links,
         "meta": {"title": "Nie znaleziono strony" + SUFFIX, "robots": "noindex, follow"}}, status=404)
+
+
+# --- sprawdź cenę mieszkania ---------------------------------------------------------------------
+CHECK_FAQ = [{"q": q, "a": a} for q, a in [
+    ("Skąd bierzecie ceny do porównania?",
+     "Z Rejestru Cen Nieruchomości, czyli z aktów notarialnych. To ceny, za które mieszkania faktycznie "
+     "sprzedano, a nie ceny z ogłoszeń. Porównujemy tylko statystyki z co najmniej 20 transakcji."),
+    ("Czy to jest wycena mieszkania?",
+     "Nie. Wycenę (operat szacunkowy) sporządza rzeczoznawca majątkowy po obejrzeniu lokalu. Pokazujemy, jak cena "
+     "z ogłoszenia wypada na tle cen podobnych mieszkań w okolicy – to dobry punkt wyjścia do negocjacji."),
+    ("Dlaczego stan mieszkania to szacunek?",
+     "Rejestr nie zawiera informacji o stanie, standardzie ani roku budowy. Korekty za stan to nasze założenia, "
+     "pokazane wprost w tabeli. Korekty za trend, metraż i piętro liczymy z transakcji."),
+    ("Czy zapisujecie wpisaną cenę albo treść ogłoszenia?",
+     "Nie. Treść wklejonego ogłoszenia jest przetwarzana wyłącznie w Twojej przeglądarce i nie trafia na serwer. "
+     "Cena, metraż i miejsce trafiają do serwera tylko w adresie strony, żeby policzyć wynik."),
+]]
+
+
+def check_input(request):
+    """Pola formularza (zawsze) i błędy walidacji; ok=False, gdy brakuje danych do obliczenia."""
+    g = request.GET
+    f = {"miejsce": g.get("miejsce", "")[:120], "gdzie": g.get("gdzie", "")[:200],
+         "rynek": g.get("rynek") if g.get("rynek") in checker.MARKETS else "wtorny",
+         "cena": g.get("cena", "")[:12], "metraz": g.get("metraz", "")[:8], "pietro": g.get("pietro", "")[:3],
+         "parking": g.get("parking", "")[:10], "stan": g.get("stan", "")[:20]}
+    errors, val = [], {}
+    sent = "cena" in g or "metraz" in g  # samo ?gdzie= (link ze strony obszaru) to jeszcze nie wysłany formularz
+
+    def num(key, lo, hi, label, cast=float, required=True):
+        raw = f[key].replace(" ", "").replace(" ", "").replace(",", ".")
+        if not raw:
+            if required and sent:
+                errors.append(f"Podaj {label}.")
+            return None
+        try:
+            v = cast(float(raw))
+        except ValueError:
+            errors.append(f"Nieprawidłowa wartość: {label}.")
+            return None
+        if not lo <= v <= hi:
+            errors.append(f"{label[0].upper()}{label[1:]} spoza zakresu {fmt_int(lo)}–{fmt_int(hi)}.")
+            return None
+        return v
+
+    val["price"] = num("cena", 50_000, 30_000_000, "cenę z ogłoszenia", int)
+    val["m2"] = num("metraz", 10, 300, "metraż")
+    val["floor"] = num("pietro", 0, 40, "piętro", int, required=False)
+    val["extras"] = num("parking", 0, 1_000_000, "kwotę za miejsce postojowe lub komórkę", int, required=False) or 0
+    if val["price"] and val["extras"] >= val["price"]:
+        errors.append("Kwota za miejsce postojowe lub komórkę musi być niższa od ceny.")
+    if val["price"] and val["m2"] and not 2_000 <= (val["price"] - val["extras"]) / val["m2"] <= 80_000:
+        errors.append("Cena za m² wychodzi nierealna – sprawdź cenę i metraż.")
+    target = checker.resolve(f["gdzie"]) if f["gdzie"] else None
+    if target is None and f["miejsce"].strip():
+        hit = next((p for p in check_places(request, f["miejsce"], 1)), None)
+        target = checker.resolve(hit["path"]) if hit else None
+        if hit:
+            f["gdzie"], f["miejsce"] = hit["path"], hit["name"]
+    if target is None and sent:
+        errors.append("Wybierz miejsce z listy podpowiedzi: ulicę, osiedle albo dzielnicę.")
+    if target is not None and not f["miejsce"]:
+        f["miejsce"] = target.label
+    val["target"] = target
+    val["market"] = f["rynek"]
+    val["condition"] = f["stan"] if f["stan"] in {k for k, _, _ in checker.CONDITIONS[f["rynek"]]} \
+        else checker.DEFAULT_CONDITION[f["rynek"]]
+    f["stan"] = val["condition"]
+    ok = sent and not errors and val["price"] and val["m2"] and target is not None
+    return f, val, errors, ok
+
+
+def check_places(request, q, limit):
+    q = norm(q.strip().removeprefix("ul. ").removeprefix("al. ").removeprefix("os. "))
+    if len(q) < 2:
+        return []
+    hits = []
+    for city in Area.objects.filter(kind=Area.Kind.CITY).defer("geom"):
+        until = data.data_until(city)
+        if not until:
+            continue
+        for e in checker.place_index(city, until):
+            k = norm(e["name"].removeprefix("ul. ").removeprefix("al. ").removeprefix("pl. "))
+            if k.startswith(q):
+                hits.append((0, e))
+            elif any(w.startswith(q) for w in k.split()):
+                hits.append((1, e))
+    rank = {"miasto": 0, "dzielnica": 1, "osiedle": 2, "ulica": 3}
+    hits.sort(key=lambda h: (h[0], rank.get(h[1]["type"], 9), -h[1]["n"]))
+    return [e for _, e in hits[:limit]]
+
+
+@require_safe
+def check_suggest(request):
+    if not site_open(request):
+        raise Http404
+    return JsonResponse({"results": [{k: e[k] for k in ("name", "type", "parent", "path")}
+                                     for e in check_places(request, request.GET.get("q", ""), 8)]})
+
+
+@require_safe
+def price_check(request):
+    if not site_open(request):
+        raise Http404
+    f, val, errors, ok = check_input(request)
+    res = None
+    if ok:
+        target = val["target"]
+        city = target if isinstance(target, Area) and target.kind == Area.Kind.CITY else target.city
+        until = data.data_until(city)
+        res = checker.check(target=target, until=until, market=val["market"], price=val["price"], m2=val["m2"],
+                            floor=val["floor"], condition=val["condition"], extras=val["extras"])
+        if "error" in res:
+            errors.append(res["error"])
+            res = None
+        else:
+            lo = min(res["q"][10], res["offer_ppm"]) * 0.97
+            hi = max(res["q"][90], res["offer_ppm"]) * 1.03
+            pos = {k: (v - lo) / (hi - lo) * 100 for k, v in res["q"].items()}
+            res["box"] = {"p10": pos[10], "q1": pos[25], "md": pos[50], "q3": pos[75], "p90": pos[90],
+                          "ww": pos[90] - pos[10], "w": pos[75] - pos[25],
+                          "offer": (res["offer_ppm"] - lo) / (hi - lo) * 100}
+            res["page"] = data.Site(city, is_preview(request)).link(f["gdzie"])
+    conditions = {m: [{"k": k, "t": t, "v": v} for k, t, v in c] for m, c in checker.CONDITIONS.items()}
+    meta_ = calc_meta("/sprawdz-cene/", "Sprawdź cenę mieszkania z ogłoszenia – porównanie z cenami transakcyjnymi",
+                      "Wpisz cenę, metraż i adres z ogłoszenia, a pokażemy, jak wypada na tle cen, za które faktycznie "
+                      "sprzedano podobne mieszkania w okolicy. Dane z aktów notarialnych.", CHECK_FAQ)
+    if request.GET:  # wynik dla konkretnych liczb – nie do indeksu
+        meta_["robots"] = "noindex, follow"
+    return render(request, "site/price_check.html", {
+        "f": f, "res": res, "errors": errors, "conditions": conditions, "min_n": checker.MIN_N,
+        "markets": [("wtorny", "Wtórny"), ("pierwotny", "Pierwotny (deweloper)")],
+        "window": checker.WINDOW_MONTHS, "faq": CHECK_FAQ,
+        "meta": meta_})

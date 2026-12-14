@@ -23,7 +23,7 @@ class NoIndexBeforeLaunchMiddleware:
 
 # strony serwisu: główna, miasta/dzielnice/osiedla/ulice, kalkulatory, metodologia, mapa strony
 CACHEABLE_PATH = re.compile(
-    r"^/(?:|sitemap\.xml|metodologia/|kalkulatory/(?:[a-z-]+/)?|[a-z0-9-]+/(?:(?:dzielnica|osiedle|ulica)/[a-z0-9-]+/)?)$")
+    r"^/(?:|sitemap\.xml|metodologia/|sprawdz-cene/|kalkulatory/(?:[a-z-]+/)?|[a-z0-9-]+/(?:(?:dzielnica|osiedle|ulica)/[a-z0-9-]+/)?)$")
 
 
 def page_cache():

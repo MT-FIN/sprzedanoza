@@ -16,6 +16,7 @@
       <div class="est-v"><span data-est>{{ estimate.est|pl_tys }}</span> <small>tys. zł</small></div>
       <div class="est-k">połowa transakcji: <span data-lo>{{ estimate.lo|pl_tys }}</span>–<span data-hi>{{ estimate.hi|pl_tys }}</span> tys. zł</div>
       <a class="btn" href="/kalkulatory/rata-kredytu/?cena={{ estimate.price }}" data-rate-link>Sprawdź ratę {% include "site/inc/arrow.svg" %}</a>
+      <a class="est-link" href="/sprawdz-cene/?gdzie={{ request.path|urlencode }}">Masz ogłoszenie stąd? Sprawdź jego cenę</a>
     </div>
   </div>
   {% if PARTNER_MORTGAGE_URL %}<div class="partner">
