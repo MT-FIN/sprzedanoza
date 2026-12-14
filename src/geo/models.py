@@ -116,10 +116,13 @@ class Street(models.Model):
     # Obszary, w których leży większość transakcji z ulicy (przeliczane w compute_stats) – okruszki i porównania.
     main_neighbourhood = models.ForeignKey("Area", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     main_district = models.ForeignKey("Area", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # Odległa część ulicy o tym samym kodzie TERYT (Warszawa: Wesoła i Ursus mają ulice o nazwach z centrum
+    # i tym samym SIMC/SYM_UL). 0 = część główna; podział robi split_streets.
+    part = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["simc", "ulic"], name="street_unique_teryt"),
+            models.UniqueConstraint(fields=["simc", "ulic", "part"], name="street_unique_teryt_part"),
             models.UniqueConstraint(fields=["city", "slug"], name="street_unique_slug_per_city"),
         ]
 

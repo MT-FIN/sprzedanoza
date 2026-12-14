@@ -19,7 +19,7 @@
           <g class="lbl" aria-hidden="true">{% for c in amap.shapes %}{% if c.lx and c.stat %}<text x="{{ c.lx }}" y="{{ c.ly }}" fill="{{ c.fg }}"{% if c.small %} class="sm"{% endif %}>{{ c.val }}</text>{% endif %}{% endfor %}</g>
         </svg>
         <div class="ramp">{% for l in tiles.legend %}<div><i style="background:{{ l.bg }}" aria-hidden="true"></i><span>{{ l.label }}</span></div>{% endfor %}</div>
-        <div class="cap">tys. zł/m² · granice © OpenStreetMap · tylko obszary, nigdy pojedyncze transakcje</div>
+        <div class="cap">tys. zł/m² · granice {{ amap.source|default:'© OpenStreetMap' }} · tylko obszary, nigdy pojedyncze transakcje</div>
       </div>
       <div class="view" data-view-panel="tiles" hidden>{% endif %}
       <div class="tiles" role="group" aria-label="Kartogram: {% if children_kind == 'dzielnica' %}dzielnice{% else %}osiedla{% endif %} {{ area.label }} – wybierz obszar" style="grid-template-columns:repeat({{ tiles.cols }},minmax(0,1fr))">

@@ -180,7 +180,7 @@ def tiles(site, areas, stats, selected_id=None, reference=None):
 
 
 def area_map(area, children, cells, width=600, pad=6):
-    """Mapa obszarów podrzędnych w prawdziwych granicach (OSM), kolory i dane jak w kafelkach.
+    """Mapa obszarów podrzędnych w prawdziwych granicach (OSM albo PRG), kolory i dane jak w kafelkach.
     Geometria (uproszczona, w pikselach) jest w pamięci podręcznej – granice zmieniają się rzadko."""
     ids = sorted(a.id for a in children)
     key = f"areamap:{area.id}:{width}:{hash(tuple(ids))}"
@@ -215,7 +215,9 @@ def area_map(area, children, cells, width=600, pad=6):
     for c in cells:
         if c and c["id"] in geo["shapes"]:
             out.append({**c, **geo["shapes"][c["id"]]})
-    return {"w": geo["w"], "h": geo["h"], "outline": geo["outline"], "shapes": out,
+    codes = set(Area.objects.filter(id__in=ids).values_list("dataset__code", flat=True))
+    source = " i ".join(sorted({"PRG (GUGiK)" if (c or "").startswith("prg") else "© OpenStreetMap" for c in codes}))
+    return {"w": geo["w"], "h": geo["h"], "outline": geo["outline"], "shapes": out, "source": source,
             "selected": next((sh for sh in out if sh["selected"]), None)}
 
 

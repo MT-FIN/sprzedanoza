@@ -584,6 +584,11 @@ class PriceCheckTests(TestCase):
         names = [x["name"] for x in self.client.get("/sprawdz-cene/miejsca?q=zab").json()["results"]]
         self.assertEqual(names, ["Zabłocie"])
 
+    def test_capacity_city_param_ignores_hidden_city(self):
+        r = self.client.get("/kalkulatory/zdolnosc-kredytowa/?miasto=warszawa")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, 'aria-label="Miasto"')  # tylko jedno widoczne miasto – bez przełącznika
+
     def test_city_without_approved_page_hidden(self):
         Page.objects.filter(pk=self.city_page.pk).update(status="draft")
         self.assertEqual(self.client.get("/sprawdz-cene/miejsca?q=zab").json()["results"], [])
@@ -645,3 +650,34 @@ class AdsenseMetaTests(TestCase):
         with override_settings(ADSENSE_CLIENT="", SITE_PUBLIC=True):
             r = self.client.get("/metodologia/")
         self.assertNotContains(r, "google-adsense-account")
+
+
+class SplitStreetsTests(TestCase):
+    def test_far_part_becomes_own_street(self):
+        from django.contrib.gis.geos import Point
+        from django.core.management import call_command
+        from geo.models import AddressPoint
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        city = Area.objects.create(kind="miasto", name="Warszawa", slug="warszawa", geom=square(0, 0, 20000), dataset=ds)
+        centre = Area.objects.create(kind="dzielnica", name="Śródmieście", slug="srodmiescie", parent=city, city=city,
+                                     geom=square(5000, 5000, 10000), dataset=ds, name_locative="w Śródmieściu")
+        far = Area.objects.create(kind="dzielnica", name="Wesoła", slug="wesola", parent=city, city=city,
+                                  geom=square(15000, 15000, 5000), dataset=ds, name_locative="w Wesołej")
+        Feed.objects.create(teryt_powiat="1465", name="Warszawa", city=city, data_until=date(2026, 5, 31))
+        st = Street.objects.create(city=city, simc="1", ulic="9", name="ulica Wspólna", prefix="ul.", slug="wspolna",
+                                   dataset=ds)
+        pts = {}
+        for i, (x, y) in enumerate([(9000, 9000), (9100, 9000), (19000, 19000), (19100, 19000)]):
+            pts[i] = AddressPoint.objects.create(prg_id=f"p{i}", street=st, simc="1", number=str(i),
+                                                 geom=Point(x, y, srid=2180), dataset=ds)
+        units = [unit(city, None, centre if i < 2 else far, st, 15000) for i in range(4)]
+        for i, u in enumerate(units):
+            Unit.objects.filter(pk=u.pk).update(address_point=pts[i])
+        call_command("split_streets", city="warszawa")
+        call_command("split_streets", city="warszawa")  # drugi raz nic nie zmienia
+        parts = list(Street.objects.filter(city=city, ulic="9").order_by("part"))
+        self.assertEqual([(s.part, s.slug) for s in parts], [(0, "wspolna"), (1, "wspolna-wesola")])
+        self.assertEqual(parts[1].phrase, "przy ul. Wspólnej w Wesołej")
+        self.assertEqual(parts[0].phrase, "przy ul. Wspólnej")
+        self.assertEqual(Unit.objects.filter(street=parts[1]).count(), 2)
+        self.assertEqual(Unit.objects.filter(street=parts[0]).count(), 2)

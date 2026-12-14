@@ -125,7 +125,8 @@ def street_page(request, city, slug):
     page = get_page(request, f"/{city}/ulica/{slug}/")
     site = data.Site(city_area, is_preview(request))
     ctx = data.street_context(street, site)
-    title = f"Ceny mieszkań {street.label}, {city_area.label} – transakcje"
+    where = f" ({street.main_district.label})" if street.part and street.main_district else ""
+    title = f"Ceny mieszkań {street.label}{where}, {city_area.label} – transakcje"
     desc = describe(ctx["stat"], 24, site.until) if ctx["stat"] else (
         f"Ceny transakcyjne mieszkań w okolicy {street.label} ({city_area.label}) z aktów notarialnych.")
     ctx["meta"] = meta(request, page, title, desc, ctx["breadcrumbs"])
@@ -208,6 +209,12 @@ def calc_capacity(request):
     if not site_open(request):
         raise Http404
     _, median, city = default_price()
+    cities = [c for c in data.visible_cities(is_preview(request)) if data.data_until(c)]
+    chosen = next((c for c in cities if c.slug == request.GET.get("miasto")), None)
+    if chosen and chosen != city:
+        s = data.Site(chosen, True).r12([chosen]).get(chosen.id)
+        if s:
+            median, city = s.median, chosen
     rate = float(param("mortgage_rate_example", 7.0))
     inputs = {"income": int(capacity_input(request, "dochod", 12000, 0, 1_000_000)),
               "other": int(capacity_input(request, "raty", 0, 0, 1_000_000)), "years": 25, "rate": rate}
@@ -224,6 +231,7 @@ def calc_capacity(request):
             d["fits"] = round(d["m2"]) >= 50  # wyróżnienie wierszy, jak w calc.js
             d["w"] = round(d["m2"] / top * 100, 1) if top else 0
     ctx = {"in": inputs, "res": res, "city": city, "city_median": median, "districts": districts,
+           "cities": cities if len(cities) > 1 else [],
            "down_pct": int(costs.CAPACITY_DOWN * 100), "dsti_pct": int(costs.CAPACITY_DSTI * 100),
            "partner_url": settings.PARTNER_MORTGAGE_URL, "faq": CAPACITY_FAQ,
            "meta": calc_meta("/kalkulatory/zdolnosc-kredytowa/", "Kalkulator zdolności kredytowej – ile pożyczysz "

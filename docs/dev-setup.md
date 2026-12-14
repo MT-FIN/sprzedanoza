@@ -47,12 +47,14 @@ bash $M load_areas data/boundaries/warszawa_dzielnica_prg.geojson --city warszaw
      --licence "otwarte dane GUGiK" --attribution "Granice dzielnic: PRG (GUGiK)" --publication-allowed
 bash $M load_areas data/boundaries/warszawa_osiedle_osm10.geojson --city warszawa --kind osiedle --dataset osm
 bash $M load_locatives --city warszawa
-# dalej jak dla Krakowa: load_prg_addresses, fetch_rcn --teryt 1465, normalize_rcn, geocode_units, assign_areas,
+# dalej jak dla Krakowa: load_prg_addresses, split_streets --city warszawa, fetch_rcn --teryt 1465, normalize_rcn,
+# geocode_units, assign_areas,
 # refresh_feed_months, compute_stats, refresh_pages
 ```
 Wynik: 191 696 lokali pobranych (źródło zlicza 514 662; 2017–2020 prawie puste w WFS), 144 280 czystych, dane do
 31.05.2026 (opóźnienie zasilania ok. 6 mies.), geokodowanie 99,9% (mediana 15 m), 635 szkiców: miasto 1,
 dzielnice 18, osiedla 107, ulice 509. Granice osiedli: OSM admin_level=10 (decyzja 14.12.2026 – bez zgłoszenia do UM).
+`split_streets` (po każdym `load_prg_addresses`): ulice Wesołej i Ursusa mają w PRG ten sam kod co ulice w centrum – części oddalone o > 3,5 km dostają osobny rekord (`part`), adres z dzielnicą i frazę „przy ul. Wspólnej w Wesołej”.
 PRG Warszawy podaje typ w nazwie ulicy („ulica Prosta”) – etykiety i adresy stron go pomijają (`strip_street_type`).
 
 ## Wynik importu Krakowa (5.12.2026)

@@ -58,7 +58,8 @@
   </div>
 
   {% if districts %}<section class="sec card" aria-labelledby="dz-h" style="margin-top:32px">
-    <div class="sec-h"><div class="label">Ceny transakcyjne</div><h2 id="dz-h" class="h2">Ile m² kupisz {{ city.locative }} – dzielnica po dzielnicy</h2></div>
+    <div class="sec-h"><div class="label">Ceny transakcyjne</div><h2 id="dz-h" class="h2">Ile m² kupisz {{ city.locative }} – dzielnica po dzielnicy</h2>
+      {% if cities %}<div role="group" aria-label="Miasto" class="seg light">{% for c in cities %}<a href="?miasto={{ c.slug }}&amp;dochod={{ in.income }}&amp;raty={{ in.other }}#dz-h"{% if c == city %} class="on" aria-current="true"{% endif %}>{{ c.label }}</a>{% endfor %}</div>{% endif %}</div>
     <div class="tbl-wrap">
       <table class="rank cap-t">
         <caption>Mieszkanie za <span data-out="budget">{{ res.budget|pl_int }}</span> zł przy medianie cen z ostatnich 12 miesięcy. Wyróżnione dzielnice: co najmniej 50 m².</caption>

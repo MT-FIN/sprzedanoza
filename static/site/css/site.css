@@ -93,6 +93,8 @@ button { font: inherit; }
 .seg.light { background: #F0F3F7; }
 .seg.light button { min-height: 38px; color: var(--ink-2); }
 .seg.light button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.seg a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.seg.light a.on { background: var(--navy); color: #fff; }
 .seg button:disabled { opacity: .45; cursor: not-allowed; }
 
 .lead { font-size: 14px; color: var(--on-dark-3); }

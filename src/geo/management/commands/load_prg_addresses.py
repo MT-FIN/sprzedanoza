@@ -94,8 +94,8 @@ class Command(BaseCommand):
             points.append((p, pt, simc, ulic))
 
         with transaction.atomic():
-            existing = {(s.simc, s.ulic): s for s in Street.objects.filter(city=city)}
-            used_slugs = {s.slug for s in existing.values()}
+            existing = {(s.simc, s.ulic): s for s in Street.objects.filter(city=city, part=0)}
+            used_slugs = set(Street.objects.filter(city=city).values_list("slug", flat=True))
             new = []
             for (simc, ulic), name in streets.items():
                 if (simc, ulic) in existing:
@@ -108,7 +108,7 @@ class Command(BaseCommand):
                 new.append(Street(city=city, simc=simc, ulic=ulic, name=name, slug=slug,
                                   prefix=PREFIXES.get(first, "ul."), dataset=ds))
             Street.objects.bulk_create(new, batch_size=2000)
-            by_key = {(s.simc, s.ulic): s.id for s in Street.objects.filter(city=city)}
+            by_key = {(s.simc, s.ulic): s.id for s in Street.objects.filter(city=city, part=0)}
 
             objs = [AddressPoint(prg_id=p["idLokalny"], street_id=by_key.get((simc, ulic)), simc=simc,
                                  number=p.get("numerPorzadkowy") or "", postcode=p.get("kodPocztowy") or "",
