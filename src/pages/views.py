@@ -108,6 +108,7 @@ def area_page(request, city, kind=None, slug=None):
         title = f"Ceny mieszkań {area.label}, {city_area.label} – transakcje"
     ctx["meta"] = meta(request, page, title, describe(ctx["stat"], until=site.until), ctx["breadcrumbs"],
                        ctx.get("faq"))
+    ctx["sec"] = data.SectionNumbers()
     template = "site/neighbourhood.html" if area.kind == Area.Kind.NEIGHBOURHOOD else "site/area.html"
     return render(request, template, ctx)
 
@@ -128,6 +129,7 @@ def street_page(request, city, slug):
     desc = describe(ctx["stat"], 24, site.until) if ctx["stat"] else (
         f"Ceny transakcyjne mieszkań w okolicy {street.label} ({city_area.label}) z aktów notarialnych.")
     ctx["meta"] = meta(request, page, title, desc, ctx["breadcrumbs"])
+    ctx["sec"] = data.SectionNumbers()
     return render(request, "site/street.html", ctx)
 
 

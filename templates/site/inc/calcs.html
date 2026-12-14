@@ -1,6 +1,6 @@
-<section class="sec" aria-labelledby="kalk-h">
-  <div class="sec-h"><div class="label">{{ num }} / Kalkulatory</div><h2 id="kalk-h" class="h2">Policz, zanim kupisz</h2></div>
-  <div class="calcs">
+<section class="sec calcs-sec" aria-labelledby="kalk-h">
+  <div class="sec-h"><div class="label">{% firstof sec.next num %} / Kalkulatory</div><h2 id="kalk-h" class="h2">Policz, zanim kupisz</h2></div>
+  <div class="calcs calcs-4">
     <a class="ccard" href="/kalkulatory/rata-kredytu/{% if estimate %}?cena={{ estimate.price }}{% endif %}"><span class="g" aria-hidden="true">%</span><span class="t">Rata kredytu</span><span class="d">Rata, odsetki i łączny koszt kredytu.</span></a>
     <a class="ccard" href="/kalkulatory/zdolnosc-kredytowa/"><span class="g" aria-hidden="true">≈</span><span class="t">Zdolność kredytowa</span><span class="d">Ile pożyczysz i ile m² kupisz w każdej dzielnicy.</span></a>
     <a class="ccard" href="/kalkulatory/koszty-zakupu/{% if estimate %}?cena={{ estimate.price }}{% endif %}"><span class="g" aria-hidden="true">zł</span><span class="t">Koszty zakupu</span><span class="d">PCC, taksa notarialna, wpisy, prowizja.</span></a>

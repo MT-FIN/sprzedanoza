@@ -47,7 +47,7 @@
       {% if kind == "miasto" %}{% include "site/inc/streets.html" with num="05" heading="Najpopularniejsze ulice" %}
       {% else %}{% include "site/inc/streets.html" with num="05" heading="Najpopularniejsze ulice w dzielnicy" %}{% endif %}
       {% if neighbours %}<section id="sasiedzi" class="sec" aria-labelledby="sas-h">
-        <div class="sec-h"><div class="label">06 / Okolica</div><h2 id="sas-h" class="h2">Sąsiednie dzielnice</h2></div>
+        <div class="sec-h"><div class="label">{{ sec.next }} / Okolica</div><h2 id="sas-h" class="h2">Sąsiednie dzielnice</h2></div>
         <div class="cards">{% for n in neighbours %}{% if n.stat %}
           {% if n.url %}<a class="scard" href="{{ n.url }}">{% else %}<div class="scard">{% endif %}
           <span class="t">{{ n.name }}</span><span class="v">{{ n.stat.median|pl_int }} <small>zł/m² · {{ n.diff|pl_pct }} vs {{ area.label }}</small></span>

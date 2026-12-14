@@ -1,7 +1,7 @@
 {% load pl %}{# Wykres trendu: SVG + HTML z serwera; wybór punktu i okresu w site.js. #}
 <section id="trend" class="card" aria-labelledby="trend-h" data-trend>
   <div class="row-between">
-    <div class="sec-h"><div class="label">{{ num }} / Trend</div><h2 id="trend-h" class="h2">Jak zmieniały się ceny</h2></div>
+    <div class="sec-h"><div class="label">{% firstof sec.next num %} / Trend</div><h2 id="trend-h" class="h2">Jak zmieniały się ceny</h2></div>
     {% if trend_q and trend_y %}<div role="group" aria-label="Okres" class="seg light">
       <button type="button" aria-pressed="true" data-period="q">Kwartalnie</button>
       <button type="button" aria-pressed="false" data-period="y">Rocznie</button>

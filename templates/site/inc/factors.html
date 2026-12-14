@@ -1,8 +1,8 @@
 {% load pl %}<section id="czynniki" class="card" aria-labelledby="czy-h" style="gap:18px">
-  <div class="sec-h"><div class="label">{{ num }} / Skład transakcji</div><h2 id="czy-h" class="h2{% if small %} sm{% endif %}">Co wpływa na cenę {{ place }}</h2></div>
+  <div class="sec-h"><div class="label">{% firstof sec.next num %} / Skład transakcji</div><h2 id="czy-h" class="h2{% if small %} sm{% endif %}">Co wpływa na cenę {{ place }}</h2></div>
   <div class="fct">
     <table class="fct-t">
-      <thead><tr><th scope="col"><span class="sr-only">Cecha</span></th><th scope="col" class="r">{{ here_label }}</th>{% if factors.ref_label %}<th scope="col" class="r">{{ factors.ref_label }}</th>{% endif %}</tr></thead>
+      <thead><tr><th scope="col"><span class="sr-only">Cecha</span></th>{% if factors.ref_label and factors.ref_label == here_label %}{# osiedle o nazwie dzielnicy, np. Bronowice #}<th scope="col" class="r">Osiedle</th><th scope="col" class="r">Dzielnica</th>{% else %}<th scope="col" class="r">{{ here_label }}</th>{% if factors.ref_label %}<th scope="col" class="r">{{ factors.ref_label }}</th>{% endif %}{% endif %}</tr></thead>
       <tbody>{% for r in factors.rows %}<tr{% if r.on %} class="on"{% endif %}><th scope="row">{{ r.label }}</th><td class="r">{{ r.here }}</td>{% if factors.ref_label %}<td class="r ref">{{ r.ref|default:"–" }}</td>{% endif %}</tr>{% endfor %}</tbody>
     </table>
     <div class="fct-n">

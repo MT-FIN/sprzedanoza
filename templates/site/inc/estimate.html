@@ -2,7 +2,7 @@
 <section id="ile" class="card flush" aria-labelledby="ile-h" data-estimate data-median="{{ estimate.median }}" data-q1="{{ estimate.q1 }}" data-q3="{{ estimate.q3 }}">
   <div class="est">
     <div class="est-l">
-      <div class="sec-h"><div class="label">{{ num }} / Szacunek</div>
+      <div class="sec-h"><div class="label">{% firstof sec.next num %} / Szacunek</div>
         <h2 id="ile-h" class="h2">Ile kosztuje <span data-m>{{ estimate.m2 }}</span> m² {{ place }}?</h2></div>
       <div class="stack-6">
         <label for="metraz">Metraż <strong><span data-m>{{ estimate.m2 }}</span> m²</strong></label>

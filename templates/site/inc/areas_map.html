@@ -1,6 +1,6 @@
 {% load pl %}{# Kartogram kafelkowy + panel wybranego obszaru + tabela rankingowa. #}
 <section id="obszary" class="card" aria-labelledby="map-h" style="gap:22px" data-map>
-  <div class="sec-h"><div class="label">{{ num }} / {% if children_kind == "dzielnica" %}Dzielnice{% else %}Osiedla{% endif %}</div>
+  <div class="sec-h"><div class="label">{% firstof sec.next num %} / {% if children_kind == "dzielnica" %}Dzielnice{% else %}Osiedla{% endif %}</div>
     <h2 id="map-h" class="h2">Gdzie jest najdrożej, a gdzie najtaniej</h2></div>
   <div class="map-row">
     <div class="map-col">

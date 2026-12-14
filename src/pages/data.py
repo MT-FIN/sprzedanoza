@@ -57,6 +57,18 @@ def data_until(city):
     return Feed.objects.filter(city=city).aggregate(m=Max("data_until"))["m"]
 
 
+class SectionNumbers:
+    """Numery sekcji („01 / Trend”) nadawane w kolejności renderowania – tylko sekcjom, które się pokazały,
+    więc w numeracji nie ma dziur, gdy obszar nie ma np. ulic. W szablonie: {% firstof sec.next num %}."""
+
+    def __init__(self):
+        self.n = 0
+
+    def next(self):
+        self.n += 1
+        return f"{self.n:02d}"
+
+
 class Site:
     """Wspólne dla żądania: miasto, daty okien i lista stron, do których wolno linkować."""
 
@@ -228,7 +240,7 @@ def faq_for(area, cur, yoy):
     loc = area.locative
     items = [{
         "q": f"Ile kosztuje metr kwadratowy mieszkania {loc}?",
-        "a": f"Mediana ceny z {fmt_int(s.n)} {plural_form(s.n, 'transakcja')} z ostatnich 12 miesięcy wynosi "
+        "a": f"Mediana ceny z {fmt_int(s.n)} transakcji z ostatnich 12 miesięcy wynosi "  # „z” + dopełniacz
              f"{fmt_int(s.median)} zł/m². Połowa mieszkań sprzedała się w przedziale "
              f"{fmt_int(s.q1)}–{fmt_int(s.q3)} zł/m².",
     }]
