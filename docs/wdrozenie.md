@@ -129,7 +129,7 @@ Po stronie właściciela (panel Cloudflare, rejestrator, Google):
 - [ ] Zmiana hasła konta administratora w panelu.
 - [ ] (opcjonalnie) Cloudflare Web Analytics – bez cookies.
 
-Przełączniki w `/srv/sprzedanoza/.env` w dniu startu (potem restart usługi):
+Przełączniki w `/srv/sprzedanoza/.env` w dniu startu (potem restart usługi) – **ustawione 14.12.2026**, kopia sprzed zmiany: `.env.bak-20261214-start`:
 - `SITE_PUBLIC=1` – zdejmuje `noindex` i blokadę w `robots.txt`, włącza pamięć podręczną;
 - `ADS_MODE=off` – do czasu akceptacji AdSense (inaczej odwiedzający widzą puste ramki „Reklama”);
 - `DJANGO_HSTS_SECONDS=31536000` – po sprawdzeniu, że HTTPS działa wszędzie.

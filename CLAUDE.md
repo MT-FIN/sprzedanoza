@@ -32,7 +32,9 @@ Szczegóły są w folderze `docs/`.
      Strony miasta, dzielnicy, osiedla i ulicy, kalkulator raty, metodologia, wyszukiwarka, sitemap. Kod: `src/pages/` (data.py, charts.py, views.py), szablony `templates/site/`, style i fonty `static/site/`.
      Mapa dzielnic w prawdziwych granicach i kalkulatory kosztów zakupu i opłacalności najmu (8.12.2026, `src/pages/costs.py`).
      Polityka prywatności i kontakt (8.12.2026) – czekają na dane administratora w `.env`.
-     Następne: przegląd i zatwierdzanie stron, import Warszawy/Poznania/Gdańska.
+     Narzędzie „Sprawdź cenę mieszkania” (`/sprawdz-cene/`, opis w `docs/strony.md`).
+     **Start publiczny Krakowa: 14.12.2026** (SITE_PUBLIC=1, ADS_MODE=off do akceptacji AdSense, HSTS 1 rok; kopia `.env` sprzed startu na serwerze).
+     Następne: import Warszawy (w toku), potem Poznań/Gdańsk/Wrocław; wniosek AdSense.
   4. Rozszerzanie o kolejne powiaty.
 
 ### 2. Serwis o GTA VI na PC (EN, trend) – ok. 20%
