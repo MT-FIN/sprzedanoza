@@ -26,6 +26,9 @@
     var i = s.rate / 1200, n = s.years * 12;
     var L = Math.max(0, s.price * (1 - s.down / 100));
     var A = annuity(L, i, n), interest = A * n - L;
+    $$('a[data-link]').forEach(function (a) {  // pozostałe kalkulatory dostają tę samą cenę
+      a.href = a.pathname + '?cena=' + Math.round(s.price) + (a.dataset.hash || '');
+    });
     out('down', s.down); out('downAmt', fmt(s.price * s.down / 100));
     out('yearsTxt', s.years + ' ' + lata(s.years)); out('years', s.years);
     out('rateTxt', s.rate.toFixed(1).replace('.', ',') + '%');
@@ -73,25 +76,24 @@
       render();
     });
   });
-  var tabs = $$('[role=tab]');
+  /* przełącznik kalkulatorów: rata i zdolność przełączamy na miejscu, pozostałe to zwykłe linki */
+  var tabs = $$('.tabs a[data-tab]');
   function setTab(name) {
     s.tab = name;
     tabs.forEach(function (t) {
-      var on = t.dataset.tab === name;
-      t.setAttribute('aria-selected', on ? 'true' : 'false');
-      t.tabIndex = on ? 0 : -1;
+      if (t.dataset.tab === name) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
     });
     $$('[data-only]').forEach(function (el) { el.hidden = el.dataset.only !== name; });
   }
-  tabs.forEach(function (t, k) {
-    t.addEventListener('click', function () { setTab(t.dataset.tab); });
-    t.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-        var nx = tabs[(k + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
-        nx.focus(); setTab(nx.dataset.tab);
-      }
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;  // nowa karta – zostawiamy przeglądarce
+      e.preventDefault();
+      setTab(t.dataset.tab);
+      history.replaceState(null, '', t.dataset.tab === 'zd' ? '#zdolnosc' : location.pathname + location.search);
     });
   });
+  window.addEventListener('hashchange', function () { setTab(location.hash === '#zdolnosc' ? 'zd' : 'rata'); });
   setTab(s.tab);
   render();
 })();

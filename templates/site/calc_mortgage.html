@@ -8,10 +8,7 @@
       <h1 id="h1" class="h1">Kalkulator raty kredytu hipotecznego</h1>
       <p class="calc-lead">Policz ratę, łączny koszt i orientacyjną zdolność. Cenę mieszkania podpowiedzą mediany z aktów notarialnych.</p>
     </div>
-    <div class="tabs" role="tablist" aria-label="Rodzaj obliczenia">
-      <button type="button" role="tab" id="tab-rata" aria-selected="true" aria-controls="p-rata" data-tab="rata">Rata kredytu</button>
-      <button type="button" role="tab" id="tab-zd" aria-selected="false" aria-controls="p-zd" data-tab="zd" tabindex="-1">Zdolność kredytowa</button>
-    </div>
+    {% include "site/inc/calc_nav.html" with active="rata" %}
   </div>
 </section>
 

@@ -81,7 +81,7 @@
   }
   function priceLinks(price) {
     var map = { rata: '/kalkulatory/rata-kredytu/', najem: '/kalkulatory/oplacalnosc-najmu/', koszty: '/kalkulatory/koszty-zakupu/' };
-    $$('[data-link]').forEach(function (a) { a.href = map[a.dataset.link] + '?cena=' + Math.round(price); });
+    $$('[data-link]').forEach(function (a) { a.href = map[a.dataset.link] + '?cena=' + Math.round(price) + (a.dataset.hash || ''); });
   }
 
   /* koszty zakupu */
