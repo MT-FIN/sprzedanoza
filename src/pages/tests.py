@@ -519,9 +519,9 @@ class PriceCheckTests(TestCase):
 
     def test_verdicts_and_modifiers(self):
         cheap = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=500_000, m2=50)
-        self.assertEqual(cheap["verdict"], "much-lower")
+        self.assertEqual((cheap["verdict"], cheap["side"]), ("much-lower", "lo"))
         dear = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=1_000_000, m2=50)
-        self.assertEqual(dear["verdict"], "much-higher")
+        self.assertEqual((dear["verdict"], dear["side"]), ("much-higher", "hi"))
         # stan „do remontu” obniża oczekiwaną cenę o 12%, miejsce postojowe odejmujemy od ceny oferty
         base = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=750_000, m2=50)
         reno = checker.check(target=self.busy, until=date(2026, 9, 30), market="wtorny", price=750_000, m2=50,
@@ -547,6 +547,7 @@ class PriceCheckTests(TestCase):
         self.assertNotContains(r, 'class="errs"')
         r = self.client.get("/sprawdz-cene/?miejsce=mysliw&rynek=wtorny&cena=750+000&metraz=50&pietro=0&stan=dobry")
         self.assertContains(r, "W typowym przedziale cen")  # miejsce dopasowane bez JS
+        self.assertContains(r, "chk-badge")
         self.assertContains(r, 'content="noindex, follow"')
         self.assertContains(r, "30 transakcji")
         r = self.client.get("/sprawdz-cene/?miejsce=&rynek=wtorny&cena=abc&metraz=500")

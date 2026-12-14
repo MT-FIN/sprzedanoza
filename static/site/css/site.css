@@ -593,7 +593,7 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
 .calc-in .btn { align-self: flex-start; border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 .chk-v { font-family: var(--display); font-size: clamp(28px, 5vw, 40px); line-height: 1.05; letter-spacing: -.03em; margin: 4px 0; }
 .chk-res.v-much-lower .chk-v, .chk-res.v-lower .chk-v { color: var(--ok-dot); }
-.chk-res.v-higher .chk-v, .chk-res.v-much-higher .chk-v { color: var(--secondary-dark); }
+
 .boxplot.dark { margin: 34px 0 8px; }
 .boxplot.dark .bx { background: rgba(143,176,255,.18); border-color: var(--accent-light); }
 .boxplot.dark .md { background: #fff; }
@@ -608,3 +608,8 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
 .chk-res .res-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chk-res .res-list div:first-child { grid-column: 1 / -1; }
 @media (max-width: 759.98px) { .has-res .calc-out { order: -1; } }
+.chk-badge { align-self: flex-start; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.chk-badge.lo { background: rgba(95,211,154,.16); color: var(--ok-dot); }
+.chk-badge.hi { background: rgba(255,122,122,.16); color: #FF8A8A; }
+.chk-badge.eq { background: rgba(255,255,255,.10); color: var(--on-dark-2); }
+.chk-res.v-higher .chk-v, .chk-res.v-much-higher .chk-v { color: #FF8A8A; }

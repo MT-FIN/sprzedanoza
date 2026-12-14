@@ -303,6 +303,7 @@ def check(*, target, until, market, price, m2, floor=None, condition=None, extra
         "m2_lo": round(m2 / 2), "m2_hi": round(m2 * 2),
         "q": q, "offer_ppm": offer_ppm, "pct_below": pct_below, "diff": diff,
         "verdict": verdict[0], "verdict_txt": verdict[1],
+        "side": "lo" if diff <= -1 else "hi" if diff >= 1 else "eq",  # znacznik względem mediany (±1% = równo)
         "range_lo": round(q[25] * m2 + extras, -3), "range_hi": round(q[75] * m2 + extras, -3),
         "median_price": round(q[50] * m2 + extras, -3),
         "modifiers": modifiers, "condition": cond_key, "extras": extras,

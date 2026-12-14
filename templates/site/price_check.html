@@ -75,8 +75,9 @@
       <section class="calc-res chk-res v-{{ res.verdict }}" aria-live="polite" aria-labelledby="wynik-h">
         <div class="stack-6">
           <div class="res-k">Cena z ogłoszenia: {{ res.offer_ppm|pl_int }} zł/m²</div>
+          <div class="chk-badge {{ res.side }}">{% if res.side == "lo" %}↓ Poniżej mediany{% elif res.side == "hi" %}↑ Powyżej mediany{% else %}= Na poziomie mediany{% endif %} <b>{{ res.diff|pl_pct }}</b></div>
           <h2 id="wynik-h" class="chk-v">{{ res.verdict_txt }}</h2>
-          <div class="res-k"><strong>{{ res.diff|pl_pct }}</strong> względem mediany podobnych transakcji ({{ res.q.50|pl_int }} zł/m²). Taniej sprzedano {{ res.pct_below|floatformat:0 }}% z nich.</div>
+          <div class="res-k">Mediana podobnych transakcji: {{ res.q.50|pl_int }} zł/m². Taniej sprzedano {{ res.pct_below|floatformat:0 }}% z nich.</div>
         </div>
         <div class="boxplot dark" role="img" aria-label="Rozkład cen podobnych transakcji: połowa między {{ res.q.25|pl_int }} a {{ res.q.75|pl_int }} zł/m², mediana {{ res.q.50|pl_int }}; cena z ogłoszenia {{ res.offer_ppm|pl_int }} zł/m²">
           <div class="wh" style="left:{{ res.box.p10|stringformat:'.1f' }}%;width:{{ res.box.ww|stringformat:'.1f' }}%"></div>
