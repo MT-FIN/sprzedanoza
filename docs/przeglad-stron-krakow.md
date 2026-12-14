@@ -25,6 +25,10 @@ Strona osiedla pokazuje prawie te same transakcje co dzielnica o tej samej nazwi
 
 **Rekomendacja:** wycofać obie strony (`retired` + przekierowanie 301 na dzielnicę). Na granicy: Nowa Huta (84%), Bronowice (81%), Łęg/Czyżyny (77%). Te strony zostają, bo różnią się zakresem.
 
+**Zrobione 14.12.2026:** obie strony wycofane komendą `retire_page` (`manage.sh retire_page <ścieżka> --to <cel>`), stare adresy zwracają 301 na dzielnice. `refresh_pages` nie zakłada wycofanych adresów ponownie. Cofnięcie: status `draft` i puste `redirect_to` w panelu.
+
+Aktualizacja z 14.12 dodała jedną stronę do przeglądu: /krakow/ulica/osiedle-szklane-domy/ (20 transakcji, równo na progu).
+
 ## B. Najważniejsze strony: wygląd i treść (6)
 
 Te strony zbiorą najwięcej ruchu, więc warto przeczytać je w całości.
