@@ -12,6 +12,7 @@ handler404 = "pages.views.not_found"
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     path("robots.txt", views.robots_txt),
+    path("ads.txt", views.ads_txt),
     path("healthz", views.healthz),
     path("sitemap.xml", site.sitemap),
     path("", site.home, name="home"),

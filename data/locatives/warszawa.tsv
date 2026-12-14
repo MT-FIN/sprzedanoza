@@ -1,0 +1,164 @@
+# Odmiana nazw obszarów do tytułów: rodzaj<TAB>nazwa<TAB>fraza z przyimkiem. Ładowanie: manage.py load_locatives --city warszawa
+miasto	Warszawa	w Warszawie
+dzielnica	Bemowo	na Bemowie
+dzielnica	Białołęka	na Białołęce
+dzielnica	Bielany	na Bielanach
+dzielnica	Mokotów	na Mokotowie
+dzielnica	Ochota	na Ochocie
+dzielnica	Praga-Południe	na Pradze-Południe
+dzielnica	Praga-Północ	na Pradze-Północ
+dzielnica	Rembertów	w Rembertowie
+dzielnica	Targówek	na Targówku
+dzielnica	Ursus	w Ursusie
+dzielnica	Ursynów	na Ursynowie
+dzielnica	Wawer	w Wawrze
+dzielnica	Wesoła	w Wesołej
+dzielnica	Wilanów	w Wilanowie
+dzielnica	Wola	na Woli
+dzielnica	Włochy	we Włochach
+dzielnica	Śródmieście	w Śródmieściu
+dzielnica	Żoliborz	na Żoliborzu
+osiedle	Aleksandrów	w Aleksandrowie
+osiedle	Anin	w Aninie
+osiedle	Augustówka	na Augustówce
+osiedle	Bemowo-Lotnisko	na Bemowie-Lotnisku
+osiedle	Białołęka Dworska	na Białołęce Dworskiej
+osiedle	Boernerowo	na Boernerowie
+osiedle	Brzeziny	na Brzezinach
+osiedle	Bródno	na Bródnie
+osiedle	Bródno-Podgrodzie	na Bródnie-Podgrodziu
+osiedle	Błonia Wilanowskie	na Błoniach Wilanowskich
+osiedle	Chomiczówka	na Chomiczówce
+osiedle	Choszczówka	w Choszczówce
+osiedle	Chrzanów	w Chrzanowie
+osiedle	Czechowice	w Czechowicach
+osiedle	Czerniaków	na Czerniakowie
+osiedle	Czyste	na Czystem
+osiedle	Dąbrówka	na Dąbrówce
+osiedle	Dąbrówka Szlachecka	na Dąbrówce Szlacheckiej
+osiedle	Elsnerów	na Elsnerowie
+osiedle	Falenica	w Falenicy
+osiedle	Filtry	na Filtrach
+osiedle	Fort Bema	na Forcie Bema
+osiedle	Fort Radiowo	na Forcie Radiowo
+osiedle	Gocław	na Gocławiu
+osiedle	Gocławek	na Gocławku
+osiedle	Gołąbki	w Gołąbkach
+osiedle	Grabów	na Grabowie
+osiedle	Grochów	na Grochowie
+osiedle	Grodzisk	na Grodzisku
+osiedle	Groszówka	na Groszówce
+osiedle	Groty	na Grotach
+osiedle	Górce	na Górcach
+osiedle	Henryków	na Henrykowie
+osiedle	Huta	na Hucie
+osiedle	Jelonki	na Jelonkach
+osiedle	Jelonki Południowe	na Jelonkach Południowych
+osiedle	Jelonki Północne	na Jelonkach Północnych
+osiedle	Jeziorki Południowe	na Jeziorkach Południowych
+osiedle	Jeziorki Północne	na Jeziorkach Północnych
+osiedle	Kabaty	na Kabatach
+osiedle	Kamionek	na Kamionku
+osiedle	Kawęczyn-Wygoda	na Kawęczynie-Wygodzie
+osiedle	Kobiałka	na Kobiałce
+osiedle	Koło	na Kole
+osiedle	Ksawerów	na Ksawerowie
+osiedle	Kępa Zawadowska	na Kępie Zawadowskiej
+osiedle	Las	w Lesie
+osiedle	Las Bielański	w Lesie Bielańskim
+osiedle	Lotnisko	na Lotnisku
+osiedle	Marymont-Kaskada	na Marymoncie-Kaskadzie
+osiedle	Marymont-Potok	na Marymoncie-Potoku
+osiedle	Marymont-Ruda	na Marymoncie-Rudzie
+osiedle	Marysin Wawerski	w Marysinie Wawerskim
+osiedle	Miedzeszyn	w Miedzeszynie
+osiedle	Mirów	na Mirowie
+osiedle	Międzylesie	w Międzylesiu
+osiedle	Muranów	na Muranowie
+osiedle	Młociny	na Młocinach
+osiedle	Młynów	na Młynowie
+osiedle	Nadwiśle	w Nadwiślu
+osiedle	Natolin	na Natolinie
+osiedle	Niedźwiadek	na Niedźwiadku
+osiedle	Nowa Praga	na Nowej Pradze
+osiedle	Nowe Miasto	na Nowym Mieście
+osiedle	Nowe Włochy	w Nowych Włochach
+osiedle	Nowodwory	na Nowodworach
+osiedle	Nowolipki	na Nowolipkach
+osiedle	Nowy Rembertów	w Nowym Rembertowie
+osiedle	Odolany	na Odolanach
+osiedle	Okęcie	na Okęciu
+osiedle	Olszynka Grochowska	na Olszynce Grochowskiej
+osiedle	Opacz Wielka	w Opaczy Wielkiej
+osiedle	Paluch	na Paluchu
+osiedle	Pelcowizna	na Pelcowiźnie
+osiedle	Piaski	na Piaskach
+osiedle	Plac Wojska Polskiego	na Placu Wojska Polskiego
+osiedle	Placówka	na Placówce
+osiedle	Powiśle	na Powiślu
+osiedle	Powsin	w Powsinie
+osiedle	Powsinek	w Powsinku
+osiedle	Powązki	na Powązkach
+osiedle	Pyry	na Pyrach
+osiedle	Radiowo	w Radiowie
+osiedle	Radość	w Radości
+osiedle	Rakowiec	na Rakowcu
+osiedle	Raków	na Rakowie
+osiedle	Sadul	w Sadulu
+osiedle	Sady Żoliborskie	na Sadach Żoliborskich
+osiedle	Sadyba	na Sadybie
+osiedle	Salomea	na Salomei
+osiedle	Saska Kępa	na Saskiej Kępie
+osiedle	Siekierki	na Siekierkach
+osiedle	Sielce	na Sielcach
+osiedle	Skarpa Powsińska	na Skarpie Powsińskiej
+osiedle	Skorosze	na Skoroszach
+osiedle	Solec	na Solcu
+osiedle	Stara Miłosna	w Starej Miłośnie
+osiedle	Stara Ochota	na Starej Ochocie
+osiedle	Stara Praga	na Starej Pradze
+osiedle	Stare Bielany	na Starych Bielanach
+osiedle	Stare Miasto	na Starym Mieście
+osiedle	Stare Włochy	w Starych Włochach
+osiedle	Stary Imielin	na Starym Imielinie
+osiedle	Stary Mokotów	na Starym Mokotowie
+osiedle	Stary Rembertów	w Starym Rembertowie
+osiedle	Stary Służew	na Starym Służewie
+osiedle	Stary Żoliborz	na Starym Żoliborzu
+osiedle	Stegny	na Stegnach
+osiedle	Szamocin	na Szamocinie
+osiedle	Szamoty	na Szamotach
+osiedle	Szczęśliwice	na Szczęśliwicach
+osiedle	Szmulowizna	na Szmulowiźnie
+osiedle	Słodowiec	na Słodowcu
+osiedle	Służew	na Służewie
+osiedle	Służewiec	na Służewcu
+osiedle	Tarchomin	na Tarchominie
+osiedle	Targówek Fabryczny	na Targówku Fabrycznym
+osiedle	Targówek Mieszkaniowy	na Targówku Mieszkaniowym
+osiedle	Teren Wydzielony Rezerwat "Las Kabacki"	w rezerwacie Las Kabacki
+osiedle	Ujazdów	na Ujazdowie
+osiedle	Ulrychów	na Ulrychowie
+osiedle	Ursynów Centrum	na Ursynowie Centrum
+osiedle	Ursynów Północny	na Ursynowie Północnym
+osiedle	Utrata	na Utracie
+osiedle	Wawer	w Wawrze
+osiedle	Wawrzyszew	na Wawrzyszewie
+osiedle	Wesoła-Centrum	w Wesołej-Centrum
+osiedle	Wierzbno	na Wierzbnie
+osiedle	Wilanów Królewski	w Wilanowie Królewskim
+osiedle	Wilanów Niski	w Wilanowie Niskim
+osiedle	Wilanów Wysoki	w Wilanowie Wysokim
+osiedle	Wola Grzybowska	w Woli Grzybowskiej
+osiedle	Wrzeciono	na Wrzecionie
+osiedle	Wyczółki	na Wyczółkach
+osiedle	Wyględów	na Wyględowie
+osiedle	Wólka Węglowa	w Wólce Węglowej
+osiedle	Zacisze	na Zaciszu
+osiedle	Zawady	w Zawadach
+osiedle	Załuski	w Załuskach
+osiedle	Zerzeń	w Zerzeniu
+osiedle	Zielona-Grzybowa	w Zielonej-Grzybowej
+osiedle	Śródmieście Południowe	w Śródmieściu Południowym
+osiedle	Śródmieście Północne	w Śródmieściu Północnym
+osiedle	Żerań	na Żeraniu

@@ -22,6 +22,16 @@ def robots_txt(request):
     return HttpResponse(body, content_type="text/plain; charset=utf-8")
 
 
+@require_safe
+def ads_txt(request):
+    """Autoryzowani sprzedawcy reklam (IAB ads.txt). Działa też przy ADS_MODE=off – AdSense weryfikuje nim witrynę."""
+    client = settings.ADSENSE_CLIENT.strip()
+    if not client.startswith("ca-pub-"):
+        return HttpResponse("", content_type="text/plain; charset=utf-8", status=404)
+    body = f"google.com, {client.removeprefix('ca-')}, DIRECT, f08c47fec0942fa0\n"
+    return HttpResponse(body, content_type="text/plain; charset=utf-8")
+
+
 @never_cache
 @require_safe
 def healthz(request):

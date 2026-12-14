@@ -33,6 +33,13 @@ class LaunchGuardTests(TestCase):
                     self.assertEqual(self.client.head(url).status_code, 200, url)
         self.assertEqual(self.client.post("/").status_code, 405)
 
+    def test_ads_txt(self):
+        with self.settings(ADSENSE_CLIENT=""):
+            self.assertEqual(self.client.get("/ads.txt").status_code, 404)
+        with self.settings(ADSENSE_CLIENT="ca-pub-123", ADS_MODE="off"):
+            self.assertEqual(self.client.get("/ads.txt").content.decode(),
+                             "google.com, pub-123, DIRECT, f08c47fec0942fa0\n")
+
     def test_healthz(self):
         r = self.client.get("/healthz")
         self.assertEqual(r.content, b"ok\n")
