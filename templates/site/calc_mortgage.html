@@ -22,7 +22,7 @@
         {% if city_median %}<div class="hint">50 m² {{ city.locative }} po medianie ≈ <strong>{{ price_50|pl_tys }} tys. zł</strong>{% if city_url %} · <a href="{{ city_url }}">ceny {{ city.locative }}</a>{% endif %}</div>{% endif %}
       </div>
       <div class="field">
-        <label for="wklad">Wkład własny <small><strong data-out="down">20</strong>% · <span data-out="downAmt">–</span> zł</small></label>
+        <label for="wklad">Wkład własny <small><strong data-out="down">{{ down }}</strong>% · <span data-out="downAmt">{{ res.down_amt|pl_int }}</span> zł</small></label>
         <input id="wklad" type="range" min="10" max="50" step="1" value="20" data-in="down">
       </div>
       <div class="field">
@@ -44,13 +44,13 @@
       <section class="calc-res" aria-live="polite">
         <div class="res-top">
           <div class="stack-6"><div class="res-k">Miesięczna rata · raty równe</div>
-            <div class="res-v"><span data-out="inst">–</span><small>zł</small></div></div>
-          <div class="donut" role="img" data-donut aria-label="Udział odsetek w kwocie do spłaty"><div><b data-out="intPct">–</b><span>to odsetki</span></div></div>
+            <div class="res-v"><span data-out="inst">{{ res.inst|pl_int }}</span><small>zł</small></div></div>
+          <div class="donut" role="img" data-donut aria-label="Udział odsetek w kwocie do spłaty"><div><b data-out="intPct">{{ res.int_pct }}%</b><span>to odsetki</span></div></div>
         </div>
         <div class="res-list">
-          <div><span>Kwota kredytu</span><b><span data-out="loan">–</span> zł</b></div>
-          <div><span>Odsetki łącznie</span><b><span data-out="interest">–</span> zł</b></div>
-          <div><span>Do spłaty razem</span><b><span data-out="total">–</span> zł</b></div>
+          <div><span>Kwota kredytu</span><b><span data-out="loan">{{ res.loan|pl_int }}</span> zł</b></div>
+          <div><span>Odsetki łącznie</span><b><span data-out="interest">{{ res.interest|pl_int }}</span> zł</b></div>
+          <div><span>Do spłaty razem</span><b><span data-out="total">{{ res.total|pl_int }}</span> zł</b></div>
         </div>
         <div class="sched">
           <div class="sched-legend"><span>Co spłacasz w kolejnych latach</span><span><span class="lg"><i style="background:#8FB0FF"></i>kapitał</span><span class="lg"><i style="background:#F0A35E"></i>odsetki</span></span></div>
@@ -59,7 +59,7 @@
         </div>
       </section>
       {% if partner_url %}<section class="card" aria-label="Oferta partnera" style="gap:12px;padding:20px">
-        <div class="partner-t"><span class="tag">Partner</span><span>Kredyt na <span data-out="loanK">–</span> tys. zł na <span data-out="years">25</span> lat – porównaj oferty banków</span></div>
+        <div class="partner-t"><span class="tag">Partner</span><span>Kredyt na <span data-out="loanK">{{ res.loan|pl_tys }}</span> tys. zł na <span data-out="years">25</span> lat – porównaj oferty banków</span></div>
         <a class="btn-o" href="{{ partner_url }}" rel="sponsored noopener" target="_blank">Porównaj oferty</a>
         <div class="cap">Link partnerski. Wynik kalkulatora ma charakter poglądowy i nie jest ofertą.</div>
       </section>{% else %}<p class="cap">Wynik kalkulatora ma charakter poglądowy i nie jest ofertą kredytu.</p>{% endif %}
@@ -68,7 +68,7 @@
 
   <div style="margin-top:32px">{% include "site/inc/ad.html" with slot="calc-mid" %}</div>
 
-  <div class="calc-grid" style="margin-top:32px;margin-bottom:64px">
+  <div class="calc-grid" style="margin-top:32px">
     <section class="card" aria-labelledby="jak-h" style="flex:1 1 360px">
       <div class="sec-h"><div class="label">Metoda</div><h2 id="jak-h" class="h2 sm">Jak liczymy</h2></div>
       <p class="intro" style="font-size:15px">Rata równa (annuitetowa): stała kwota co miesiąc, w której z czasem maleje część odsetkowa, a rośnie kapitałowa. Kwota kredytu to cena mieszkania minus wkład własny. Nie uwzględniamy prowizji, ubezpieczeń ani zmian oprocentowania.</p>
@@ -78,6 +78,7 @@
       {% for c in area_links %}{% if c.url %}<a class="scard" href="{{ c.url }}"><span class="t">{{ c.city.label }}</span><span class="v">{{ c.stat.median|pl_int }} <small>zł/m² · mediana 12 mies.</small></span></a>{% endif %}{% endfor %}
     </section>{% endif %}
   </div>
+  <div style="margin:32px 0 64px">{% include "site/inc/faq.html" with num="FAQ" %}</div>
 </main>
 {% endblock %}
 {% block scripts %}<script src="{% static 'site/js/calc.js' %}" defer></script>{% endblock %}

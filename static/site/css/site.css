@@ -198,6 +198,7 @@ button { font: inherit; }
 .h2.sm { font-size: 22px; }
 .cap { font-size: 12px; color: var(--muted); }
 .cap-13 { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.hist-note { color: #B9C3D6; max-width: 62ch; margin: 0; }
 .row-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 14px; }
 .intro { font-size: 16px; line-height: 1.65; color: var(--ink-2); }
 .intro p + p { margin-top: 12px; }

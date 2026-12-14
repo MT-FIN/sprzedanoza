@@ -247,6 +247,14 @@ class SitePagesTests(TestCase):
         r = self.client.get("/kalkulatory/rata-kredytu/?cena=abc")
         self.assertEqual(r.status_code, 200)
 
+    @override_settings(SITE_PUBLIC=True)
+    def test_mortgage_result_without_js(self):
+        r = self.client.get("/kalkulatory/rata-kredytu/?cena=750000")
+        # 600 000 zł kredytu, 25 lat, 7% (domyślny parametr) → rata ok. 4241 zł
+        self.assertRegex(r.content.decode(), r'data-out="inst">4\D?24[01]<')
+        self.assertContains(r, "Raty równe czy malejące?")
+        self.assertContains(r, '"@type": "FAQPage"')
+
 
     @override_settings(SITE_PUBLIC=True, CACHES={
         "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},

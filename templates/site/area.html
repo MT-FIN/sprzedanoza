@@ -14,8 +14,9 @@
     <div class="hero-cols">
       <div class="hero-main">
         <div class="stack">
-          <div class="eyebrow">{% if kind == "miasto" %}Miasto{% if ranking %} · {{ ranking.rows|length }} {{ ranking.rows|length|plural:"dzielnica" }}{% endif %}{% else %}Dzielnica · {{ city.label }}{% endif %} · Rejestr Cen Nieruchomości</div>
+          <div class="eyebrow">{% if kind == "miasto" %}Miasto{% if ranking %} · {{ ranking.rows|length }} {{ ranking.rows|length|plural:"dzielnica" }}{% endif %}{% else %}{% if area.is_historical %}Dawna dzielnica{% else %}Dzielnica{% endif %} · {{ city.label }}{% endif %} · Rejestr Cen Nieruchomości</div>
           <h1 id="h1" class="h1">Ceny mieszkań {{ area.locative }} <span class="sub">– transakcje, nie oferty</span></h1>
+          {% if area.is_historical %}<p class="cap-13 hist-note">{{ area.label }} to dawna dzielnica – dziś nie jest jednostką administracyjną. Liczymy ją jako sumę należących do niej osiedli.</p>{% endif %}
         </div>
         {% include "site/inc/hero_stat.html" with show_range=True %}
       </div>

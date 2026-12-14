@@ -1,0 +1,56 @@
+# Odmiana nazw obszarów do tytułów: rodzaj<TAB>nazwa<TAB>fraza z przyimkiem. Ładowanie: manage.py load_locatives --city wroclaw
+# Nazwy złożone z łącznikiem (np. Biskupin-Sępolno-Dąbie-Bartoszowice) bez odmiany: „na osiedlu …”.
+miasto	Wrocław	we Wrocławiu
+dzielnica	Fabryczna	na Fabrycznej
+dzielnica	Krzyki	na Krzykach
+dzielnica	Psie Pole	na Psim Polu
+dzielnica	Stare Miasto	na Starym Mieście
+dzielnica	Śródmieście	w Śródmieściu
+osiedle	Bieńkowice	w Bieńkowicach
+osiedle	Biskupin-Sępolno-Dąbie-Bartoszowice	na osiedlu Biskupin-Sępolno-Dąbie-Bartoszowice
+osiedle	Borek	na Borku
+osiedle	Brochów	na Brochowie
+osiedle	Gaj	na Gaju
+osiedle	Gajowice	na Gajowicach
+osiedle	Grabiszyn-Grabiszynek	na osiedlu Grabiszyn-Grabiszynek
+osiedle	Gądów-Popowice Południowe	na osiedlu Gądów-Popowice Południowe
+osiedle	Huby	na Hubach
+osiedle	Jagodno	na Jagodnie
+osiedle	Jerzmanowo-Jarnołtów-Strachowice-Osiniec	na osiedlu Jerzmanowo-Jarnołtów-Strachowice-Osiniec
+osiedle	Karłowice-Różanka	na osiedlu Karłowice-Różanka
+osiedle	Klecina	na Klecinie
+osiedle	Kleczków	na Kleczkowie
+osiedle	Kowale	na Kowalach
+osiedle	Krzyki-Partynice	na osiedlu Krzyki-Partynice
+osiedle	Księże	na Księżu
+osiedle	Kuźniki	na Kuźnikach
+osiedle	Leśnica	w Leśnicy
+osiedle	Lipa Piotrowska	na Lipie Piotrowskiej
+osiedle	Maślice	na Maślicach
+osiedle	Muchobór Mały	na Muchoborze Małym
+osiedle	Muchobór Wielki	na Muchoborze Wielkim
+osiedle	Nadodrze	na Nadodrzu
+osiedle	Nowy Dwór	na Nowym Dworze
+osiedle	Oporów	na Oporowie
+osiedle	Osobowice-Rędzin	na osiedlu Osobowice-Rędzin
+osiedle	Ołbin	na Ołbinie
+osiedle	Ołtaszyn	na Ołtaszynie
+osiedle	Pawłowice	na Pawłowicach
+osiedle	Pilczyce-Kozanów-Popowice Północne	na osiedlu Pilczyce-Kozanów-Popowice Północne
+osiedle	Plac Grunwaldzki	na Placu Grunwaldzkim
+osiedle	Polanowice-Poświętne-Ligota	na osiedlu Polanowice-Poświętne-Ligota
+osiedle	Powstańców Śląskich	na osiedlu Powstańców Śląskich
+osiedle	Pracze Odrzańskie	na Praczach Odrzańskich
+osiedle	Przedmieście Oławskie	na Przedmieściu Oławskim
+osiedle	Przedmieście Świdnickie	na Przedmieściu Świdnickim
+osiedle	Psie Pole-Zawidawie	na osiedlu Psie Pole-Zawidawie
+osiedle	Sołtysowice	na Sołtysowicach
+osiedle	Stare Miasto	na Starym Mieście
+osiedle	Strachocin-Swojczyce-Wojnów	na osiedlu Strachocin-Swojczyce-Wojnów
+osiedle	Szczepin	na Szczepinie
+osiedle	Tarnogaj	na Tarnogaju
+osiedle	Widawa	na Widawie
+osiedle	Wojszyce	na Wojszycach
+osiedle	Zacisze-Zalesie-Szczytniki	na osiedlu Zacisze-Zalesie-Szczytniki
+osiedle	Świniary	na Świniarach
+osiedle	Żerniki	na Żernikach

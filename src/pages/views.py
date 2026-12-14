@@ -150,6 +150,27 @@ def param(key, default):
     return p.value if p else default
 
 
+MORTGAGE_DOWN, MORTGAGE_YEARS = 20, 25  # wartości startowe suwaków (calc_mortgage.html)
+
+MORTGAGE_FAQ = [
+    {"q": "Jak obliczyć ratę kredytu hipotecznego?",
+     "a": "Przy ratach równych rata = kwota kredytu × r / (1 − (1 + r)^−n), gdzie r to oprocentowanie roczne "
+          "podzielone przez 12, a n – liczba miesięcy. Przy 600 tys. zł na 25 lat i 7% rocznie wychodzi ok. "
+          "4240 zł miesięcznie. Kalkulator liczy to samo dla Twoich danych."},
+    {"q": "Raty równe czy malejące?",
+     "a": "Raty równe są na początku niższe, więc łatwiej o zdolność kredytową, ale łącznie płacisz więcej "
+          "odsetek. W ratach malejących część kapitałowa jest stała – pierwsza rata jest wyższa, a każda kolejna "
+          "niższa, i suma odsetek jest mniejsza. Większość kredytów w Polsce spłaca się w ratach równych."},
+    {"q": "Ile wynosi wkład własny przy kredycie hipotecznym?",
+     "a": "Zwykle co najmniej 20% ceny mieszkania. Część banków przyjmuje 10%, jeśli kredyt jest dodatkowo "
+          "ubezpieczony albo objęty gwarancją. Wyższy wkład oznacza niższą kwotę kredytu, a często też lepszą marżę."},
+    {"q": "Co jeszcze kosztuje kredyt poza ratą?",
+     "a": "Prowizja banku, ubezpieczenia (nieruchomości, czasem na życie), wycena nieruchomości i wpis hipoteki "
+          "do księgi wieczystej. Te koszty pokazuje RRSO w ofercie banku – warto porównywać oferty po RRSO, "
+          "a nie tylko po oprocentowaniu."},
+]
+
+
 @require_safe
 def calc_mortgage(request):
     if not site_open(request):
@@ -162,13 +183,18 @@ def calc_mortgage(request):
     except ValueError:
         cena = price
     rate = float(param("mortgage_rate_example", 7.0))
-    ctx = {"price": cena, "rate": rate, "city_median": median, "city": city, "price_50": price,
-           "partner_url": settings.PARTNER_MORTGAGE_URL,
-           "meta": {"title": "Kalkulator raty kredytu hipotecznego" + SUFFIX,
-                    "description": "Policz ratę kredytu hipotecznego, łączny koszt odsetek i harmonogram spłaty. "
-                                   "Cenę mieszkania podpowiedzą mediany z aktów notarialnych.",
-                    "canonical": absolute("/kalkulatory/rata-kredytu/"),
-                    "robots": "index, follow" if settings.SITE_PUBLIC else "noindex, follow"}}
+    # wynik startowy liczony na serwerze (ten sam wzór co calc.js) – widoczny bez JavaScriptu
+    loan = cena * (1 - MORTGAGE_DOWN / 100)
+    inst = costs.annuity(loan, rate, MORTGAGE_YEARS)
+    total = inst * MORTGAGE_YEARS * 12
+    res = {"loan": loan, "inst": inst, "interest": total - loan, "total": total,
+           "int_pct": round((total - loan) / total * 100) if total else 0, "down_amt": cena * MORTGAGE_DOWN / 100}
+    ctx = {"price": cena, "rate": rate, "city_median": median, "city": city, "price_50": price, "res": res,
+           "down": MORTGAGE_DOWN, "years": MORTGAGE_YEARS, "partner_url": settings.PARTNER_MORTGAGE_URL,
+           "faq": MORTGAGE_FAQ,
+           "meta": calc_meta("/kalkulatory/rata-kredytu/", "Kalkulator raty kredytu hipotecznego",
+                             "Policz ratę kredytu hipotecznego, łączny koszt odsetek i harmonogram spłaty. "
+                             "Cenę mieszkania podpowiedzą mediany z aktów notarialnych.", MORTGAGE_FAQ)}
     if city:
         site = data.Site(city, is_preview(request))
         ctx["area_links"] = data.city_cards(is_preview(request))
