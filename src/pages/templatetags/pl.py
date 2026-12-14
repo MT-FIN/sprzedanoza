@@ -135,3 +135,9 @@ def pl_amount_txt(value):
 def pl_pct0(value):
     """Procent ze znakiem, bez miejsc po przecinku: „+5%”, „−12%”."""
     return fmt_pct(value, 0)
+
+
+@register.filter
+def pl_share(value):
+    """Udział 0–1 jako procent bez miejsc po przecinku: 0.77 → „77%”."""
+    return f"{round(float(value) * 100)}%"

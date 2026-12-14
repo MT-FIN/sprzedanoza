@@ -197,6 +197,17 @@ class SitePagesTests(TestCase):
         self.assertContains(r, "Za mało transakcji")
         self.assertContains(r, "19 142")  # odesłanie do osiedla
 
+    def test_concentration_note(self):
+        self.client.force_login(self.staff)
+        r = self.client.get("/krakow/ulica/mysliwska/")
+        self.assertNotContains(r, "spod jednego adresu")
+        Composition.objects.create(street=self.street, period="R24", period_start=date(2024, 10, 1),
+                                   period_end=date(2026, 9, 30), n=40, n_primary=30, n_secondary=10, n_small=2,
+                                   n_large=0, n_top_address=31, median_area_m2=50, rules_version=1)
+        r = self.client.get("/krakow/ulica/mysliwska/")
+        self.assertContains(r, "78% transakcji to lokale spod jednego adresu")
+        self.assertContains(r, "najpewniej jedna inwestycja deweloperska (75% transakcji z rynku pierwotnego)")
+
     @override_settings(SITE_PUBLIC=True)
     def test_public_only_approved(self):
         self.assertEqual(self.client.get("/krakow/").status_code, 404)  # szkic
@@ -592,3 +603,4 @@ class AdminApproveTests(TestCase):
         admin_.approve(req, Page.objects.all())
         old.refresh_from_db(), target.refresh_from_db()
         self.assertEqual((old.status, target.status), ("retired", "approved"))
+

@@ -454,6 +454,9 @@ def minimap(area, width=300, height=220):
             "name": area.label, "lx": f"{lx:.0f}", "ly": f"{ly:.0f}"}
 
 
+CONCENTRATION = 0.60  # udział transakcji spod jednego adresu, od którego ostrzegamy już w nagłówku strony ulicy
+
+
 def street_context(street, site):
     ps = PriceStat.objects.filter(street=street, period="R24", period_end=site.until, market="all",
                                   segment="all").first()
@@ -484,8 +487,10 @@ def street_context(street, site):
             ctx["box"]["lo90"] = float(pos(s.p90)) - float(pos(s.q3)) < 14
         ctx["estimate"] = estimate(s)
         ref = next((a for a in (nb, ds, site.city) if a is not None and a.id in rs), None)
-        ctx["factors"] = price_factors(site, ref, here=factors.composition("R24", site.until, street=street),
-                                       window=24)
+        here = factors.composition("R24", site.until, street=street)
+        ctx["factors"] = price_factors(site, ref, here=here, window=24)
+        if here and here.n and here.n_top_address / here.n >= CONCENTRATION:
+            ctx["concentration"] = {"top": here.n_top_address / here.n, "primary": here.n_primary / here.n}
     qs = streets_qs(site).exclude(street=street)
     if nb:
         qs = qs.filter(street__main_neighbourhood=nb)
