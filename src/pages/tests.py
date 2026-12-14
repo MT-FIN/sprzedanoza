@@ -389,6 +389,24 @@ class PriceFactorsTests(TestCase):
         self.assertIn("na rynku wtórnym +8% i na rynku pierwotnym +42%", t)
         self.assertIn("Przy niezmienionym składzie transakcji zmiana wyniosłaby ok. +21%", t)
 
+    def test_review_fixes(self):
+        # duże lokale w centrum (36%, 61 m²) – bez zgadywania o szeregowcach; przy 85% i 84 m² – z
+        f = self.build(self.comp(large=36, m2=61), self.comp(large=13, m2=55))
+        self.assertIn("z co najmniej 4 izbami to 36%", self.texts(f))
+        self.assertNotIn("szeregowej", self.texts(f))
+        self.assertIn("szeregowej", self.texts(self.build(self.comp(large=85, m2=84), self.comp(large=18))))
+        # metraż 92 vs 58 m² – osobna notatka zamiast „skład zbliżony do średniej”
+        f = self.build(self.comp(m2=92), self.comp(m2=58))
+        self.assertIsNone(f["plain"])
+        self.assertIn("Typowy metraż wynosi 92 m², wobec 58 m² w Podgórzu", self.texts(f))
+        self.assertIn("obniża medianę", self.texts(f))
+        self.assertTrue(f["rows"][1]["on"])
+        # r/r przy niezmienionym udziale rynku pierwotnego (100% → 100%) – bez tego zdania
+        f = self.build(self.comp(primary=100), self.comp(primary=75), prev=self.comp(primary=100), yoy=9,
+                       markets_here=self.mk(11000, None), markets_prev=self.mk(10100, None))
+        self.assertIn("Mediana zmieniła się o +9% rok do roku.", self.texts(f))
+        self.assertNotIn("100% → 100%", self.texts(f))
+
     def test_city_without_reference(self):
         f = self.build(self.comp(primary=53, small=6, large=19), markets_here=self.mk(15098, 14809))
         t = self.texts(f)

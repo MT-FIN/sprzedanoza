@@ -344,7 +344,8 @@ def area_context(area, site):
                   "url": site.link(area_path(p))} for p in parents if p.id in pstats]
     # osiedle porównujemy z dzielnicą, dzielnicę z miastem
     ref = next((p for p in parents if p.id in pstats), None)
-    ctx["factors"] = price_factors(site, ref, here=factors.composition("R12", site.until, area=area),
+    ctx["factors"] = price_factors(site, ref, here_label=area.label,
+                                   here=factors.composition("R12", site.until, area=area),
                                    prev=factors.composition("R12", site.prev_until, area=area),
                                    markets_here=cur, markets_prev=prev, yoy=yoy)
 
@@ -392,15 +393,19 @@ def area_context(area, site):
     return ctx
 
 
-def price_factors(site, ref, here, prev=None, markets_here=None, markets_prev=None, yoy=None, window=12):
+def price_factors(site, ref, here, prev=None, markets_here=None, markets_prev=None, yoy=None, window=12,
+                  here_label=None):
     """Blok „Co wpływa na cenę” (pages.factors) – ref: obszar odniesienia albo None (strona miasta)."""
+    ref_loc = ref.locative if ref is not None else None
+    if ref is not None and here_label == ref.label:  # osiedle o nazwie dzielnicy: „na Starym Mieście” byłoby dwuznaczne
+        ref_loc = "w całej dzielnicy" if ref.kind == Area.Kind.DISTRICT else "w całym obszarze"
     period = "R12" if window == 12 else "R24"
     markets_ref = {}
     if ref is not None:
         markets_ref = {m: site.r12([ref], market=m).get(ref.id) for m in ("pierwotny", "wtorny")}
     return factors.build(
         here=here, ref=factors.composition(period, site.until, area=ref) if ref is not None else None,
-        ref_label=ref.label if ref is not None else None, ref_loc=ref.locative if ref is not None else None,
+        ref_label=ref.label if ref is not None else None, ref_loc=ref_loc,
         city_loc=site.city.locative, segments=factors.city_segments(site.city, site.until),
         markets_here={k: v for k, v in (markets_here or {}).items() if k != "all"}, markets_ref=markets_ref,
         prev=prev, markets_prev=markets_prev, yoy=yoy, window=window)

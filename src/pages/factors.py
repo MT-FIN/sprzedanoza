@@ -18,6 +18,9 @@ SEGMENT_PRICE_GAP = 5.0  # % różnicy mediany segmentu od mediany miasta
 TOP_ADDRESS = 0.30  # udział transakcji pod jednym adresem
 YOY_MIN = 8.0  # % – od tej zmiany r/r rozkładamy ją na rynki
 YOY_MIX_GAP = 4.0  # pkt proc. różnicy między zmianą faktyczną a „przy stałym składzie”
+SHARE_CHANGE_MIN = 0.05  # zmiana udziału rynku pierwotnego r/r, od której ją podajemy
+TERRACE_SHARE, TERRACE_M2 = 0.45, 63  # od tego udziału dużych lokali i metrażu wspominamy o szeregowcach
+M2_GAP = 0.30  # względna różnica typowego metrażu wobec obszaru odniesienia
 
 
 def pct(x):
@@ -113,9 +116,26 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
         cmp = f" (wobec {pct(r['large'])} {ref_loc})" if r else ""
         notes.append({"key": "large", "text":
             f"{share_of(h['large'], f'lokale z co najmniej {Composition.LARGE_ROOMS} izbami', f'Wszystkie transakcje dotyczą lokali z co najmniej {Composition.LARGE_ROOMS} izbami')}{cmp}; "
-            f"typowy metraż wynosi {fmt_int(h['m2'])} m². Często są to mieszkania w zabudowie szeregowej "
-            f"i bliźniaczej. {city_label} duże lokale kosztowały w medianie {fmt_int(seg['median'])} zł/m², "
+            f"typowy metraż wynosi {fmt_int(h['m2'])} m². "
+            # w centrum duże lokale to raczej kamienice – szeregowce tylko przy dużym udziale i metrażu
+            + ("Często są to mieszkania w zabudowie szeregowej i bliźniaczej. "
+               if h["large"] >= TERRACE_SHARE and h["m2"] >= TERRACE_M2 else "")
+            + f"{city_label} duże lokale kosztowały w medianie {fmt_int(seg['median'])} zł/m², "
             f"o {fmt_int(abs(seg['diff']))}% {'mniej' if seg['diff'] < 0 else 'więcej'} niż przeciętnie."})
+
+    # 3a. typowy metraż wyraźnie inny niż w okolicy, a żadna z notatek o wielkości lokali go nie tłumaczy
+    if r and r["m2"] and abs(h["m2"] / r["m2"] - 1) >= M2_GAP and not {"small", "large"} & {n["key"] for n in notes}:
+        bigger = h["m2"] > r["m2"]
+        seg = segments.get("rooms_4plus" if bigger else "m2_lt30")
+        text = (f"Typowy metraż wynosi {fmt_int(h['m2'])} m², wobec {fmt_int(r['m2'])} m² {ref_loc} – mieszkania "
+                f"są tu wyraźnie {'większe' if bigger else 'mniejsze'}.")
+        if seg and abs(seg["diff"]) >= SEGMENT_PRICE_GAP:
+            what = (f"lokale z co najmniej {Composition.LARGE_ROOMS} izbami" if bigger
+                    else f"lokale poniżej {Composition.SMALL_M2} m²")
+            text += (f" {city_label} {what} kosztowały w medianie {fmt_int(seg['median'])} zł/m² "
+                     f"({fmt_pct(seg['diff'], 0)} wobec przeciętnej), więc sama wielkość mieszkań "
+                     f"{'podnosi' if seg['diff'] > 0 else 'obniża'} medianę.")
+        notes.append({"key": "m2", "text": text})
 
     # 4. jedna inwestycja kształtuje medianę
     if h["top"] >= TOP_ADDRESS:
@@ -135,8 +155,9 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
             if mp.get(key) and mprev.get(key):
                 changes[key] = (mp[key].median / mprev[key].median - 1) * 100
                 parts.append(f"na rynku {label} {fmt_pct(changes[key], 0)}")
-        text = (f"Mediana zmieniła się o {fmt_pct(yoy, 0)} rok do roku. Udział rynku pierwotnego: "
-                f"{pct(p_prev['primary'])} → {pct(h['primary'])}.")
+        text = f"Mediana zmieniła się o {fmt_pct(yoy, 0)} rok do roku."
+        if abs(h["primary"] - p_prev["primary"]) >= SHARE_CHANGE_MIN:
+            text += f" Udział rynku pierwotnego: {pct(p_prev['primary'])} → {pct(h['primary'])}."
         if parts:
             text += " Ceny " + " i ".join(parts) + "."
         if list(changes) == ["wtorny"] and abs(yoy - changes["wtorny"]) >= 10                 and abs(h["primary"] - p_prev["primary"]) >= MARKET_GAP:
@@ -180,7 +201,7 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
         {"label": "Rynek pierwotny", "here": pct(h["primary"]), "ref": pct(r["primary"]) if r else None,
          "on": "primary" in flagged},
         {"label": "Typowy metraż", "here": f"{fmt_int(h['m2'])} m²", "ref": f"{fmt_int(r['m2'])} m²" if r else None,
-         "on": False},
+         "on": "m2" in flagged},
         {"label": f"Mieszkania poniżej {Composition.SMALL_M2} m²", "here": pct(h["small"]),
          "ref": pct(r["small"]) if r else None, "on": "small" in flagged},
         {"label": f"{Composition.LARGE_ROOMS} i więcej izb", "here": pct(h["large"]),
