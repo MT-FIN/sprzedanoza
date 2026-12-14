@@ -202,7 +202,7 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
          "on": "primary" in flagged},
         {"label": "Typowy metraż", "here": f"{fmt_int(h['m2'])} m²", "ref": f"{fmt_int(r['m2'])} m²" if r else None,
          "on": "m2" in flagged},
-        {"label": f"Mieszkania poniżej {Composition.SMALL_M2} m²", "here": pct(h["small"]),
+        {"label": f"Mieszkania poniżej {Composition.SMALL_M2}\u00a0m²", "here": pct(h["small"]),
          "ref": pct(r["small"]) if r else None, "on": "small" in flagged},
         {"label": f"{Composition.LARGE_ROOMS} i więcej izb", "here": pct(h["large"]),
          "ref": pct(r["large"]) if r else None, "on": "large" in flagged},

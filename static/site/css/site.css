@@ -564,3 +564,5 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); marg
 .calcs.calcs-4 { grid-template-columns: 1fr; }
 @container (min-width: 440px) { .calcs.calcs-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container (min-width: 780px) { .calcs.calcs-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.boxlabels.two { height: 70px; }
+.boxlabels span.lo { top: 34px; }

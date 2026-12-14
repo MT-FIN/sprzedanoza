@@ -90,6 +90,17 @@ def pl_dec(value):
 
 
 @register.filter
+def pl_amount(value):
+    """Kwota do nagłówka: („749”, „tys. zł”) albo („1,2”, „mln zł”) od miliona. Użycie: amount.0 / amount.1."""
+    if value is None:
+        return ("–", "zł")
+    v = float(value)
+    if v >= 999_500:
+        return (fmt_dec(v / 1_000_000, 1), "mln zł")
+    return (fmt_int(v / 1000), "tys. zł")
+
+
+@register.filter
 def pl_tys(value):
     """Kwota w tysiącach zł, zaokrąglona: 749 („749 tys. zł”)."""
     if value is None:

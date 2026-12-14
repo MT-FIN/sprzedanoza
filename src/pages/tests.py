@@ -62,6 +62,9 @@ class FormattingTests(TestCase):
         self.assertEqual(fmt_int(1272203), "1 272 203")
         self.assertEqual(fmt_pct(2.44), "+2,4%")
         self.assertEqual(fmt_pct(-13.3), "−13,3%")
+        from pages.templatetags.pl import pl_amount
+        self.assertEqual(pl_amount(749_000), ("749", "tys. zł"))
+        self.assertEqual(pl_amount(1_196_250), ("1,2", "mln zł"))
         self.assertEqual(fmt_pct(0.01), "0,0%")
 
     def test_plural(self):

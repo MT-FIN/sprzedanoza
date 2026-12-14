@@ -60,9 +60,9 @@
             <div class="md" style="left:{{ box.med }}%"></div>
             <div class="mv" style="left:{{ box.med }}%">{{ box.v.median }}</div>
           </div>
-          <div class="boxlabels" aria-hidden="true">
-            <span style="left:{{ box.p10 }}%">P10<br>{{ box.v.p10 }}</span><span style="left:{{ box.q1 }}%">Q1<br>{{ box.v.q1 }}</span>
-            <span style="left:{{ box.q3 }}%">Q3<br>{{ box.v.q3 }}</span><span style="left:{{ box.p90 }}%">P90<br>{{ box.v.p90 }}</span>
+          <div class="boxlabels{% if box.lo10 or box.lo90 %} two{% endif %}" aria-hidden="true">
+            <span{% if box.lo10 %} class="lo"{% endif %} style="left:{{ box.p10 }}%">P10<br>{{ box.v.p10 }}</span><span style="left:{{ box.q1 }}%">Q1<br>{{ box.v.q1 }}</span>
+            <span style="left:{{ box.q3 }}%">Q3<br>{{ box.v.q3 }}</span><span{% if box.lo90 %} class="lo"{% endif %} style="left:{{ box.p90 }}%">P90<br>{{ box.v.p90 }}</span>
           </div>
           <p class="cap-13" style="color:var(--ink-2);font-size:14px">Prostokąt to środkowa połowa transakcji, kreska – mediana. Wąsy obejmują 80% transakcji.</p>
         </section>{% endif %}
@@ -75,11 +75,11 @@
       {% if estimate %}<section class="estbar" aria-label="Szacunek i rata">
         <div class="estbar-in">
           <div class="stack" style="gap:4px"><div class="est-k">Mieszkanie {{ estimate.m2 }} m² {{ street.phrase }}</div>
-            <div class="v">ok. {{ estimate.est|pl_tys }} <small>tys. zł</small></div></div>
+            {% with a=estimate.est|pl_amount %}<div class="v">ok. {{ a.0 }} <small>{{ a.1 }}</small></div>{% endwith %}</div>
           <a class="btn" href="/kalkulatory/rata-kredytu/?cena={{ estimate.price }}">Sprawdź ratę {% include "site/inc/arrow.svg" %}</a>
         </div>
         {% if PARTNER_MORTGAGE_URL %}<div class="partner">
-          <div class="partner-t"><span class="tag">Partner</span><span>Porównaj oferty kredytu na {{ estimate.est|pl_tys }} tys. zł</span></div>
+          <div class="partner-t"><span class="tag">Partner</span><span>Porównaj oferty kredytu na {% with a=estimate.est|pl_amount %}{{ a.0 }} {{ a.1 }}{% endwith %}</span></div>
           <a class="btn-o" href="{{ PARTNER_MORTGAGE_URL }}" rel="sponsored noopener" target="_blank">Porównaj oferty</a>
         </div>{% endif %}
       </section>{% endif %}

@@ -92,6 +92,18 @@ RCN nie podaje roku budowy, standardu ani typu budynku. Pola dostępne do wyjaś
 - VAT;
 - `LOK_INFO`, opis tekstowy w ok. 12% rekordów: balkon, ogródek, miejsce postojowe, piwnica, czasem osobne ceny. Te osobne ceny mogą zawyżać cenę za m².
 
+### Przegląd Claude (14.12.2026)
+
+Teksty wszystkich 340 stron sprawdzone skryptem (renderowanie jak dla obsługi), wygląd miasta, osiedla i ulicy – w przeglądarce. Poprawione:
+- numeracja sekcji z dziurami (miasto, 5 osiedli bez ulic) – licznik `SectionNumbers`, numeruje tylko pokazane sekcje;
+- FAQ „z 13 852 transakcje” → „transakcji” (18 stron);
+- osiedle o nazwie dzielnicy (np. Bronowice): nagłówki tabeli „Osiedle / Dzielnica” i „w całej dzielnicy” w zdaniach;
+- „Co wpływa na cenę”: bez „100% → 100%” (Przewóz); szeregowce tylko przy ≥45% dużych lokali i ≥63 m² (nie na Nowym Świecie); nowa notatka o metrażu ±30% wobec okolicy (Wola Justowska, 7 stron) zamiast „skład zbliżony do średniej”;
+- ulica: podpisy P10/P90 nie nachodzą na Q1/Q3; „ok. 1,2 mln zł” zamiast „1196 tys. zł”;
+- kalkulatory na stronach obszarów: 4 w rzędzie albo 2 + 2.
+
+Grupa C: każda strona ma w bloku „Co wpływa na cenę” wyjaśnienie zgodne z analizą wyżej. **Rekomendacja:** zatwierdzić wszystkie oprócz ul. Niebyłej i Kantorowickiej – tam 77% i 98% transakcji to jeden deweloper sprzedający po wewnętrznym cenniku, więc mediana nie jest ceną rynkową (zostawić w `draft`).
+
 ## D. Strony stałe (2)
 
 - [ ] /polityka-prywatnosci/: przed startem warto, żeby przeczytał ją prawnik

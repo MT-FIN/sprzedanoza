@@ -479,6 +479,9 @@ def street_context(street, site):
             ctx["box"] = {"p10": pos(s.p10), "q1": pos(s.q1), "med": pos(s.median), "q3": pos(s.q3),
                           "p90": pos(s.p90), "w": f"{float(pos(s.q3)) - float(pos(s.q1)):.1f}", "ww": "84",
                           "v": {k: fmt_int(getattr(s, k)) for k in ("p10", "q1", "median", "q3", "p90")}}
+            # podpisy P10/P90 schodzą rząd niżej, gdy nachodziłyby na Q1/Q3 (pozycje w % szerokości)
+            ctx["box"]["lo10"] = float(pos(s.q1)) - float(pos(s.p10)) < 14
+            ctx["box"]["lo90"] = float(pos(s.p90)) - float(pos(s.q3)) < 14
         ctx["estimate"] = estimate(s)
         ref = next((a for a in (nb, ds, site.city) if a is not None and a.id in rs), None)
         ctx["factors"] = price_factors(site, ref, here=factors.composition("R24", site.until, street=street),
