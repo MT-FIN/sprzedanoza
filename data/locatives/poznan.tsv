@@ -1,0 +1,50 @@
+# Odmiana nazw obszarów do tytułów: rodzaj<TAB>nazwa<TAB>fraza z przyimkiem. Ładowanie: manage.py load_locatives --city poznan
+# Nazwy złożone (np. Ostrów Tumski-Śródka-Zawady-Komandoria) bez odmiany: „na osiedlu …”.
+miasto	Poznań	w Poznaniu
+dzielnica	Grunwald	na Grunwaldzie
+dzielnica	Jeżyce	na Jeżycach
+dzielnica	Nowe Miasto	na Nowym Mieście
+dzielnica	Stare Miasto	na Starym Mieście
+dzielnica	Wilda	na Wildzie
+osiedle	Antoninek-Zieliniec-Kobylepole	na osiedlu Antoninek-Zieliniec-Kobylepole
+osiedle	Chartowo	na Chartowie
+osiedle	Fabianowo-Kotowo	na osiedlu Fabianowo-Kotowo
+osiedle	Grunwald Południe	na osiedlu Grunwald Południe
+osiedle	Grunwald Północ	na osiedlu Grunwald Północ
+osiedle	Górczyn	na Górczynie
+osiedle	Głuszyna	na Głuszynie
+osiedle	Główna	na Głównej
+osiedle	Jana III Sobieskiego i Marysieńki	na osiedlu Jana III Sobieskiego i Marysieńki
+osiedle	Jeżyce	na Jeżycach
+osiedle	Junikowo	na Junikowie
+osiedle	Kiekrz	w Kiekrzu
+osiedle	Krzesiny-Pokrzywno-Garaszewo	na osiedlu Krzesiny-Pokrzywno-Garaszewo
+osiedle	Krzyżowniki-Smochowice	na osiedlu Krzyżowniki-Smochowice
+osiedle	Kwiatowe	na osiedlu Kwiatowym
+osiedle	Morasko-Radojewo	na osiedlu Morasko-Radojewo
+osiedle	Naramowice	na Naramowicach
+osiedle	Nowe Winogrady Południe	na osiedlu Nowe Winogrady Południe
+osiedle	Nowe Winogrady Północ	na osiedlu Nowe Winogrady Północ
+osiedle	Nowe Winogrady Wschód	na osiedlu Nowe Winogrady Wschód
+osiedle	Ogrody	na Ogrodach
+osiedle	Ostrów Tumski-Śródka-Zawady-Komandoria	na osiedlu Ostrów Tumski-Śródka-Zawady-Komandoria
+osiedle	Piątkowo	na Piątkowie
+osiedle	Podolany	na Podolanach
+osiedle	Rataje	na Ratajach
+osiedle	Sołacz	na Sołaczu
+osiedle	Stare Miasto	na Starym Mieście
+osiedle	Stare Winogrady	na Starych Winogradach
+osiedle	Starołęka-Minikowo-Marlewo	na osiedlu Starołęka-Minikowo-Marlewo
+osiedle	Stary Grunwald	na Starym Grunwaldzie
+osiedle	Strzeszyn	na Strzeszynie
+osiedle	Szczepankowo-Spławie-Krzesinki	na osiedlu Szczepankowo-Spławie-Krzesinki
+osiedle	Umultowo	na Umultowie
+osiedle	Warszawskie-Pomet-Maltańskie	na osiedlu Warszawskie-Pomet-Maltańskie
+osiedle	Wilda	na Wildzie
+osiedle	Winiary	na Winiarach
+osiedle	Wola	na Woli
+osiedle	Zielony Dębiec	na Zielonym Dębcu
+osiedle	Ławica	na Ławicy
+osiedle	Św. Łazarz	na Łazarzu
+osiedle	Świerczewo	na Świerczewie
+osiedle	Żegrze	na Żegrzu

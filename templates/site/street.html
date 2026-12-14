@@ -22,7 +22,7 @@
       <div class="badge">{{ badge }}</div>
       <div class="lead" style="font-size:13px">Dla ulic liczymy z 24 miesięcy, dla osiedli i dzielnic – z 12.</div>
     </div>
-    {% if concentration %}<div class="note conc">{% include "site/inc/info.svg" %}<span><strong>{{ concentration.top|pl_share }} transakcji to lokale spod jednego adresu</strong>{% if concentration.primary >= 0.5 %} – najpewniej jedna inwestycja deweloperska ({{ concentration.primary|pl_share }} transakcji z rynku pierwotnego){% else %} – najczęściej jeden duży budynek{% endif %}. Mediana opisuje głównie ceny tego budynku, a nie całej ulicy. <a href="#czynniki">Szczegóły w części „Co wpływa na cenę”</a>.</span></div>{% endif %}
+    {% if concentration %}<div class="note conc">{% include "site/inc/info.svg" %}<span><strong>{{ concentration.top|pl_share }} transakcji to lokale spod jednego adresu</strong>{% if concentration.primary >= 0.5 %} – najpewniej jedna inwestycja deweloperska ({{ concentration.primary|pl_share }} transakcji {% if concentration.partial %}ze znanym rynkiem to rynek pierwotny{% else %}z rynku pierwotnego{% endif %}){% else %} – najczęściej jeden duży budynek{% endif %}. Mediana opisuje głównie ceny tego budynku, a nie całej ulicy. <a href="#czynniki">Szczegóły w części „Co wpływa na cenę”</a>.</span></div>{% endif %}
     {% else %}
     <div class="few">
       <div class="few-head">

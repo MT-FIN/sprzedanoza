@@ -214,6 +214,8 @@ def boundary_source(code):
         return "PRG (GUGiK)"
     if code.startswith("um-wroclaw"):
         return "Geoportal Wrocławia"
+    if code.startswith("um-poznan"):
+        return "Miasto Poznań (pozyskane XII 2026, przetworzone)"
     return "© OpenStreetMap"
 
 
@@ -540,7 +542,10 @@ def street_context(street, site):
         here = factors.composition("R24", site.until, street=street)
         ctx["factors"] = price_factors(site, ref, here=here, window=24)
         if here and here.n and here.n_top_address / here.n >= CONCENTRATION:
-            ctx["concentration"] = {"top": here.n_top_address / here.n, "primary": here.n_primary / here.n}
+            known = here.n_primary + here.n_secondary
+            ctx["concentration"] = {"top": here.n_top_address / here.n,
+                                    "primary": here.n_primary / known if known else 0.0,
+                                    "partial": known < 0.9 * here.n}
     qs = streets_qs(site).exclude(street=street)
     if nb:
         qs = qs.filter(street__main_neighbourhood=nb)

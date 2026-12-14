@@ -18,7 +18,8 @@ SEGMENT_PRICE_GAP = 5.0  # % różnicy mediany segmentu od mediany miasta
 TOP_ADDRESS = 0.30  # udział transakcji pod jednym adresem
 YOY_MIN = 8.0  # % – od tej zmiany r/r rozkładamy ją na rynki
 YOY_MIX_GAP = 4.0  # pkt proc. różnicy między zmianą faktyczną a „przy stałym składzie”
-SHARE_CHANGE_MIN = 0.05  # zmiana udziału rynku pierwotnego r/r, od której ją podajemy
+SHARE_CHANGE_MIN = 0.05
+MARKET_KNOWN_MIN = 0.8  # udział transakcji ze znanym rynkiem, od którego wnioskujemy o składzie rynku (Poznań: ok. 50%)  # zmiana udziału rynku pierwotnego r/r, od której ją podajemy
 TERRACE_SHARE, TERRACE_M2 = 0.45, 63  # od tego udziału dużych lokali i metrażu wspominamy o szeregowcach
 M2_GAP = 0.30  # względna różnica typowego metrażu wobec obszaru odniesienia
 
@@ -37,7 +38,9 @@ def share_of(x, what, all_text, none_text=None):
 
 
 def _shares(c):
-    return {"primary": c.n_primary / c.n, "small": c.n_small / c.n, "large": c.n_large / c.n,
+    known = c.n_primary + c.n_secondary
+    # udział rynku pierwotnego liczymy wśród transakcji ze znanym rynkiem (w Poznaniu połowa rekordów RCN go nie ma)
+    return {"primary": c.n_primary / known if known else 0.0, "mkt": known / c.n, "small": c.n_small / c.n, "large": c.n_large / c.n,
             "top": c.n_top_address / c.n, "m2": float(c.median_area_m2)}
 
 
@@ -84,7 +87,8 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
     gap, where = market_effect(markets_here), "tu"
     if gap is None and r:
         gap, where = market_effect(markets_ref or {}), ref_loc
-    if r and gap is not None and abs(h["primary"] - r["primary"]) >= MARKET_GAP and abs(gap) >= MARKET_PRICE_GAP:
+    mkt_ok = h["mkt"] >= MARKET_KNOWN_MIN and (r is None or r["mkt"] >= MARKET_KNOWN_MIN)
+    if r and mkt_ok and gap is not None and abs(h["primary"] - r["primary"]) >= MARKET_GAP and abs(gap) >= MARKET_PRICE_GAP:
         more = h["primary"] > r["primary"]
         raises = (gap > 0) == more
         place = ("Mieszkania od dewelopera są tu" if where == "tu"
@@ -156,14 +160,16 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
                 changes[key] = (mp[key].median / mprev[key].median - 1) * 100
                 parts.append(f"na rynku {label} {fmt_pct(changes[key], 0)}")
         text = f"Mediana zmieniła się o {fmt_pct(yoy, 0)} rok do roku."
-        if abs(h["primary"] - p_prev["primary"]) >= SHARE_CHANGE_MIN:
+        mkt_prev_ok = mkt_ok and p_prev["mkt"] >= MARKET_KNOWN_MIN
+        if mkt_prev_ok and abs(h["primary"] - p_prev["primary"]) >= SHARE_CHANGE_MIN:
             text += f" Udział rynku pierwotnego: {pct(p_prev['primary'])} → {pct(h['primary'])}."
         if parts:
             text += " Ceny " + " i ".join(parts) + "."
-        if list(changes) == ["wtorny"] and abs(yoy - changes["wtorny"]) >= 10                 and abs(h["primary"] - p_prev["primary"]) >= MARKET_GAP:
+        if mkt_prev_ok and list(changes) == ["wtorny"] and abs(yoy - changes["wtorny"]) >= 10 \
+                and abs(h["primary"] - p_prev["primary"]) >= MARKET_GAP:
             part = "większą część" if abs(changes["wtorny"]) < abs(yoy) / 2 else "część"
             text += f" {part[:1].upper() + part[1:]} zmiany mediany wyjaśnia więc inny skład transakcji."
-        if len(changes) == 2:
+        if mkt_ok and len(changes) == 2:
             fixed = h["primary"] * changes["pierwotny"] + (1 - h["primary"]) * changes["wtorny"]
             if abs(fixed - yoy) >= YOY_MIX_GAP:
                 text += (f" Przy niezmienionym składzie transakcji zmiana wyniosłaby ok. {fmt_pct(fixed, 0)} – "
@@ -186,8 +192,11 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
                 f"({fmt_pct(lg['diff'], 0)}). Porównując okolice, warto więc patrzeć też na typowy metraż."})
         gap = market_effect(markets_here)
         if gap is not None:
+            share = (f"Rynek pierwotny to {pct(h['primary'])} transakcji. " if mkt_ok else
+                     f"Rejestr podaje rodzaj rynku dla {pct(h['mkt'])} transakcji; wśród nich rynek pierwotny to "
+                     f"{pct(h['primary'])}. ")
             notes.append({"key": "market", "text":
-                f"Rynek pierwotny to {pct(h['primary'])} transakcji. Mieszkania od dewelopera kosztowały w medianie "
+                share + "Mieszkania od dewelopera kosztowały w medianie "
                 + (f"o {fmt_int(abs(gap))}% {'więcej' if gap > 0 else 'mniej'} niż używane."
                    if abs(gap) >= 3 else "prawie tyle samo co używane.")})
     plain = None
@@ -198,7 +207,8 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
 
     flagged = {n["key"] for n in notes}
     rows = [
-        {"label": "Rynek pierwotny", "here": pct(h["primary"]), "ref": pct(r["primary"]) if r else None,
+        {"label": "Rynek pierwotny" if mkt_ok else "Rynek pierwotny¹", "here": pct(h["primary"]),
+         "ref": pct(r["primary"]) if r else None,
          "on": "primary" in flagged},
         {"label": "Typowy metraż", "here": f"{fmt_int(h['m2'])} m²", "ref": f"{fmt_int(r['m2'])} m²" if r else None,
          "on": "m2" in flagged},
@@ -208,4 +218,4 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
          "ref": pct(r["large"]) if r else None, "on": "large" in flagged},
     ]
     return {"rows": rows, "notes": notes[:4], "plain": plain, "ref_label": ref_label, "n": here.n,
-            "window": window}
+            "window": window, "mkt_known": None if mkt_ok else h["mkt"]}

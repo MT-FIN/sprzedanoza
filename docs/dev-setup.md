@@ -95,3 +95,7 @@ bash $M load_locatives --city wroclaw
 Wynik: 62 458 lokali (źródło zlicza 345 351; WFS wydaje dane od II 2023), dane do 31.07.2026, geokodowanie 100% (mediana 8,7 m),
 293 szkice: miasto 1, dawne dzielnice 5, osiedla 44/48, ulice 243. PRG Wrocławia ma skrót w nazwie ulicy („ul. Gazowa”) –
 `load_prg_addresses` go rozpoznaje (`street_name_prefix`).
+
+## Import Poznania (16.12.2026)
+
+Jak Wrocław; skrypt: granice z danych Miasta Poznań (`poznan_dzielnica_osiedla-dissolve.geojson` z `--historical`, dataset `um-poznan-dzielnice`; `poznan_osiedle_poznanpl.geojson`, dataset `um-poznan`), `load_locatives --city poznan`, `load_prg_addresses`, `split_streets`, `fetch_rcn --teryt 3064 --city poznan`, `normalize_rcn --teryt 3064`, `geocode_units`, `assign_areas`, `refresh_feed_months --teryt 3064`, `compute_stats`, `refresh_pages` (wszystkie z `--city poznan`, gdzie dotyczy). Licencja (pole `licence` ma 100 znaków): „Miasto Poznań – Zarządzenie PMP 15/2017/K (bezpłatnie, także komercyjnie)”; obowiązki (źródło, czas pozyskania, informacja o przetworzeniu) – podpis mapy (`boundary_source`), stopka, metodologia. Rekordy RCN Poznania nie mają adresów (geokodowanie po położeniu) i w latach 2024–2025 często nie mają rodzaju rynku. Wyniki: `docs/przeglad-stron-poznan.md`.

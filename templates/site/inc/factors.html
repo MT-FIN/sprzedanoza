@@ -10,5 +10,5 @@
       {% if factors.plain %}<p>{{ factors.plain }}</p>{% endif %}
     </div>
   </div>
-  <div class="cap">{{ factors.n|pl_int }} {{ factors.n|plural:"transakcja" }} z {{ factors.window }} miesięcy · izby według rejestru: zwykle pokoje, czasem razem z kuchnią · wyłącznie dane zbiorcze</div>
+  <div class="cap">{{ factors.n|pl_int }} {{ factors.n|plural:"transakcja" }} z {{ factors.window }} miesięcy {% if factors.mkt_known is not None %}· ¹ wśród transakcji ze znanym rynkiem ({{ factors.mkt_known|pl_share }}) {% endif %}· izby według rejestru: zwykle pokoje, czasem razem z kuchnią · wyłącznie dane zbiorcze</div>
 </section>
