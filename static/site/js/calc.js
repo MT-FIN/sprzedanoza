@@ -21,7 +21,11 @@
     return;
   }
   var s = { price: 0, down: 20, years: 25, rate: 7, income: 12000, other: 0 };
-  $$('[data-in]').forEach(function (el) { s[el.dataset.in] = +el.value; });
+  // wartość startowa z pierwszego pola (liczba); suwak zaokrągla do swojego kroku, np. 749 000 → 750 000
+  var seen = {};
+  $$('[data-in]').forEach(function (el) {
+    if (!seen[el.dataset.in]) { seen[el.dataset.in] = true; s[el.dataset.in] = +el.value; }
+  });
 
   function annuity(L, i, n) { return i > 0 ? L * i / (1 - Math.pow(1 + i, -n)) : L / n; }
 

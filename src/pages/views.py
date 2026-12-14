@@ -16,7 +16,7 @@ from django.views.decorators.http import require_safe
 from geo.models import Area, Street
 from pages import costs, data
 from pages.models import Page, Parameter
-from pages.templatetags.pl import fmt_date, fmt_int, plural_form
+from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
 SUFFIX = " | SprzedanoZa.pl"
 
@@ -233,16 +233,30 @@ def calc_capacity(request):
     return render(request, "site/calc_capacity.html", ctx)
 
 
-CALCULATORS = [
-    {"url": "/kalkulatory/rata-kredytu/", "g": "%", "t": "Rata kredytu",
-     "d": "Miesięczna rata, odsetki i harmonogram spłaty kredytu hipotecznego."},
-    {"url": "/kalkulatory/zdolnosc-kredytowa/", "g": "≈", "t": "Zdolność kredytowa",
-     "d": "Ile możesz pożyczyć i ile m² kupisz za tę kwotę w poszczególnych dzielnicach."},
-    {"url": "/kalkulatory/koszty-zakupu/", "g": "zł", "t": "Koszty zakupu",
-     "d": "Podatek PCC, taksa notarialna, wpisy do księgi wieczystej i prowizja pośrednika."},
-    {"url": "/kalkulatory/oplacalnosc-najmu/", "g": "↻", "t": "Opłacalność najmu",
-     "d": "Rentowność brutto i netto, okres zwrotu i wynik miesięczny przy kredycie."},
-]
+def calculators(price):
+    """Karty kalkulatorów z przykładowym wynikiem – liczonym tymi samymi funkcjami co same kalkulatory."""
+    rate, tys = float(param("mortgage_rate_example", 7.0)), fmt_int(price / 1000)
+    rent = rent_defaults(price)
+    rent_res = costs.rent_metrics(price, rent["buy"], rent["reno"], rent["rent"], rent["admin"], rent["vacancy"],
+                                  rent["other"])
+    return [
+        {"url": "/kalkulatory/rata-kredytu/", "g": "%", "t": "Rata kredytu", "cta": "Policz ratę",
+         "d": "Miesięczna rata, odsetki i harmonogram spłaty kredytu hipotecznego.",
+         "ex": f"{fmt_int(costs.annuity(price * 0.8, rate, 25))} zł/mies.",
+         "ex_d": f"mieszkanie za {tys} tys. zł, wkład 20%, 25 lat"},
+        {"url": "/kalkulatory/zdolnosc-kredytowa/", "g": "≈", "t": "Zdolność kredytowa", "cta": "Sprawdź zdolność",
+         "d": "Ile możesz pożyczyć i ile m² kupisz za tę kwotę w poszczególnych dzielnicach.",
+         "ex": f"{fmt_int(costs.credit_capacity(12000, 0, rate, 25)['loan'])} zł",
+         "ex_d": "kredytu przy 12 000 zł dochodu netto"},
+        {"url": "/kalkulatory/koszty-zakupu/", "g": "zł", "t": "Koszty zakupu", "cta": "Policz koszty",
+         "d": "Podatek PCC, taksa notarialna, wpisy do księgi wieczystej i prowizja pośrednika.",
+         "ex": f"{fmt_int(costs.purchase_costs(price, 'wtorny', agent_pct=2.0)['total'])} zł",
+         "ex_d": f"ponad cenę mieszkania za {tys} tys. zł (rynek wtórny, z prowizją)"},
+        {"url": "/kalkulatory/oplacalnosc-najmu/", "g": "↻", "t": "Opłacalność najmu", "cta": "Policz rentowność",
+         "d": "Rentowność brutto i netto, okres zwrotu i wynik miesięczny przy kredycie.",
+         "ex": f"{fmt_pct(rent_res['net']).lstrip('+')} netto",
+         "ex_d": f"rocznie przy najmie za {fmt_int(rent['rent'])} zł/mies."},
+    ]
 
 
 @require_safe
@@ -250,7 +264,7 @@ def calc_index(request):
     if not site_open(request):
         raise Http404
     return render(request, "site/calc_index.html", {
-        "calculators": CALCULATORS,
+        "calculators": calculators(default_price()[0]),
         "meta": {"title": "Kalkulatory kredytu hipotecznego i zakupu mieszkania" + SUFFIX,
                  "description": "Darmowe kalkulatory dla kupujących mieszkanie: rata kredytu, zdolność kredytowa, "
                                 "koszty zakupu i opłacalność najmu – z cenami z aktów notarialnych.",
@@ -342,19 +356,24 @@ def calc_costs(request):
     return render(request, "site/calc_costs.html", ctx)
 
 
+def rent_defaults(price):
+    rent = int(round(float(param("rent_example_ppm", 60)) * data.DEFAULT_M2, -2))
+    return {"price": price, "buy": costs.purchase_costs(price, "wtorny")["total"], "reno": 30000, "rent": rent,
+            "admin": 600, "vacancy": 1, "other": 1500, "down": 20,
+            "rate": float(param("mortgage_rate_example", 7.0)), "years": 25}
+
+
 @require_safe
 def calc_rent(request):
     if not site_open(request):
         raise Http404
     price = price_param(request, default_price()[0])
     m2 = data.DEFAULT_M2
-    rent = int(round(float(param("rent_example_ppm", 60)) * m2, -2))
-    buy = costs.purchase_costs(price, "wtorny")["total"]
-    inputs = {"price": price, "buy": buy, "reno": 30000, "rent": rent, "admin": 600, "vacancy": 1, "other": 1500,
-              "down": 20, "rate": float(param("mortgage_rate_example", 7.0)), "years": 25}
+    inputs = rent_defaults(price)
+    rent = inputs["rent"]
     ctx = calc_common(request, price)
     ctx.update({"in": inputs, "m2": m2, "faq": RENT_FAQ,
-                "result": costs.rent_metrics(price, buy, inputs["reno"], rent, inputs["admin"], inputs["vacancy"],
+                "result": costs.rent_metrics(price, inputs["buy"], inputs["reno"], rent, inputs["admin"], inputs["vacancy"],
                                              inputs["other"]),
                 "meta": calc_meta("/kalkulatory/oplacalnosc-najmu/", "Kalkulator opłacalności najmu mieszkania – "
                                   "rentowność i okres zwrotu",

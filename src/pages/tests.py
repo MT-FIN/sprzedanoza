@@ -269,6 +269,10 @@ class CostsTests(TestCase):
         for url in ("/kalkulatory/rata-kredytu/", "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/",
                     "/kalkulatory/oplacalnosc-najmu/"):
             self.assertContains(r, f'href="{url}"')
+        # przykłady na kartach liczone tymi samymi funkcjami co kalkulatory (cena domyślna 750 tys. bez danych)
+        self.assertContains(r, "<b>4241 zł/mies.</b>")
+        self.assertContains(r, "<b>679 137 zł</b>")
+        self.assertContains(r, "Policz koszty")
         r = self.client.get("/kalkulatory/zdolnosc-kredytowa/?dochod=abc")  # zły parametr – wartość domyślna
         self.assertContains(r, "Kalkulator zdolności kredytowej")
         self.assertContains(r, "679\u00a0137")  # wynik jest w HTML także bez JavaScriptu

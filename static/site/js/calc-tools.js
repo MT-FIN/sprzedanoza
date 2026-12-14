@@ -67,9 +67,13 @@
 
   /* wspólne: pola, linki z ceną */
   function bindInputs(s, render) {
+    var seen = {};
     $$('[data-in]').forEach(function (el) {
-      if (el.type === 'checkbox') s[el.dataset.in] = el.checked;
-      else s[el.dataset.in] = +el.value;
+      // wartość startowa z pierwszego pola (liczba); suwak zaokrągla do swojego kroku, np. 749 000 → 750 000
+      if (!seen[el.dataset.in]) {
+        seen[el.dataset.in] = true;
+        s[el.dataset.in] = el.type === 'checkbox' ? el.checked : +el.value;
+      }
       el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', function () {
         var v = el.type === 'checkbox' ? el.checked : +el.value;
         if (el.type !== 'checkbox' && (el.value === '' || isNaN(v))) return;
