@@ -7,6 +7,7 @@ from pages import views as site
 
 admin.site.site_header = "SprzedanoZa.pl – zaplecze"
 admin.site.site_title = "SprzedanoZa.pl"
+handler404 = "pages.views.not_found"
 
 urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),

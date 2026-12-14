@@ -1,0 +1,22 @@
+{% extends "site/base.html" %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <div class="stack">
+      <div class="eyebrow">Błąd 404</div>
+      <h1 id="h1" class="h1">Nie ma takiej strony</h1>
+      <p class="calc-lead">Adres jest błędny albo strona została przeniesiona. Wpisz miasto, dzielnicę, osiedle lub ulicę w wyszukiwarce u góry albo zacznij od jednej z poniższych stron.</p>
+    </div>
+  </div>
+</section>
+<main class="wrap calc-main" style="margin-bottom:64px">
+  <section class="calcs-sec" aria-label="Gdzie dalej">
+    <div class="calcs calcs-hub" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">{% for c in links %}
+      <a class="ccard" href="{{ c.url }}">
+        <span class="g" aria-hidden="true">{{ c.g }}</span><h2 class="t">{{ c.t }}</h2><span class="d">{{ c.d }}</span>
+        <span class="go">{{ c.cta }} {% include "site/inc/arrow.svg" %}</span>
+      </a>{% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

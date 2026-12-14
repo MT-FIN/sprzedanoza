@@ -221,6 +221,43 @@ class SitePagesTests(TestCase):
         self.assertEqual(r.status_code, 200)
 
 
+    @override_settings(SITE_PUBLIC=True, CACHES={
+        "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+        "pages": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "pages-test"}})
+    def test_public_page_cache(self):
+        from config.middleware import clear_page_cache
+        clear_page_cache()
+        Page.objects.filter(path="/krakow/").update(status="approved", needs_review=False)
+        self.assertEqual(self.client.get("/krakow/")["X-Page-Cache"], "miss")
+        r = self.client.get("/krakow/")
+        self.assertEqual(r["X-Page-Cache"], "hit")
+        self.assertContains(r, "Kraków")
+        self.assertNotIn("X-Page-Cache", self.client.get("/kalkulatory/rata-kredytu/?cena=749000"))  # parametry
+        self.assertNotIn("X-Page-Cache", self.client.get("/szukaj/?q=zab"))
+        self.assertEqual(self.client.get("/nie-ma/ulica/takiej/").status_code, 404)
+        self.assertNotIn("X-Page-Cache", self.client.get("/nie-ma/ulica/takiej/"))  # 404 nie trafia do pamięci
+        page = Page.objects.get(path="/krakow/")
+        page.save()  # zapis w panelu czyści pamięć
+        self.assertEqual(self.client.get("/krakow/")["X-Page-Cache"], "miss")
+        self.client.force_login(self.staff)  # zalogowani (podgląd szkiców) zawsze bez pamięci
+        self.assertNotIn("X-Page-Cache", self.client.get("/krakow/"))
+
+    def test_page_cache_off_before_launch(self):
+        self.assertNotIn("X-Page-Cache", self.client.get("/kalkulatory/"))
+
+    def test_not_found_pages(self):
+        r = self.client.get("/nie-ma-takiej/ulica/strony/")  # przed startem: minimalna strona
+        self.assertEqual(r.status_code, 404)
+        self.assertContains(r, "w przygotowaniu", status_code=404)
+        with override_settings(SITE_PUBLIC=True):
+            r = self.client.get("/nie-ma-takiej/ulica/strony/")
+            self.assertContains(r, "Nie ma takiej strony", status_code=404)
+            self.assertContains(r, 'content="noindex, follow"', status_code=404)
+            self.assertNotContains(r, 'href="/krakow/"', status_code=404)  # szkic miasta – bez linku
+            Page.objects.filter(path="/krakow/").update(status="approved", needs_review=False)
+            self.assertContains(self.client.get("/x/ulica/y/"), 'href="/krakow/"', status_code=404)
+
+
 class CostsTests(TestCase):
     """Wartości policzone ręcznie z § 3 i § 6 rozporządzenia o taksie (stan po 5.11.2026)."""
 

@@ -59,9 +59,20 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "config.middleware.NoIndexBeforeLaunchMiddleware",
+    "config.middleware.PublicPageCacheMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
+
+# „pages”: gotowe strony dla niezalogowanych (config.middleware.PublicPageCacheMiddleware) – na produkcji w plikach,
+# wspólne dla wszystkich procesów gunicorna; czyszczone po imporcie, wdrożeniu i zmianie strony w panelu.
+PAGE_CACHE_DIR = os.environ.get("DJANGO_PAGE_CACHE_DIR", "" if DEBUG else str(BASE_DIR.parent / "cache" / "pages"))
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "pages": ({"BACKEND": "django.core.cache.backends.filebased.FileBasedCache", "LOCATION": PAGE_CACHE_DIR,
+               "TIMEOUT": 6 * 3600, "OPTIONS": {"MAX_ENTRIES": 20000}}
+              if PAGE_CACHE_DIR else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "pages"}),
+}
 WSGI_APPLICATION = "config.wsgi.application"
 
 TEMPLATES = [

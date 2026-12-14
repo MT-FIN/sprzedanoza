@@ -508,3 +508,30 @@ def sitemap(request):
                      + (f"<lastmod>{lastmod.date().isoformat()}</lastmod>" if lastmod else "") + "</url>")
     lines.append("</urlset>")
     return HttpResponse("\n".join(lines), content_type="application/xml; charset=utf-8")
+
+
+# --- strony błędów -------------------------------------------------------------------------------
+NOT_FOUND_LINKS = [
+    {"url": "/", "g": "⌂", "t": "Strona główna", "d": "Miasta i najnowsze dane o cenach mieszkań.",
+     "cta": "Przejdź"},
+    {"url": "/kalkulatory/", "g": "%", "t": "Kalkulatory", "d": "Rata, zdolność kredytowa, koszty zakupu i najem.",
+     "cta": "Otwórz kalkulatory"},
+    {"url": "/metodologia/", "g": "i", "t": "Metodologia", "d": "Skąd mamy dane i jak liczymy mediany.",
+     "cta": "Przeczytaj"},
+]
+
+
+def not_found(request, exception=None):
+    """404: przed startem ta sama minimalna strona co „Wkrótce”, po starcie (i w podglądzie) w szablonie serwisu."""
+    if not site_open(request):
+        return render(request, "coming_soon.html", status=404)
+    links = [*NOT_FOUND_LINKS]
+    city = Page.objects.filter(kind=Page.Kind.CITY).exclude(status=Page.Status.RETIRED).select_related("area")
+    if not is_preview(request):
+        city = city.filter(status=Page.Status.APPROVED)
+    for p in reversed(city.order_by("area__name")[:3]):
+        links.insert(1, {"url": p.path, "g": "▦", "t": p.area.label if p.area else p.path.strip("/").title(), "d": "Ceny w dzielnicach, osiedlach i na ulicach.",
+                         "cta": "Zobacz ceny"})
+    return render(request, "site/404.html", {
+        "links": links,
+        "meta": {"title": "Nie znaleziono strony" + SUFFIX, "robots": "noindex, follow"}}, status=404)

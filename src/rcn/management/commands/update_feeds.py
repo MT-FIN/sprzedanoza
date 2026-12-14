@@ -49,6 +49,8 @@ class Command(BaseCommand):
                     break
                 self.stdout.write(f"   {name}: {time.time() - t0:.0f}s")
 
+        from config.middleware import clear_page_cache
+        clear_page_cache()  # nowe liczby – gotowe strony z pamięci podręcznej są nieaktualne (także po częściowym błędzie)
         if failed:
             raise CommandError(f"Nieudane: {', '.join(failed)}")
         self.stdout.write(self.style.SUCCESS(f"Zaktualizowano zasilań: {len(feeds)}"))

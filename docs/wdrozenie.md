@@ -116,10 +116,28 @@ Warunki startu:
 4. Strona metodologii.
 5. Polityka prywatności i cookies z banerem zgód (Consent Mode v2, wymagany dla AdSense w EOG).
 
-Na start:
-- zdejmujemy `noindex` i blokadę w `robots.txt`;
-- wysyłamy mapę strony do Search Console;
-- włączamy reguły cache w Cloudflare dla stron publicznych (HTML, ok. 1 dzień, czyszczone po imporcie).
+### Lista techniczna przed startem (14.12.2026)
+Zrobione w kodzie:
+- [x] Pamięć podręczna gotowych stron (`config/middleware.py`, pliki w `/srv/sprzedanoza/cache/pages`, 6 h). Działa dopiero przy `SITE_PUBLIC=1`, tylko dla niezalogowanych i adresów bez parametrów. Czyszczona przy zapisie strony lub parametru w panelu, po cotygodniowej aktualizacji RCN i przy każdym wdrożeniu (`manage.py clear_page_cache`). Nagłówek `X-Page-Cache: hit/miss`.
+- [x] Strona 404 w wyglądzie serwisu (przed startem minimalna, jak „Wkrótce”), `templates/500.html` bez bazy i plików statycznych.
+- [x] `server_tokens off` w naszym vhoście nginx (wspólny `nginx.conf` z perfhub bez zmian).
+
+Po stronie właściciela (panel Cloudflare, rejestrator, Google):
+- [ ] Cloudflare Access na ścieżce panelu (Zero Trust → Access → aplikacja „self-hosted” na `sprzedanoza.pl/<DJANGO_ADMIN_URL>`, logowanie kodem z e-maila tylko dla własnego adresu).
+- [ ] DNSSEC: Cloudflare → DNS → Settings → Enable DNSSEC, rekord DS wpisać u rejestratora domeny.
+- [ ] Google Search Console: usługa „Domena”, rekord TXT w Cloudflare DNS.
+- [ ] Zmiana hasła konta administratora w panelu.
+- [ ] (opcjonalnie) Cloudflare Web Analytics – bez cookies.
+
+Przełączniki w `/srv/sprzedanoza/.env` w dniu startu (potem restart usługi):
+- `SITE_PUBLIC=1` – zdejmuje `noindex` i blokadę w `robots.txt`, włącza pamięć podręczną;
+- `ADS_MODE=off` – do czasu akceptacji AdSense (inaczej odwiedzający widzą puste ramki „Reklama”);
+- `DJANGO_HSTS_SECONDS=31536000` – po sprawdzeniu, że HTTPS działa wszędzie.
+
+Po starcie:
+- mapa strony `https://sprzedanoza.pl/sitemap.xml` w Search Console;
+- sprawdzenie nagłówka `X-Page-Cache` i czasów odpowiedzi;
+- reguły cache HTML w Cloudflare dopiero wtedy, gdy ruch tego wymaga (wymaga czyszczenia przez API po imporcie).
 
 Skalowanie: gdy obciążenie będzie stale powyżej 60% RAM lub CPU albo po imporcie wszystkich powiatów, przechodzimy na VPS M.
 

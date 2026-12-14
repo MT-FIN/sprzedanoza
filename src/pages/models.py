@@ -1,7 +1,10 @@
 """Strony portalu i proces zatwierdzania (na starcie człowiek zatwierdza publikacje)."""
 from django.conf import settings
+from django.core.signals import setting_changed
 from django.db import models
 from django.db.models import Q
+from django.db.models.signals import post_delete, post_save
+from django.dispatch import receiver
 
 from geo.models import Area, Street
 
@@ -76,3 +79,18 @@ class Parameter(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["key", "valid_from"], name="parameter_unique_version")]
+
+
+# zmiana strony albo parametru kalkulatora w panelu → gotowe strony w pamięci podręcznej są nieaktualne
+@receiver([post_save, post_delete], sender=Page)
+@receiver([post_save, post_delete], sender=Parameter)
+def _clear_page_cache(**kwargs):
+    from config.middleware import clear_page_cache
+    clear_page_cache()
+
+
+# zmiana ustawień (w testach przez override_settings) – strony zbudowane przy innych ustawieniach są nieaktualne
+@receiver(setting_changed)
+def _clear_page_cache_on_settings(**kwargs):
+    from config.middleware import clear_page_cache
+    clear_page_cache()

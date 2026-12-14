@@ -46,6 +46,8 @@ nginx -t -q   # osobno: przy błędzie set -e przerywa (w „a && b” by nie pr
 systemctl reload nginx
 
 log "Restart aplikacji"
+install -d -o $U -g $U -m 750 $APP/cache $APP/cache/pages
+as_app $APP/app/deploy/manage.sh clear_page_cache   # nowe szablony – stare gotowe strony do kosza
 systemctl restart sprzedanoza.service
 for i in $(seq 1 20); do
   if curl -fsS --unix-socket /run/sprzedanoza/gunicorn.sock -H "Host: sprzedanoza.pl" http://localhost/healthz >/dev/null 2>&1; then
