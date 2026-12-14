@@ -123,7 +123,7 @@ Zrobione w kodzie:
 - [x] `server_tokens off` w naszym vhoście nginx (wspólny `nginx.conf` z perfhub bez zmian).
 
 Po stronie właściciela (panel Cloudflare, rejestrator, Google):
-- [ ] Cloudflare Access na ścieżce panelu (Zero Trust → Access → aplikacja „self-hosted” na `sprzedanoza.pl/<DJANGO_ADMIN_URL>`, logowanie kodem z e-maila tylko dla własnego adresu).
+- [x] (14.12.2026) Cloudflare Access na ścieżce panelu (Zero Trust → Access → aplikacja „self-hosted” na `sprzedanoza.pl/<DJANGO_ADMIN_URL>`, logowanie kodem z e-maila tylko dla własnego adresu).
 - [ ] DNSSEC: Cloudflare → DNS → Settings → Enable DNSSEC, rekord DS wpisać u rejestratora domeny.
 - [ ] Google Search Console: usługa „Domena”, rekord TXT w Cloudflare DNS.
 - [ ] Zmiana hasła konta administratora w panelu.
