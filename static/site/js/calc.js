@@ -15,10 +15,13 @@
   function lata(n) { var d = n % 10, h = n % 100; return n === 1 ? 'rok' : (d >= 2 && d <= 4 && (h < 12 || h > 14) ? 'lata' : 'lat'); }
 
   var cityMedian = +root.dataset.cityMedian || 0;
-  var s = { tab: 'rata', price: 0, down: 20, years: 25, rate: 7, income: 12000, other: 0 };
+  // dawne linki do zdolności (/kalkulatory/rata-kredytu/#zdolnosc) – zdolność ma teraz własną stronę
+  if (location.hash === '#zdolnosc' && root.dataset.mode === 'rata') {
+    location.replace('/kalkulatory/zdolnosc-kredytowa/');
+    return;
+  }
+  var s = { price: 0, down: 20, years: 25, rate: 7, income: 12000, other: 0 };
   $$('[data-in]').forEach(function (el) { s[el.dataset.in] = +el.value; });
-  var hash = location.hash === '#zdolnosc';
-  if (hash) s.tab = 'zd';
 
   function annuity(L, i, n) { return i > 0 ? L * i / (1 - Math.pow(1 + i, -n)) : L / n; }
 
@@ -26,9 +29,6 @@
     var i = s.rate / 1200, n = s.years * 12;
     var L = Math.max(0, s.price * (1 - s.down / 100));
     var A = annuity(L, i, n), interest = A * n - L;
-    $$('a[data-link]').forEach(function (a) {  // pozostałe kalkulatory dostają tę samą cenę
-      a.href = a.pathname + '?cena=' + Math.round(s.price) + (a.dataset.hash || '');
-    });
     out('down', s.down); out('downAmt', fmt(s.price * s.down / 100));
     out('yearsTxt', s.years + ' ' + lata(s.years)); out('years', s.years);
     out('rateTxt', s.rate.toFixed(1).replace('.', ',') + '%');
@@ -52,11 +52,23 @@
       }
       bars.innerHTML = html;
     }
-    // zdolność (uproszczona): rata do 40% dochodu netto minus inne zobowiązania
+    // zdolność (uproszczona): rata do 40% dochodu netto minus inne zobowiązania; ten sam wzór w costs.credit_capacity
     var maxInst = Math.max(0, 0.4 * s.income - s.other);
     var maxLoan = i > 0 ? maxInst * (1 - Math.pow(1 + i, -n)) / i : maxInst * n;
-    out('maxInst', fmt(maxInst)); out('maxLoan', fmt(maxLoan));
-    if (cityMedian) out('m2', fmt(maxLoan / 0.8 / cityMedian));
+    var budget = maxLoan / 0.8;  // cena mieszkania przy wkładzie 20%
+    out('maxInst', fmt(maxInst)); out('maxLoan', fmt(maxLoan)); out('budget', fmt(budget));
+    if (cityMedian) out('m2', fmt(budget / cityMedian));
+    var rows = $$('[data-m2-median]');
+    var top = rows.reduce(function (m, r) { return Math.max(m, budget / +r.dataset.m2Median); }, 0);
+    rows.forEach(function (r) {
+      var m2 = budget / +r.dataset.m2Median;
+      r.querySelector('[data-out-m2]').textContent = fmt(m2);
+      r.querySelector('.pbar i').style.width = (top ? m2 / top * 100 : 0).toFixed(1) + '%';
+      r.classList.toggle('on', Math.round(m2) >= 50);  // jak w wyświetlanej liczbie
+    });
+    // pozostałe kalkulatory dostają tę samą cenę (na stronie zdolności – cenę, na jaką Cię stać)
+    var linkPrice = Math.round((root.dataset.mode === 'zd' ? budget : s.price) / 1000) * 1000;
+    if (linkPrice >= 50000) $$('a[data-link]').forEach(function (a) { a.href = a.pathname + '?cena=' + linkPrice; });
     $$('[data-years]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.years === s.years ? 'true' : 'false'); });
   }
 
@@ -76,24 +88,5 @@
       render();
     });
   });
-  /* przełącznik kalkulatorów: rata i zdolność przełączamy na miejscu, pozostałe to zwykłe linki */
-  var tabs = $$('.tabs a[data-tab]');
-  function setTab(name) {
-    s.tab = name;
-    tabs.forEach(function (t) {
-      if (t.dataset.tab === name) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
-    });
-    $$('[data-only]').forEach(function (el) { el.hidden = el.dataset.only !== name; });
-  }
-  tabs.forEach(function (t) {
-    t.addEventListener('click', function (e) {
-      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;  // nowa karta – zostawiamy przeglądarce
-      e.preventDefault();
-      setTab(t.dataset.tab);
-      history.replaceState(null, '', t.dataset.tab === 'zd' ? '#zdolnosc' : location.pathname + location.search);
-    });
-  });
-  window.addEventListener('hashchange', function () { setTab(location.hash === '#zdolnosc' ? 'zd' : 'rata'); });
-  setTab(s.tab);
   render();
 })();

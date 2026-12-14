@@ -103,6 +103,19 @@ def annuity(loan, rate_pct, years):
     return loan * i / (1 - (1 + i) ** -n) if i > 0 else loan / n
 
 
+CAPACITY_DSTI = 0.4  # rata do 40% dochodu netto (uproszczenie; banki liczą indywidualnie)
+CAPACITY_DOWN = 0.2  # wkład własny przyjęty do przeliczenia kredytu na cenę mieszkania
+
+
+def credit_capacity(income, other, rate_pct, years):
+    """Uproszczona zdolność: maksymalna rata, kwota kredytu i cena mieszkania przy wkładzie 20%.
+    Ten sam wzór liczy calc.js – przy zmianie poprawić oba miejsca."""
+    inst = max(0.0, CAPACITY_DSTI * income - other)
+    i, n = rate_pct / 1200, years * 12
+    loan = inst * (1 - (1 + i) ** -n) / i if i > 0 else inst * n
+    return {"inst": inst, "loan": loan, "budget": loan / (1 - CAPACITY_DOWN)}
+
+
 def rent_metrics(price, buy_costs, renovation, rent, admin, vacancy, other, mortgage=False, down=20,
                  rate=7.0, years=25, rules=RULES):
     """Opłacalność najmu w pierwszym roku. Czynsz administracyjny płaci najemca, właściciel – w pustostanie."""

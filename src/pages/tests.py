@@ -26,7 +26,8 @@ class LaunchGuardTests(TestCase):
     def test_head_allowed(self):
         # monitory i roboty sprawdzają strony zapytaniem HEAD – nie może być 405
         for public, urls in ((False, ("/", "/healthz")),
-                             (True, ("/metodologia/", "/kalkulatory/rata-kredytu/", "/kalkulatory/koszty-zakupu/"))):
+                             (True, ("/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/",
+                                      "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/"))):
             with self.settings(SITE_PUBLIC=public):
                 for url in urls:
                     self.assertEqual(self.client.head(url).status_code, 200, url)
@@ -179,6 +180,14 @@ class SitePagesTests(TestCase):
         call_command("refresh_pages", city="krakow", stdout=StringIO())  # nie zakłada strony ponownie
         self.assertEqual(Page.objects.filter(area=self.nb).exclude(status="retired").count(), 0)
 
+    def test_capacity_districts(self):
+        self.client.force_login(self.staff)
+        r = self.client.get("/kalkulatory/zdolnosc-kredytowa/")
+        self.assertContains(r, "Ile m² kupisz w Krakowie – dzielnica po dzielnicy")
+        self.assertContains(r, 'href="/krakow/dzielnica/podgorze/">Podgórze</a>')
+        self.assertContains(r, '<span data-out-m2>53</span> m²')  # 848 921 zł / 15 892 zł/m²
+        self.assertNotContains(r, "Dębniki")  # bez statystyki – poza tabelą
+
     def test_street_without_stat_shows_fallback(self):
         self.client.force_login(self.staff)
         r = self.client.get("/krakow/ulica/cicha/")
@@ -254,11 +263,30 @@ class CostsTests(TestCase):
         self.assertContains(r, "Założenie księgi wieczystej")
         r = self.client.get("/kalkulatory/oplacalnosc-najmu/?cena=600000")
         self.assertContains(r, "Rentowność netto")
-        self.assertEqual(self.client.get("/sitemap.xml").content.count(b"/kalkulatory/"), 3)
+        self.assertEqual(self.client.get("/sitemap.xml").content.count(b"/kalkulatory/"), 5)
+        r = self.client.get("/kalkulatory/")  # strona zbiorcza zamiast przekierowania
+        self.assertEqual(r.status_code, 200)
+        for url in ("/kalkulatory/rata-kredytu/", "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/",
+                    "/kalkulatory/oplacalnosc-najmu/"):
+            self.assertContains(r, f'href="{url}"')
+        r = self.client.get("/kalkulatory/zdolnosc-kredytowa/?dochod=abc")  # zły parametr – wartość domyślna
+        self.assertContains(r, "Kalkulator zdolności kredytowej")
+        self.assertContains(r, "679\u00a0137")  # wynik jest w HTML także bez JavaScriptu
+        self.assertContains(r, '"FAQPage"')
+        self.assertContains(r, 'aria-current="page">Zdolność kredytowa')
+
+    def test_capacity(self):
+        from pages.costs import credit_capacity
+        c = credit_capacity(12000, 0, 7, 25)
+        self.assertAlmostEqual(c["inst"], 4800)
+        self.assertAlmostEqual(c["loan"], 679137, delta=1)
+        self.assertAlmostEqual(c["budget"], c["loan"] / 0.8)
+        self.assertEqual(credit_capacity(5000, 3000, 7, 25)["loan"], 0)  # inne raty ponad limit
 
     def test_hidden_before_launch(self):
-        for p in ("/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/"):
-            self.assertEqual(self.client.get(p).status_code, 404)
+        for p in ("/kalkulatory/", "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/",
+                  "/kalkulatory/oplacalnosc-najmu/"):
+            self.assertEqual(self.client.get(p).status_code, 404, p)
 
 
 OPERATOR = {"OPERATOR_NAME": "Jan Testowy", "OPERATOR_ADDRESS": "ul. Próbna 1, 00-001 Warszawa",

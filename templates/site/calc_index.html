@@ -1,0 +1,31 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Kalkulatory</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Kalkulatory</div>
+      <h1 id="h1" class="h1">Kalkulatory dla kupujących mieszkanie</h1>
+      <p class="calc-lead">Policz ratę i zdolność kredytową, koszty zakupu oraz opłacalność najmu. Ceny mieszkań podpowiadają mediany z aktów notarialnych, a nie ceny ofertowe.</p>
+    </div>
+  </div>
+</section>
+
+<main class="wrap calc-main" style="margin-bottom:64px">
+  <section aria-label="Lista kalkulatorów">
+    <div class="calcs calcs-hub">{% for c in calculators %}
+      <a class="ccard" href="{{ c.url }}"><span class="g" aria-hidden="true">{{ c.g }}</span><h2 class="t">{{ c.t }}</h2><span class="d">{{ c.d }}</span></a>{% endfor %}
+    </div>
+  </section>
+  <section class="card" aria-labelledby="kol-h" style="margin-top:32px">
+    <div class="sec-h"><div class="label">Od czego zacząć</div><h2 id="kol-h" class="h2 sm">Kolejność, która oszczędza czas</h2></div>
+    <div class="prose" style="font-size:15px">
+      <p>1. <a href="/kalkulatory/zdolnosc-kredytowa/">Zdolność kredytowa</a> – ile możesz pożyczyć i na jakie mieszkanie Cię stać.</p>
+      <p>2. <a href="/kalkulatory/koszty-zakupu/">Koszty zakupu</a> – ile gotówki potrzebujesz ponad wkład własny: podatek, notariusz, prowizja.</p>
+      <p>3. <a href="/kalkulatory/rata-kredytu/">Rata kredytu</a> – ile zapłacisz co miesiąc za konkretne mieszkanie.</p>
+      <p>Kupujesz pod wynajem? <a href="/kalkulatory/oplacalnosc-najmu/">Opłacalność najmu</a> pokaże rentowność i okres zwrotu.</p>
+      <p class="cap-13">Wyniki mają charakter poglądowy i nie są ofertą kredytu.</p>
+    </div>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><a href="/kalkulatory/">Kalkulatory</a></li><li><span aria-current="page">Zdolność kredytowa</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Kalkulator</div>
+      <h1 id="h1" class="h1">Kalkulator zdolności kredytowej</h1>
+      <p class="calc-lead">Sprawdź, ile orientacyjnie pożyczysz przy swoim dochodzie{% if districts %} i ile metrów kupisz za tę kwotę {{ city.locative }}, dzielnica po dzielnicy{% endif %}. Ceny z aktów notarialnych.</p>
+    </div>
+    {% include "site/inc/calc_nav.html" with active="zd" price=None %}
+  </div>
+</section>
+
+<main class="wrap calc-main" data-calc data-mode="zd" data-city-median="{{ city_median|default:''|floatformat:"0u" }}">
+  <div class="calc-grid">
+    <section class="calc-in" aria-label="Dane do obliczeń">
+      <div class="field">
+        <label for="doch">Dochód netto gospodarstwa (miesięcznie)</label>
+        <div class="num sm"><input id="doch" type="number" inputmode="numeric" min="0" step="500" value="{{ in.income }}" data-in="income"><span>zł</span></div>
+      </div>
+      <div class="field">
+        <label for="zob">Inne raty i limity (miesięcznie)</label>
+        <div class="num sm"><input id="zob" type="number" inputmode="numeric" min="0" step="100" value="{{ in.other }}" data-in="other"><span>zł</span></div>
+      </div>
+      <div class="field">
+        <div class="fl"><span id="okres-l">Okres kredytowania</span><strong data-out="yearsTxt">25 lat</strong></div>
+        <div class="quick" role="group" aria-labelledby="okres-l">
+          <button type="button" aria-pressed="false" data-years="15">15</button><button type="button" aria-pressed="false" data-years="20">20</button>
+          <button type="button" aria-pressed="true" data-years="25">25</button><button type="button" aria-pressed="false" data-years="30">30</button>
+        </div>
+        <input type="range" aria-label="Okres kredytowania w latach" min="5" max="35" step="1" value="{{ in.years }}" data-in="years">
+      </div>
+      <div class="field">
+        <label for="opr">Oprocentowanie roczne <strong data-out="rateTxt">{{ in.rate|floatformat:1 }}%</strong></label>
+        <input id="opr" type="range" min="3" max="12" step="0.1" value="{{ in.rate|stringformat:'.1f' }}" data-in="rate">
+        <div class="cap">Wartość przykładowa – wpisz oprocentowanie z oferty banku.</div>
+      </div>
+    </section>
+
+    <div class="calc-out">
+      <section class="calc-res" aria-live="polite">
+        <div class="stack-6"><div class="res-k">Szacunkowa maksymalna kwota kredytu</div>
+          <div class="res-v"><span data-out="maxLoan">{{ res.loan|pl_int }}</span><small>zł</small></div></div>
+        <div class="res-list">
+          <div><span>Maks. rata</span><b><span data-out="maxInst">{{ res.inst|pl_int }}</span> zł</b></div>
+          <div><span>Mieszkanie za (wkład {{ down_pct }}%)</span><b><span data-out="budget">{{ res.budget|pl_int }}</span> zł</b></div>
+          {% if city_median %}<div><span>To ok. m² {{ city.locative }}</span><b><span data-out="m2">{{ res.m2_city|pl_int }}</span> m²</b></div>{% endif %}
+        </div>
+        <div class="cap-dark">Założenie: rata do {{ dsti_pct }}% dochodu netto po odjęciu innych zobowiązań, wkład własny {{ down_pct }}% ceny mieszkania{% if city_median %}, mediana {{ city.label }} {{ city_median|pl_int }} zł/m²{% endif %}. Banki liczą zdolność indywidualnie.</div>
+      </section>
+      {% if partner_url %}<section class="card" aria-label="Oferta partnera" style="gap:12px;padding:20px">
+        <div class="partner-t"><span class="tag">Partner</span><span>Sprawdź, ile pożyczy Ci bank – porównaj oferty kredytów hipotecznych</span></div>
+        <a class="btn-o" href="{{ partner_url }}" rel="sponsored noopener" target="_blank">Porównaj oferty</a>
+        <div class="cap">Link partnerski. Wynik kalkulatora ma charakter poglądowy i nie jest ofertą.</div>
+      </section>{% else %}<p class="cap">Wynik kalkulatora ma charakter poglądowy i nie jest ofertą kredytu.</p>{% endif %}
+    </div>
+  </div>
+
+  {% if districts %}<section class="sec card" aria-labelledby="dz-h" style="margin-top:32px">
+    <div class="sec-h"><div class="label">Ceny transakcyjne</div><h2 id="dz-h" class="h2">Ile m² kupisz {{ city.locative }} – dzielnica po dzielnicy</h2></div>
+    <div class="tbl-wrap">
+      <table class="rank cap-t">
+        <caption>Mieszkanie za <span data-out="budget">{{ res.budget|pl_int }}</span> zł przy medianie cen z ostatnich 12 miesięcy. Wyróżnione dzielnice: co najmniej 50 m².</caption>
+        <thead><tr>
+          <th scope="col" class="idx">#</th>
+          <th scope="col">Dzielnica</th>
+          <th scope="col">Mediana</th>
+          <th scope="col">Kupisz ok.</th>
+        </tr></thead>
+        <tbody>{% for d in districts %}
+          <tr data-m2-median="{{ d.median|floatformat:"0u" }}"{% if d.fits %} class="on"{% endif %}>
+            <td class="idx">{{ forloop.counter }}</td>
+            <td class="nm">{% if d.url %}<a href="{{ d.url }}">{{ d.name }}</a>{% else %}<span class="t">{{ d.name }}</span>{% endif %}
+              <div class="pbar" aria-hidden="true"><i style="width:{{ d.w|stringformat:'.1f' }}%"></i></div></td>
+            <td class="md">{{ d.median|pl_int }} <small>zł/m²</small></td>
+            <td class="md"><b><span data-out-m2>{{ d.m2|pl_int }}</span> m²</b></td>
+          </tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>{% endif %}
+
+  <div style="margin-top:32px">{% include "site/inc/ad.html" with slot="calc-mid" %}</div>
+
+  <div class="calc-grid" style="margin-top:32px">
+    <section class="card" aria-labelledby="jak-h" style="flex:1 1 360px">
+      <div class="sec-h"><div class="label">Metoda</div><h2 id="jak-h" class="h2 sm">Jak liczymy</h2></div>
+      <div class="prose" style="font-size:15px">
+        <p><strong>Maksymalna rata</strong> to {{ dsti_pct }}% dochodu netto gospodarstwa minus raty innych kredytów i limity. <strong>Kwota kredytu</strong> to suma, którą spłacisz taką ratą (raty równe) przy wybranym okresie i oprocentowaniu.</p>
+        <p><strong>Cena mieszkania</strong> to kwota kredytu powiększona o wkład własny {{ down_pct }}% ceny. <strong>Metraż</strong> to ta cena podzielona przez medianę ceny za m² z transakcji z ostatnich 12 miesięcy.</p>
+        <p class="cap-13">To uproszczenie. Banki odejmują też koszty utrzymania, liczą ratę z buforem na wzrost stóp procentowych i stosują własne limity, dlatego ich wynik bywa niższy.</p>
+      </div>
+    </section>
+  </div>
+  <div style="margin:32px 0 64px">{% include "site/inc/faq.html" with num="FAQ" %}</div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/calc.js' %}" defer></script>{% endblock %}

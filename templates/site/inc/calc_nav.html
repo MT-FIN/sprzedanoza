@@ -1,6 +1,6 @@
 <nav class="tabs" aria-label="Kalkulatory">
-  <a href="/kalkulatory/rata-kredytu/?cena={{ price }}" data-link="rata" data-tab="rata"{% if active == "rata" %} aria-current="page"{% endif %}>Rata kredytu</a>
-  <a href="/kalkulatory/rata-kredytu/?cena={{ price }}#zdolnosc" data-link="rata" data-hash="#zdolnosc" data-tab="zd"{% if active == "zd" %} aria-current="page"{% endif %}>Zdolność kredytowa</a>
-  <a href="/kalkulatory/koszty-zakupu/?cena={{ price }}" data-link="koszty"{% if active == "koszty" %} aria-current="page"{% endif %}>Koszty zakupu</a>
-  <a href="/kalkulatory/oplacalnosc-najmu/?cena={{ price }}" data-link="najem"{% if active == "najem" %} aria-current="page"{% endif %}>Opłacalność najmu</a>
+  <a href="/kalkulatory/rata-kredytu/{% if price %}?cena={{ price }}{% endif %}" data-link="rata"{% if active == "rata" %} aria-current="page"{% endif %}>Rata kredytu</a>
+  <a href="/kalkulatory/zdolnosc-kredytowa/"{% if active == "zd" %} aria-current="page"{% endif %}>Zdolność kredytowa</a>
+  <a href="/kalkulatory/koszty-zakupu/{% if price %}?cena={{ price }}{% endif %}" data-link="koszty"{% if active == "koszty" %} aria-current="page"{% endif %}>Koszty zakupu</a>
+  <a href="/kalkulatory/oplacalnosc-najmu/{% if price %}?cena={{ price }}{% endif %}" data-link="najem"{% if active == "najem" %} aria-current="page"{% endif %}>Opłacalność najmu</a>
 </nav>

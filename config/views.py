@@ -2,7 +2,7 @@
 from django.conf import settings
 from django.db import connection
 from django.http import HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
@@ -10,10 +10,6 @@ from django.views.decorators.http import require_safe
 @require_safe
 def coming_soon(request):
     return render(request, "coming_soon.html")
-
-
-def redirect_calc(request):
-    return redirect("calc_mortgage", permanent=False)
 
 
 @require_safe

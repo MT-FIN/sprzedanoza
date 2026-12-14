@@ -541,3 +541,10 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); marg
 .city-card .up { color: var(--accent); font-weight: 700; }
 .city-card .down { color: var(--negative); font-weight: 700; }
 .results { display: flex; flex-direction: column; gap: 8px; }
+
+/* --- strona zbiorcza kalkulatorów --- */
+.calcs-hub .ccard { box-shadow: 0 12px 32px rgba(11,22,38,.10); }
+.ccard h2.t { margin: 0; }
+.cap-t td.md + td.md { padding-left: 12px; }
+.cap-t th:last-child { padding-left: 12px; }
+@media (max-width: 560px) { .cap-t .idx { display: none; } }

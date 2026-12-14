@@ -160,9 +160,9 @@ def calc_mortgage(request):
     rate = float(param("mortgage_rate_example", 7.0))
     ctx = {"price": cena, "rate": rate, "city_median": median, "city": city, "price_50": price,
            "partner_url": settings.PARTNER_MORTGAGE_URL,
-           "meta": {"title": "Kalkulator raty kredytu hipotecznego i zdolności kredytowej" + SUFFIX,
-                    "description": "Policz ratę kredytu hipotecznego, łączny koszt odsetek i orientacyjną zdolność "
-                                   "kredytową. Ceny mieszkań z aktów notarialnych.",
+           "meta": {"title": "Kalkulator raty kredytu hipotecznego" + SUFFIX,
+                    "description": "Policz ratę kredytu hipotecznego, łączny koszt odsetek i harmonogram spłaty. "
+                                   "Cenę mieszkania podpowiedzą mediany z aktów notarialnych.",
                     "canonical": absolute("/kalkulatory/rata-kredytu/"),
                     "robots": "index, follow" if settings.SITE_PUBLIC else "noindex, follow"}}
     if city:
@@ -170,6 +170,92 @@ def calc_mortgage(request):
         ctx["area_links"] = data.city_cards(is_preview(request))
         ctx["city_url"] = site.link(data.area_path(city))
     return render(request, "site/calc_mortgage.html", ctx)
+
+
+CAPACITY_FAQ = [
+    {"q": "Jak banki liczą zdolność kredytową?",
+     "a": "Bank sprawdza, jaką część dochodu netto pochłoną raty wszystkich kredytów, i porównuje to ze swoim "
+          "limitem. Odejmuje koszty utrzymania gospodarstwa, liczy ratę przy wyższym oprocentowaniu niż obecne "
+          "(na wypadek wzrostu stóp) i bierze pod uwagę rodzaj umowy oraz historię w BIK. Każdy bank robi to "
+          "według własnych zasad, dlatego wyniki w bankach się różnią."},
+    {"q": "Co obniża zdolność kredytową?",
+     "a": "Inne raty, a także limity na kartach kredytowych i w koncie – bank wlicza je nawet wtedy, gdy z nich "
+          "nie korzystasz. Do tego większa liczba osób na utrzymaniu, krótszy okres kredytowania i niższy albo "
+          "nieregularny dochód."},
+    {"q": "Jak zwiększyć zdolność kredytową?",
+     "a": "Wydłużyć okres kredytowania, spłacić albo zamknąć nieużywane karty i limity, wziąć kredyt razem "
+          "z drugą osobą o stałym dochodzie. Większy wkład własny nie zwiększa zdolności, ale pozwala kupić "
+          "droższe mieszkanie przy tej samej kwocie kredytu."},
+    {"q": "Skąd wiadomo, ile m² kupię w danej dzielnicy?",
+     "a": "Dzielimy cenę mieszkania, na jaką Cię stać, przez medianę ceny za m² z transakcji z ostatnich "
+          "12 miesięcy w dzielnicy. Mediany liczymy z aktów notarialnych w Rejestrze Cen Nieruchomości. "
+          "W połowie transakcji m² kosztował mniej, w połowie więcej."},
+]
+
+
+def capacity_input(request, key, default, lo, hi):
+    try:
+        v = float(request.GET.get(key, default))
+        return v if lo <= v <= hi else default
+    except ValueError:
+        return default
+
+
+@require_safe
+def calc_capacity(request):
+    if not site_open(request):
+        raise Http404
+    _, median, city = default_price()
+    rate = float(param("mortgage_rate_example", 7.0))
+    inputs = {"income": int(capacity_input(request, "dochod", 12000, 0, 1_000_000)),
+              "other": int(capacity_input(request, "raty", 0, 0, 1_000_000)), "years": 25, "rate": rate}
+    res = costs.credit_capacity(inputs["income"], inputs["other"], rate, inputs["years"])
+    if median:
+        res["m2_city"] = res["budget"] / median
+    districts = []
+    if city:
+        site = data.Site(city, is_preview(request))
+        districts = data.district_prices(site)
+        top = max((res["budget"] / d["median"] for d in districts), default=0)
+        for d in districts:
+            d["m2"] = res["budget"] / d["median"]
+            d["fits"] = round(d["m2"]) >= 50  # wyróżnienie wierszy, jak w calc.js
+            d["w"] = round(d["m2"] / top * 100, 1) if top else 0
+    ctx = {"in": inputs, "res": res, "city": city, "city_median": median, "districts": districts,
+           "down_pct": int(costs.CAPACITY_DOWN * 100), "dsti_pct": int(costs.CAPACITY_DSTI * 100),
+           "partner_url": settings.PARTNER_MORTGAGE_URL, "faq": CAPACITY_FAQ,
+           "meta": calc_meta("/kalkulatory/zdolnosc-kredytowa/", "Kalkulator zdolności kredytowej – ile pożyczysz "
+                             "i ile m² kupisz",
+                             "Sprawdź orientacyjną zdolność kredytową i zobacz, ile metrów mieszkania kupisz za tę "
+                             "kwotę w każdej dzielnicy – według cen z aktów notarialnych.", CAPACITY_FAQ)}
+    if city:
+        ctx["city_url"] = site.link(data.area_path(city))
+    return render(request, "site/calc_capacity.html", ctx)
+
+
+CALCULATORS = [
+    {"url": "/kalkulatory/rata-kredytu/", "g": "%", "t": "Rata kredytu",
+     "d": "Miesięczna rata, odsetki i harmonogram spłaty kredytu hipotecznego."},
+    {"url": "/kalkulatory/zdolnosc-kredytowa/", "g": "≈", "t": "Zdolność kredytowa",
+     "d": "Ile możesz pożyczyć i ile m² kupisz za tę kwotę w poszczególnych dzielnicach."},
+    {"url": "/kalkulatory/koszty-zakupu/", "g": "zł", "t": "Koszty zakupu",
+     "d": "Podatek PCC, taksa notarialna, wpisy do księgi wieczystej i prowizja pośrednika."},
+    {"url": "/kalkulatory/oplacalnosc-najmu/", "g": "↻", "t": "Opłacalność najmu",
+     "d": "Rentowność brutto i netto, okres zwrotu i wynik miesięczny przy kredycie."},
+]
+
+
+@require_safe
+def calc_index(request):
+    if not site_open(request):
+        raise Http404
+    return render(request, "site/calc_index.html", {
+        "calculators": CALCULATORS,
+        "meta": {"title": "Kalkulatory kredytu hipotecznego i zakupu mieszkania" + SUFFIX,
+                 "description": "Darmowe kalkulatory dla kupujących mieszkanie: rata kredytu, zdolność kredytowa, "
+                                "koszty zakupu i opłacalność najmu – z cenami z aktów notarialnych.",
+                 "canonical": absolute("/kalkulatory/"),
+                 "robots": "index, follow" if settings.SITE_PUBLIC else "noindex, follow"}})
 
 
 def price_param(request, default):
@@ -387,8 +473,8 @@ def search_page(request):
 def sitemap(request):
     pages = Page.objects.filter(status=Page.Status.APPROVED, eligible=True, needs_review=False) \
         if settings.SITE_PUBLIC else Page.objects.none()
-    urls = [absolute(p) for p in ("/", "/metodologia/", "/kalkulatory/rata-kredytu/",
-                                  "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/")
+    urls = [absolute(p) for p in ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/",
+                                  "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/")
                     + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())] \
         if settings.SITE_PUBLIC else []
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',

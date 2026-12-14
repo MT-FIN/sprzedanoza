@@ -475,6 +475,17 @@ def street_context(street, site):
     return ctx
 
 
+def district_prices(site):
+    """Dzielnice miasta z medianą R12 (od najtańszej) – tabela „ile m² kupisz” w kalkulatorze zdolności."""
+    if not site.until:
+        return []
+    areas = list(Area.objects.filter(city=site.city, kind=Area.Kind.DISTRICT).defer("geom"))
+    stats = site.r12(areas)
+    rows = [{"name": a.label, "url": site.link(area_path(a)), "median": stats[a.id].median}
+            for a in areas if a.id in stats]
+    return sorted(rows, key=lambda r: r["median"])
+
+
 def city_cards(preview):
     """Kafelki miast na stronie głównej."""
     out = []
