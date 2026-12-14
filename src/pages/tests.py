@@ -624,3 +624,15 @@ class StreetNameTests(TestCase):
         city = Area.objects.create(kind="miasto", name="Warszawa", slug="warszawa", geom=square(0, 0), dataset=ds)
         st = Street(city=city, simc="1", ulic="1", name="Aleja Pokoju", prefix="al.", slug="aleja-pokoju", dataset=ds)
         self.assertEqual((st.label, st.phrase), ("al. Pokoju", "przy al. Pokoju"))
+
+
+class AdsenseMetaTests(TestCase):
+    def test_meta_tag_without_ads(self):
+        from django.test import override_settings
+        with override_settings(ADSENSE_CLIENT="ca-pub-123", ADS_MODE="off", SITE_PUBLIC=True):
+            r = self.client.get("/metodologia/")
+        self.assertContains(r, '<meta name="google-adsense-account" content="ca-pub-123">')
+        self.assertNotContains(r, "adsbygoogle")
+        with override_settings(ADSENSE_CLIENT="", SITE_PUBLIC=True):
+            r = self.client.get("/metodologia/")
+        self.assertNotContains(r, "google-adsense-account")

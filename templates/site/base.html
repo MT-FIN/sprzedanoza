@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="{% static 'site/fonts/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'site/css/site.css' %}">
   {% if meta.jsonld %}<script type="application/ld+json">{{ meta.jsonld|safe }}</script>{% endif %}
+  {% if ADSENSE_CLIENT|slice:":7" == "ca-pub-" %}<meta name="google-adsense-account" content="{{ ADSENSE_CLIENT }}">{% endif %}
   {% if ADS_MODE == "adsense" and ADSENSE_CLIENT %}<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ ADSENSE_CLIENT }}" crossorigin="anonymous"></script>{% endif %}
   {% block head %}{% endblock %}
 </head>
