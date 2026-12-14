@@ -36,7 +36,8 @@ def get_page(request, path):
         if old and old.redirect_to:
             raise RedirectTo(old.redirect_to.path)
         raise Http404
-    if not (is_preview(request) or (settings.SITE_PUBLIC and page.status == Page.Status.APPROVED)):
+    # Zatwierdzona strona, która spadła poniżej progu transakcji (eligible=False), znika do czasu, aż znów go przekroczy.
+    if not (is_preview(request) or (settings.SITE_PUBLIC and page.status == Page.Status.APPROVED and page.eligible)):
         raise Http404
     return page
 

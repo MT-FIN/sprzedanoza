@@ -225,6 +225,15 @@ class SitePagesTests(TestCase):
         self.assertIn("/krakow/", self.client.get("/sitemap.xml").content.decode())
 
     @override_settings(SITE_PUBLIC=True)
+    def test_approved_page_below_threshold_hidden(self):
+        Page.objects.filter(path="/krakow/osiedle/zablocie/").update(status="approved", needs_review=False)
+        self.assertEqual(self.client.get("/krakow/osiedle/zablocie/").status_code, 200)
+        Page.objects.filter(path="/krakow/osiedle/zablocie/").update(eligible=False)
+        from config.middleware import clear_page_cache
+        clear_page_cache()
+        self.assertEqual(self.client.get("/krakow/osiedle/zablocie/").status_code, 404)
+
+    @override_settings(SITE_PUBLIC=True)
     def test_suggest_lists_only_visible(self):
         Page.objects.filter(path="/krakow/osiedle/zablocie/").update(status="approved", needs_review=False)
         names = [x["name"] for x in self.client.get("/szukaj/podpowiedzi?q=zab").json()["results"]]
