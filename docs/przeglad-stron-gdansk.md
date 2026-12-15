@@ -30,3 +30,16 @@ Granice: 35 dzielnic (jednostek pomocniczych) z Otwartych Danych Gdańsk, CC BY,
 - **Wyspa Spichrzów i Stocznia:** /lakowa/ (22 549), /stara-stocznia/ (22 447), /kamienna-grobla/ (22 347), /szafarnia/ (20 282).
 - **Drogie dzielnice:** Aniołki 18 662 (86 transakcji, nowe inwestycje przy centrum), Siedlce, Brzeźno, Oliwa – +34–47% wobec miasta.
 - **Al. Grunwaldzka** (12 763 zł/m², −18% wobec Wrzeszcza Górnego): 2% rynku pierwotnego wobec 54% w dzielnicy – blok „Co wpływa na cenę” to wyjaśnia.
+
+## Zatwierdzenie (16.12.2026)
+
+- Kontrola tekstów wszystkich 206 stron na serwerze: bez trafień.
+- Przegląd w przeglądarce: miasto, Wrzeszcz Górny, al. Grunwaldzka, ul. Jaglana (notka 96% spod jednego adresu), ul. Bursztynowa, ul. Starowiejska, ul. Mariana Hemara.
+- Nazwy jednowyrazowe z końcówką -ana (ul. Jaglana) zostają w mianowniku po skrócie – zgodnie z zasadą „odmieniamy tylko pewne końcówki”.
+- Zatwierdzono 206 stron (bez zablokowanych). Gdańsk publiczny: strona główna, „Sprawdź cenę”, mapa strony (1682 adresy).
+
+## Świeższe źródło danych
+
+- Krajowy WFS GUGiK: 0 rekordów lokali dla TERYT 2261 po 28.02.2026 (sprawdzone 16.12.2026). Pliki GeoPackage z geoportal.gov.pl pochodzą według GUGiK z tego samego zbioru.
+- Miasto Gdańsk publikuje **co tydzień** cały RCN w GML w Otwartych Danych Gdańsk (CKAN `ckan.multimediagdansk.pl`, zbiór `rejestr-cen-nieruchomosci`). Ostatni plik: `RCN_MGdansk_15122026.zip`, 263 MB, z 15.12.2026.
+- Import wymaga osobnego czytnika GML (schemat RCN z rozporządzenia) zamiast WFS; do decyzji.
