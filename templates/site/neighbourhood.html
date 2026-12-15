@@ -38,7 +38,7 @@
           {% for c in compare %}<div><div class="v">{{ c.value }}</div><i style="height:{{ c.h }}%;background:{{ c.color }}"></i></div>{% endfor %}
         </div>
         <div class="vlabels" aria-hidden="true">{% for c in compare %}<div><span{% if c.strong %} style="font-weight:700"{% endif %}>{{ c.label }}</span><small>{{ c.sub }}</small></div>{% endfor %}</div>
-        <div class="cap">Mediany zł/m², 12 miesięcy do {{ until|pl_date }} · oś od zera{% for v in vs %} · {{ v.diff|pl_pct }} vs {{ v.area.label }}{% endfor %}</div>
+        <div class="cap">Mediany zł/m², 12 miesięcy do {{ until|pl_date }} · oś od zera{% for v in vs %} · {{ v.diff|pl_pct }} vs {{ v.name }}{% endfor %}</div>
       </section>{% endif %}
 
       {% if year_bars %}<section class="card" aria-labelledby="tr-h" style="gap:16px">

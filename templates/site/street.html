@@ -15,7 +15,7 @@
       </div>
       <div class="strip">
         <div><div class="k">Transakcje · 24 mies.</div><div class="v">{{ stat.n|pl_int }}</div></div>
-        {% for v in vs %}<div><div class="k">vs {{ v.area.label }}</div><div class="v{% if v.diff < 0 %} down{% endif %}">{{ v.diff|pl_pct }}</div></div>{% endfor %}
+        {% for v in vs %}<div><div class="k">vs {{ v.name }}</div><div class="v{% if v.diff < 0 %} down{% endif %}">{{ v.diff|pl_pct }}</div></div>{% endfor %}
       </div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center">

@@ -8,7 +8,7 @@
     <div class="lead">Mediana ceny za m² · {{ m.desc }} · ostatnie 12 miesięcy</div>
     <div class="big">{{ m.stat.median|pl_int }}<span class="unit">zł/m²</span></div>
   </div>
-  {% if vs and forloop.first %}<div class="pills">{% for v in vs %}<span class="pill"><strong>{{ v.diff|pl_pct }}</strong> vs {{ v.area.label }}</span>{% endfor %}</div>{% endif %}
+  {% if vs and forloop.first %}<div class="pills">{% for v in vs %}<span class="pill"><strong>{{ v.diff|pl_pct }}</strong> vs {{ v.name }}</span>{% endfor %}</div>{% endif %}
   <div class="stack">
     <div class="half">Połowa transakcji: <strong>{{ m.stat.q1|pl_int }} – {{ m.stat.q3|pl_int }} zł/m²</strong></div>
     {% if show_range %}<div class="rangebar" aria-hidden="true">

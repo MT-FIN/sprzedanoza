@@ -394,6 +394,7 @@ def area_context(area, site):
     pstats = site.r12(parents) if parents else {}
     ctx["vs"] = [{"area": p, "stat": pstats[p.id], "diff": diff_pct(s.median, pstats[p.id].median),
                   "url": site.link(area_path(p))} for p in parents if p.id in pstats]
+    name_vs(ctx["vs"], own=area.label)
     # osiedle porównujemy z dzielnicą, dzielnicę z miastem
     ref = next((p for p in parents if p.id in pstats), None)
     ctx["factors"] = price_factors(site, ref, here_label=area.label,
@@ -506,6 +507,14 @@ def minimap(area, width=300, height=220):
             "name": area.label, "lx": f"{lx:.0f}", "ly": f"{ly:.0f}"}
 
 
+def name_vs(vs, own=None):
+    """Podpis „vs …”; osiedle i dzielnica o tej samej nazwie (Stare Miasto w Poznaniu) dostają rodzaj."""
+    labels = [v["area"].label for v in vs] + ([own] if own else [])
+    for v in vs:
+        a = v["area"]
+        v["name"] = f"{a.kind} {a.label}" if labels.count(a.label) > 1 else a.label
+
+
 UNIFORM_SPREAD = 0.05  # P90/P10 − 1, do którego ceny ulicy uznajemy za jeden cennik (program mieszkaniowy, jedna inwestycja)
 CONCENTRATION = 0.60  # udział transakcji spod jednego adresu, od którego ostrzegamy już w nagłówku strony ulicy
 
@@ -525,6 +534,7 @@ def street_context(street, site):
         ctx["badge"] = site.badge(s.n, window=24)
         ctx["vs"] = [{"area": a, "diff": diff_pct(s.median, rs[a.id].median)} for a in (nb, ds)
                      if a is not None and a.id in rs]
+        name_vs(ctx["vs"])
         ctx["compare"] = compare_bars(
             [(street.label, "ulica", s.median, "#1F4FD1", True)]
             + [(f"{a.label} ({a.kind})", "", rs[a.id].median, c, False)

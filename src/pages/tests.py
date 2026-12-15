@@ -1,4 +1,4 @@
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 
 
 class LaunchGuardTests(TestCase):
@@ -729,3 +729,15 @@ class SplitStreetsTests(TestCase):
         self.assertEqual(parts[0].phrase, "przy ul. Wspólnej")
         self.assertEqual(Unit.objects.filter(street=parts[1]).count(), 2)
         self.assertEqual(Unit.objects.filter(street=parts[0]).count(), 2)
+
+
+class NameVsTests(SimpleTestCase):
+    def test_same_name_gets_kind(self):
+        from types import SimpleNamespace as NS
+        from pages.data import name_vs
+        vs = [{"area": NS(label="Stare Miasto", kind="osiedle")}, {"area": NS(label="Stare Miasto", kind="dzielnica")}]
+        name_vs(vs)
+        self.assertEqual([v["name"] for v in vs], ["osiedle Stare Miasto", "dzielnica Stare Miasto"])
+        vs = [{"area": NS(label="Wawer", kind="dzielnica")}, {"area": NS(label="Warszawa", kind="miasto")}]
+        name_vs(vs, own="Wawer")
+        self.assertEqual([v["name"] for v in vs], ["dzielnica Wawer", "Warszawa"])
