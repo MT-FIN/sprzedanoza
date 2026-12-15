@@ -1,0 +1,38 @@
+# Odmiana nazw obszarów do tytułów: rodzaj<TAB>nazwa<TAB>fraza z przyimkiem. Ładowanie: manage.py load_locatives --city gdansk
+# Gdańsk: 35 dzielnic (jednostek pomocniczych) bez podziału na osiedla. Nazwy złożone z 3–4 członów: „w dzielnicy …”.
+miasto	Gdańsk	w Gdańsku
+dzielnica	Aniołki	na Aniołkach
+dzielnica	Brzeźno	w Brzeźnie
+dzielnica	Brętowo	na Brętowie
+dzielnica	Chełm	na Chełmie
+dzielnica	Jasień	na Jasieniu
+dzielnica	Kokoszki	na Kokoszkach
+dzielnica	Krakowiec–Górki Zachodnie	w dzielnicy Krakowiec–Górki Zachodnie
+dzielnica	Letnica	w Letnicy
+dzielnica	Matarnia	w Matarni
+dzielnica	Młyniska	na Młyniskach
+dzielnica	Nowy Port	w Nowym Porcie
+dzielnica	Oliwa	w Oliwie
+dzielnica	Olszynka	na Olszynce
+dzielnica	Orunia Górna–Gdańsk Południe	w dzielnicy Orunia Górna–Gdańsk Południe
+dzielnica	Orunia–Św. Wojciech–Lipce	w dzielnicy Orunia–Św. Wojciech–Lipce
+dzielnica	Osowa	na Osowej
+dzielnica	Piecki–Migowo	na Pieckach-Migowie
+dzielnica	Przeróbka	na Przeróbce
+dzielnica	Przymorze Małe	na Przymorzu Małym
+dzielnica	Przymorze Wielkie	na Przymorzu Wielkim
+dzielnica	Rudniki	w Rudnikach
+dzielnica	Siedlce	w Siedlcach
+dzielnica	Stogi	na Stogach
+dzielnica	Strzyża	w Strzyży
+dzielnica	Suchanino	na Suchaninie
+dzielnica	Ujeścisko–Łostowice	na Ujeścisku-Łostowicach
+dzielnica	VII Dwór	na VII Dworze
+dzielnica	Wrzeszcz Dolny	we Wrzeszczu Dolnym
+dzielnica	Wrzeszcz Górny	we Wrzeszczu Górnym
+dzielnica	Wyspa Sobieszewska	na Wyspie Sobieszewskiej
+dzielnica	Wzgórze Mickiewicza	na Wzgórzu Mickiewicza
+dzielnica	Zaspa Młyniec	na Zaspie-Młyniec
+dzielnica	Zaspa Rozstaje	na Zaspie-Rozstaje
+dzielnica	Śródmieście	w Śródmieściu
+dzielnica	Żabianka–Wejhera–Jelitkowo–Tysiąclecia	w dzielnicy Żabianka–Wejhera–Jelitkowo–Tysiąclecia

@@ -741,3 +741,13 @@ class NameVsTests(SimpleTestCase):
         vs = [{"area": NS(label="Wawer", kind="dzielnica")}, {"area": NS(label="Warszawa", kind="miasto")}]
         name_vs(vs, own="Wawer")
         self.assertEqual([v["name"] for v in vs], ["dzielnica Wawer", "Warszawa"])
+
+
+class StreetPhraseTests(SimpleTestCase):
+    def test_avenues_and_noun_genitives(self):
+        from geo.grammar import street_phrase
+        self.assertEqual(street_phrase("al.", "Grunwaldzka"), "przy al. Grunwaldzkiej")
+        self.assertEqual(street_phrase("ul.", "Pawia"), "przy ul. Pawiej")
+        self.assertEqual(street_phrase("al.", "Wyzwolenia"), "przy al. Wyzwolenia")
+        self.assertEqual(street_phrase("ul.", "Mangalia"), "przy ul. Mangalia")
+        self.assertEqual(street_phrase("al.", "Pokoju"), "przy al. Pokoju")

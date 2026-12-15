@@ -51,7 +51,7 @@
         <section class="card" aria-labelledby="por-h">
           <div class="sec-h"><div class="label">{{ sec.next }} / Porównanie</div><h2 id="por-h" class="h2 sm">{{ street.label }} na tle okolicy</h2></div>
           {% for c in compare %}<div class="hbar"><span{% if c.strong %} style="font-weight:700"{% endif %}>{{ c.label }}</span><b>{{ c.value }}</b><div aria-hidden="true"><i style="width:{{ c.w }}%;background:{{ c.color }}"></i></div></div>{% endfor %}
-          <div class="cap">zł/m² · ulica 24 mies., osiedle i dzielnica 12 mies. · oś od zera</div>
+          <div class="cap">zł/m² · ulica 24 mies., {% if neighbourhood %}osiedle i dzielnica{% else %}dzielnica{% endif %} 12 mies. · oś od zera</div>
         </section>
         {% if box %}<section class="card" aria-labelledby="roz-h">
           <div class="sec-h"><div class="label">{{ sec.next }} / Rozkład</div><h2 id="roz-h" class="h2 sm">Rozkład cen</h2></div>

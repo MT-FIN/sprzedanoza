@@ -15,15 +15,18 @@ Granice: 42 osiedla (jednostki pomocnicze) z danych Miasta Poznań – Zarządze
 45 z 158 stron ulic (≥ 90%: 16 – Firlika, Bergera, Łazienna, Masztowa, Miśnieńska, Gruchmanowej, Nadolnik, Podgórna, Solna, Taczaka, Wieruszowska, Wiktora Degi, Wilkońskich, Włościańska, Skowrońskiego, Wojciechowskiego). Każda ma notkę w nagłówku. Rekomendacja jak w pozostałych miastach: zatwierdzić z notką.
 
 ## B. Najważniejsze strony
-- [ ] /poznan/ (8363 transakcje)
-- [ ] /poznan/dzielnica/stare-miasto/ (2244, najtańsza dzielnica: 11 278 zł/m²)
-- [ ] /poznan/dzielnica/jezyce/ (2143, najdroższa: 12 277 zł/m²)
-- [ ] /poznan/dzielnica/grunwald/ (1912)
-- [ ] /poznan/dzielnica/nowe-miasto/ (1442)
-- [ ] /poznan/dzielnica/wilda/ (622)
+- [x] /poznan/ (8363 transakcje)
+- [x] /poznan/dzielnica/stare-miasto/ (2244, najtańsza dzielnica: 11 278 zł/m²)
+- [x] /poznan/dzielnica/jezyce/ (2143, najdroższa: 12 277 zł/m²)
+- [x] /poznan/dzielnica/grunwald/ (1912)
+- [x] /poznan/dzielnica/nowe-miasto/ (1442)
+- [x] /poznan/dzielnica/wilda/ (622)
 
 ## C. Nietypowe dane
 - **Jeden cennik (notka w nagłówku, decyzja 16.12.2026: zatwierdzić z notką):** /poznan/ulica/elzbiety-zawackiej/ (6165 zł/m², 56 transakcji) i /poznan/ulica/zolnierzy-wykletych/ (6169 zł/m², 27) na Strzeszynie – 80% cen w przedziale szerokim na 1–2%, najpewniej program mieszkaniowy. Notka „Ceny są prawie jednakowe…” pojawia się sama, gdy P90/P10 ≤ 5% (we wszystkich miastach dotyczy też /warszawa/ulica/polski-walczacej/, 4%).
 - **Drogo, centrum (apartamenty, jeden adres):** /poznan/ulica/podgorna/ (18 381), /stanislawa-taczaka/ (18 300), /solna/ (17 591), /sniadeckich/ (17 661).
 - **Tanio:** /poznan/osiedle/zegrze/ (8759 zł/m², −25% wobec miasta; bloki z lat 70.–80.).
 - **Mało transakcji:** /poznan/osiedle/warszawskie-pomet-maltanskie/ (27), /gluszyna/ (23).
+
+## Zatwierdzenie
+16.12.2026: przegląd (strona miasta, Jeżyce, ul. Podgórna w przeglądarce; teksty 200 stron skryptem na serwerze) i zatwierdzenie wszystkich 200 stron na prośbę właściciela. Przy przeglądzie poprawione podpisy porównań: osiedle i dzielnica o tej samej nazwie (Stare Miasto) mają rodzaj w podpisie („vs osiedle Stare Miasto”), a mapa dzielnicy porównuje z „całą dzielnicą”.

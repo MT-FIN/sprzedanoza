@@ -21,6 +21,8 @@ _PREFIX_WORD = {"ul.": "ul.", "al.": "al.", "pl.": "pl."}
 def adjective_genitive(word: str) -> str | None:
     low = word.lower()
     for end, repl in _ADJ_ENDINGS:
+        if end == "ia" and low.endswith(("nia", "cia", "lia")):  # Wyzwolenia, Zjednoczenia (dopełniacz), Mangalia (nazwa własna)
+            return None
         if low.endswith(end) and len(word) > len(end) + 2:
             return word[: -len(end)] + repl
     return None
@@ -35,7 +37,7 @@ def street_phrase(prefix: str, name: str) -> str:
     if short is None:  # rynek, rondo itp. – nazwa własna w mianowniku
         return f"– {name}"
     words = name.split()
-    if len(words) == 1 and prefix == "ul.":
+    if len(words) == 1 and prefix in ("ul.", "al."):  # ulica i aleja – rodzaj żeński: al. Grunwaldzka → Grunwaldzkiej
         gen = adjective_genitive(name)
         if gen:
             return f"przy {short} {gen}"

@@ -214,6 +214,8 @@ def boundary_source(code):
         return "PRG (GUGiK)"
     if code.startswith("um-wroclaw"):
         return "Geoportal Wrocławia"
+    if code.startswith("um-gdansk"):
+        return "Gmina Miasta Gdańska / Otwarte Dane Gdańsk (CC BY)"
     if code.startswith("um-poznan"):
         return "Miasto Poznań (pozyskane XII 2026, przetworzone)"
     return "© OpenStreetMap"

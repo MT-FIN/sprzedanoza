@@ -69,6 +69,11 @@ def size_bucket(m2):
     return bisect.bisect_right(SIZE_EDGES, m2)
 
 
+def local_key(nb, ds):
+    """Okolica odniesienia: osiedle, a w mieście bez osiedli (Gdańsk) – dzielnica."""
+    return ("o", nb) if nb is not None else ("d", ds)
+
+
 def city_factors(city, until):
     """Korekty za metraż i piętro dla miasta i rynku: cena za m² względem mediany osiedla w tym samym roku.
 
@@ -80,8 +85,9 @@ def city_factors(city, until):
         return out
     since = month_end(add_months(until.replace(day=1), -FACTOR_MONTHS))
     rows = list(Unit.objects.filter(is_clean=True, city=city, doc_date__gt=since, doc_date__lte=until)
-                .values_list("ppm", "floor", "area_m2", "market", "neighbourhood_id", "doc_date"))
+                .values_list("ppm", "floor", "area_m2", "market", "neighbourhood_id", "district_id", "doc_date"))
     groups = defaultdict(list)
+    rows = [(ppm, kond, m2, mk, local_key(nb, ds), d) for ppm, kond, m2, mk, nb, ds, d in rows]
     for ppm, _, _, market, nb, d in rows:
         groups[(nb, market, d.year)].append(float(ppm))
     ref = {k: st.median(v) for k, v in groups.items() if len(v) >= GROUP_MIN_N}
@@ -126,9 +132,9 @@ def trend_index(city, market, until):
         return out
     size_pts = city_factors(city, until)[market]["size"]
     since = month_end(add_months(until.replace(day=1), -FACTOR_MONTHS))
-    rows = [(float(ppm) / size_factor(size_pts, float(m2)), nb, quarter_start(d)) for ppm, m2, nb, d in
+    rows = [(float(ppm) / size_factor(size_pts, float(m2)), local_key(nb, ds), quarter_start(d)) for ppm, m2, nb, ds, d in
             Unit.objects.filter(is_clean=True, city=city, market=market, doc_date__gt=since, doc_date__lte=until)
-            .values_list("ppm", "area_m2", "neighbourhood_id", "doc_date")]
+            .values_list("ppm", "area_m2", "neighbourhood_id", "district_id", "doc_date")]
     by_nb = defaultdict(list)
     for v, nb, _ in rows:
         by_nb[nb].append(v)
@@ -289,7 +295,7 @@ def check(*, target, until, market, price, m2, floor=None, condition=None, extra
     modifiers = [
         {"k": "Trend cen", "v": eff(t_fx), "src": "dane",
          "d": f"transakcje przeliczone na ceny z {quarter_label(last_q) if last_q else 'ostatniego kwartału'} "
-              f"(zmiana cen na tych samych osiedlach {city.locative}, rynek {MARKETS[market]})"},
+              f"(zmiana cen {'na tych samych osiedlach' if city.city_areas.filter(kind=Area.Kind.NEIGHBOURHOOD).exists() else 'w tych samych dzielnicach'} {city.locative}, rynek {MARKETS[market]})"},
         {"k": f"Metraż {fmt_int(m2)} m²", "v": eff(s_fx), "src": "dane",
          "d": "mniejsze mieszkania są droższe za m², większe tańsze – korekta względem metrażu porównań"},
     ]
