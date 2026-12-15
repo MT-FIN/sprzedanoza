@@ -506,6 +506,7 @@ def minimap(area, width=300, height=220):
             "name": area.label, "lx": f"{lx:.0f}", "ly": f"{ly:.0f}"}
 
 
+UNIFORM_SPREAD = 0.05  # P90/P10 − 1, do którego ceny ulicy uznajemy za jeden cennik (program mieszkaniowy, jedna inwestycja)
 CONCENTRATION = 0.60  # udział transakcji spod jednego adresu, od którego ostrzegamy już w nagłówku strony ulicy
 
 
@@ -537,6 +538,9 @@ def street_context(street, site):
             # podpisy P10/P90 schodzą rząd niżej, gdy nachodziłyby na Q1/Q3 (pozycje w % szerokości)
             ctx["box"]["lo10"] = float(pos(s.q1)) - float(pos(s.p10)) < 14
             ctx["box"]["lo90"] = float(pos(s.p90)) - float(pos(s.q3)) < 14
+        if s.p10 is not None and s.p90 is not None and s.p10 > 0 and s.p90 / s.p10 - 1 <= UNIFORM_SPREAD:
+            ctx["uniform"] = {"p10": fmt_int(s.p10), "p90": fmt_int(s.p90),
+                              "spread": max(1, round((s.p90 / s.p10 - 1) * 100))}
         ctx["estimate"] = estimate(s)
         ref = next((a for a in (nb, ds, site.city) if a is not None and a.id in rs), None)
         here = factors.composition("R24", site.until, street=street)

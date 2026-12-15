@@ -23,7 +23,7 @@ Granice: 42 osiedla (jednostki pomocnicze) z danych Miasta Poznań – Zarządze
 - [ ] /poznan/dzielnica/wilda/ (622)
 
 ## C. Nietypowe dane
-- **Rekomendacja: zostawić w szkicach** /poznan/ulica/elzbiety-zawackiej/ (6165 zł/m², 56 transakcji) i /poznan/ulica/zolnierzy-wykletych/ (6169 zł/m², 27) na Strzeszynie: ceny 6026–6193 zł/m², rozrzut poniżej 3% przy 2–3 adresach – wygląda na program mieszkaniowy ze sztywnym cennikiem, a nie ceny rynkowe. (Strony osiedla Strzeszyn to nie dotyczy, ale te transakcje obniżają jego medianę.)
+- **Jeden cennik (notka w nagłówku, decyzja 16.12.2026: zatwierdzić z notką):** /poznan/ulica/elzbiety-zawackiej/ (6165 zł/m², 56 transakcji) i /poznan/ulica/zolnierzy-wykletych/ (6169 zł/m², 27) na Strzeszynie – 80% cen w przedziale szerokim na 1–2%, najpewniej program mieszkaniowy. Notka „Ceny są prawie jednakowe…” pojawia się sama, gdy P90/P10 ≤ 5% (we wszystkich miastach dotyczy też /warszawa/ulica/polski-walczacej/, 4%).
 - **Drogo, centrum (apartamenty, jeden adres):** /poznan/ulica/podgorna/ (18 381), /stanislawa-taczaka/ (18 300), /solna/ (17 591), /sniadeckich/ (17 661).
 - **Tanio:** /poznan/osiedle/zegrze/ (8759 zł/m², −25% wobec miasta; bloki z lat 70.–80.).
 - **Mało transakcji:** /poznan/osiedle/warszawskie-pomet-maltanskie/ (27), /gluszyna/ (23).

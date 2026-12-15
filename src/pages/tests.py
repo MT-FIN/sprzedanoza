@@ -231,6 +231,15 @@ class SitePagesTests(TestCase):
         self.assertContains(r, "78% transakcji to lokale spod jednego adresu")
         self.assertContains(r, "najpewniej jedna inwestycja deweloperska (75% transakcji z rynku pierwotnego)")
 
+    def test_uniform_price_note(self):
+        self.client.force_login(self.staff)
+        self.assertNotContains(self.client.get("/krakow/ulica/mysliwska/"), "Ceny są prawie jednakowe")
+        PriceStat.objects.filter(street=self.street).update(p10_ppm=6030, p25_ppm=6060, median_ppm=6100,
+                                                            p75_ppm=6140, p90_ppm=6190)
+        r = self.client.get("/krakow/ulica/mysliwska/")
+        self.assertContains(r, "80% transakcji mieści się w przedziale 6030–6190 zł/m²")
+        self.assertContains(r, "różnica ok. 3%")
+
     @override_settings(SITE_PUBLIC=True)
     def test_public_only_approved(self):
         self.assertEqual(self.client.get("/krakow/").status_code, 404)  # szkic
