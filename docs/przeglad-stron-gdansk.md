@@ -6,7 +6,7 @@ Import lokalny (16.12.2026): 169 431 lokali z RCN (usługa krajowa podaje 173 59
 
 Mediana R12 (III 2025 – II 2026) miasta 12 660 zł/m² (n = 8666, +5,5% r/r); pierwotny 12 061 (n 4442), wtórny 13 102 (n 4224). Rynek pierwotny tańszy od wtórnego, bo nowe inwestycje powstają głównie na południu i zachodzie (Jasień, Łostowice, Gdańsk Południe), a wtórny obejmuje drogi pas nadmorski i centrum.
 
-Strony: 206 szkiców – miasto 1, dzielnice 32 z 35 (VII Dwór, Wyspa Sobieszewska, Przeróbka… – za mało transakcji w R12 przy progu dla stron mają tylko część), ulice 173.
+Strony: 206 szkiców – miasto 1, dzielnice 32 z 35 (Krakowiec–Górki Zachodnie, Rudniki i Wzgórze Mickiewicza – za mało transakcji), ulice 173.
 
 Granice: 35 dzielnic (jednostek pomocniczych) z Otwartych Danych Gdańsk, CC BY, stan 6.11.2024. Atrybucja w podpisie mapy, stopce i metodologii. **Gdańsk nie ma osiedli** (brak źródła granic), więc hierarchia to miasto → dzielnica → ulica. Dzielnice są małe – wielkością jak osiedla w innych miastach.
 
