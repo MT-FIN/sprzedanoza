@@ -59,11 +59,22 @@ class Command(BaseCommand):
         # wycofanie to decyzja człowieka (np. duplikat dzielnicy) – strony pod tą ścieżką nie zakładamy ponownie
         retired = set(Page.objects.filter(status=Page.Status.RETIRED, path__startswith=f"/{city.slug}/")
                       .values_list("path", flat=True))
-        created = updated = 0
+        created = updated = moved = 0
+        taken = set(Page.objects.filter(path__startswith=f"/{city.slug}/").values_list("path", flat=True))
         for area, street, kind, path in subjects:
             n = area_n.get(area.id, 0) if area else street_n.get(street.id, 0)
             eligible = n >= threshold
             page = live.get((area.id if area else None, street.id if street else None))
+            if page is not None and page.path != path and path not in taken:
+                # zmiana slugu (np. poprawka „Piecki–Migowo” → piecki-migowo): strona przechodzi pod nowy adres
+                # z zachowanym statusem, a stary adres zostaje jako wycofana strona z przekierowaniem 301
+                old_path = page.path
+                page.path = path
+                page.save(update_fields=["path"])
+                Page.objects.create(kind=kind, area=area, street=street, path=old_path, status=Page.Status.RETIRED,
+                                    redirect_to=page, eligible=False)
+                taken.add(path)
+                moved += 1
             if page is None:
                 if not eligible or path in retired:
                     continue  # strony bez danych nie tworzymy
@@ -81,5 +92,5 @@ class Command(BaseCommand):
             summary[kind][0] += 1
             summary[kind][1] += el
         self.stdout.write(self.style.SUCCESS(
-            f"{city.name}: nowe {created}, zaktualizowane {updated}; "
+            f"{city.name}: nowe {created}, zaktualizowane {updated}, przeniesione pod nowy adres {moved}; "
             + ", ".join(f"{k}: {v[1]}/{v[0]} kwalifikuje się" for k, v in sorted(summary.items()))))

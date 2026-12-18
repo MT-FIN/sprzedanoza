@@ -206,6 +206,22 @@ class SitePagesTests(TestCase):
         call_command("refresh_pages", city="krakow", stdout=StringIO())  # nie zakłada strony ponownie
         self.assertEqual(Page.objects.filter(area=self.nb).exclude(status="retired").count(), 0)
 
+    def test_slug_change_moves_page_with_301(self):
+        from io import StringIO
+        from django.core.management import call_command
+        page = Page.objects.get(area=self.district)
+        page.status = Page.Status.APPROVED
+        page.save()
+        Area.objects.filter(pk=self.district.pk).update(slug="podgorze-nowe")
+        call_command("refresh_pages", city="krakow", stdout=StringIO())
+        page.refresh_from_db()
+        self.assertEqual((page.path, page.status), ("/krakow/dzielnica/podgorze-nowe/", "approved"))
+        old = Page.objects.get(path="/krakow/dzielnica/podgorze/")
+        self.assertEqual((old.status, old.redirect_to_id), ("retired", page.id))
+        self.client.force_login(self.staff)
+        r = self.client.get("/krakow/dzielnica/podgorze/")
+        self.assertEqual((r.status_code, r["Location"]), (301, "/krakow/dzielnica/podgorze-nowe/"))
+
     def test_capacity_districts(self):
         self.client.force_login(self.staff)
         r = self.client.get("/kalkulatory/zdolnosc-kredytowa/")

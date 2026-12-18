@@ -1,6 +1,7 @@
 """Cotygodniowa aktualizacja wszystkich aktywnych zasilań (timer systemd na serwerze).
 
-Dla każdego Feed z is_active=True i przypisanym miastem: pobranie ostatnich 12 miesięcy z WFS i pełny łańcuch
+Dla każdego Feed z is_active=True i przypisanym miastem: pobranie ostatnich 12 miesięcy z WFS (albo nowego pliku GML
+powiatu, gdy Feed.gml_dataset jest ustawione) i pełny łańcuch
 przeliczeń aż do stron. Błąd jednego powiatu nie zatrzymuje pozostałych; na końcu kod wyjścia ≠ 0,
 żeby systemd i healthchecks.io zgłosiły problem.
 """
@@ -29,7 +30,8 @@ class Command(BaseCommand):
         failed = []
         for feed in feeds:
             teryt, city = feed.teryt_powiat, feed.city.slug
-            steps = [] if o["skip_fetch"] else [("fetch_rcn", {"teryt": teryt, "city": city})]
+            fetch = ("import_rcn_gml", {"teryt": teryt}) if feed.gml_dataset else ("fetch_rcn", {"teryt": teryt, "city": city})
+            steps = [] if o["skip_fetch"] else [fetch]
             steps += [
                 ("normalize_rcn", {"teryt": teryt}),
                 ("geocode_units", {"city": city}),

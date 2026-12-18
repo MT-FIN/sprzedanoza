@@ -76,6 +76,9 @@ class Site:
     def __init__(self, city, preview):
         self.city, self.preview = city, preview
         self.until = data_until(city)
+        # podpis źródła przy dacie: plik powiatu (np. Otwarte Dane Gdańsk) albo krajowa usługa GUGiK
+        gml = Feed.objects.filter(city=city).exclude(gml_dataset="").exists()
+        self.source = "RCN (Otwarte Dane Gdańsk)" if gml and city.slug == "gdansk" else "RCN (powiat)" if gml else "RCN (GUGiK)"
         self.prev_until = month_end(add_months(self.until.replace(day=1), -12)) if self.until else None
         pages = (Page.objects.filter(path__startswith=f"/{city.slug}/").exclude(status=Page.Status.RETIRED)
                  .values_list("path", "status", "eligible"))

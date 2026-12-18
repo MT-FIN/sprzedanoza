@@ -34,7 +34,7 @@ Szczegóły są w folderze `docs/`.
      Polityka prywatności i kontakt (8.12.2026) – czekają na dane administratora w `.env`.
      Narzędzie „Sprawdź cenę mieszkania” (`/sprawdz-cene/`, opis w `docs/strony.md`).
      **Start publiczny Krakowa: 14.12.2026** (SITE_PUBLIC=1, ADS_MODE=off do akceptacji AdSense, HSTS 1 rok; kopia `.env` sprzed startu na serwerze).
-     Warszawa publiczna (15.12.2026), Wrocław publiczny (15.12.2026), Poznań publiczny (16.12.2026, `docs/przeglad-stron-poznan.md`). Gdańsk publiczny (16.12.2026, `docs/przeglad-stron-gdansk.md`; 35 dzielnic bez osiedli, dane RCN z krajowego WFS tylko do 28.02.2026; miasto publikuje co tydzień pełny GML RCN w Otwartych Danych Gdańsk – ckan.multimediagdansk.pl, zbiór „rejestr-cen-nieruchomosci” – do ewentualnego importu); AdSense zweryfikowany, czeka na sprawdzenie.
+     Warszawa publiczna (15.12.2026), Wrocław publiczny (15.12.2026), Poznań publiczny (16.12.2026, `docs/przeglad-stron-poznan.md`). Gdańsk publiczny (16.12.2026, `docs/przeglad-stron-gdansk.md`; 35 dzielnic bez osiedli, krajowy WFS ma Gdańsk tylko do 28.02.2026, dlatego Gdańsk zasila co tydzień plik GML RCN z Otwartych Danych Gdańsk – `import_rcn_gml`, `Feed.gml_dataset`; lokalnie dane do 30.09.2026); AdSense zweryfikowany, czeka na sprawdzenie.
   4. Rozszerzanie o kolejne powiaty.
 
 ### 2. Serwis o GTA VI na PC (EN, trend) – ok. 20%

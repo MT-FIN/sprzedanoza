@@ -27,6 +27,10 @@ class Feed(models.Model):
                                   help_text="Ostatni pełny miesiąc danych – na stronach jako „dane do: …”.")
     history_from = models.DateField(null=True, blank=True)
     notes = models.TextField(blank=True)  # np. "Łódź: luka 2019 – VIII 2025"
+    # Źródło powiatowe zamiast krajowego WFS: adres API CKAN (package_show) zbioru z plikiem GML RCN,
+    # np. Gdańsk publikuje co tydzień cały rejestr (WFS GUGiK ma dla Gdańska ~9 mies. opóźnienia).
+    gml_dataset = models.URLField(max_length=300, blank=True)
+    gml_resource = models.CharField(max_length=300, blank=True)  # ostatnio zaimportowany plik (adres + data zmiany)
 
     def __str__(self):
         return f"{self.teryt_powiat} {self.name}"

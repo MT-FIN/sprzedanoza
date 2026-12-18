@@ -3,6 +3,7 @@
 Dwa niezależne problemy kompletności:
 1. Usługa krajowa WFS liczy rekordy w numberMatched, ale części nie wydaje (zależnie od powiatu i okresu,
    np. Kraków przed 2021, Warszawa 2019, Wrocław przed 2021) -> porównanie pobranych z n_source.
+   Przy zasilaniu z pliku GML powiatu (Feed.gml_dataset) ten problem nie występuje.
 2. Opóźnienie zasilania przez powiat (ostatnie miesiące niepełne także w źródle) -> porównanie wolumenu
    z medianą poprzednich kompletnych miesięcy.
 """
@@ -54,8 +55,12 @@ class Command(BaseCommand):
         def hits(month):
             return wfs.count_hits("lokale", feed.teryt_powiat, month.isoformat(), add_months(month, 1).isoformat())
 
-        with ThreadPoolExecutor(o["workers"]) as ex:
-            source = dict(zip(months, ex.map(hits, months)))
+        if feed.gml_dataset:
+            # źródło powiatowe GML to cały rejestr w jednym pliku – pobrane = zliczone; zostaje kontrola wolumenu
+            source = {m: counts.get(m, (0, 0))[0] for m in months}
+        else:
+            with ThreadPoolExecutor(o["workers"]) as ex:
+                source = dict(zip(months, ex.map(hits, months)))
 
         with transaction.atomic():
             FeedMonth.objects.filter(feed=feed).delete()

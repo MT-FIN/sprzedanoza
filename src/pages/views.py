@@ -83,6 +83,13 @@ def with_redirects(view):
             return view(request, *args, **kwargs)
         except RedirectTo as r:
             return redirect(r.path, permanent=True)
+        except Http404:
+            # obszar albo ulica zmieniła slug (stary adres nie wskazuje już żadnego obiektu) – wycofana strona z 301
+            old = Page.objects.filter(path=request.path, status=Page.Status.RETIRED,
+                                      redirect_to__isnull=False).select_related("redirect_to").first()
+            if old:
+                return redirect(old.redirect_to.path, permanent=True)
+            raise
     wrapped.__name__ = view.__name__
     return wrapped
 

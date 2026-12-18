@@ -30,7 +30,7 @@
     </div>
     <div class="legend-row">
       <div class="legend-items"><span><i class="lg-line" aria-hidden="true"></i>Mediana zł/m²</span>{% if t.bars %}<span><i class="lg-bar" aria-hidden="true"></i>Liczba transakcji</span>{% endif %}</div>
-      <span class="badge-light">Dane do {{ until|pl_date }} · RCN (GUGiK)</span>
+      <span class="badge-light">Dane do {{ until|pl_date }} · {{ site.source|default:"RCN (GUGiK)" }}</span>
     </div>
     <div class="summary">{{ t.summary }}</div>
     <details class="data"><summary>Pokaż dane w tabeli</summary>

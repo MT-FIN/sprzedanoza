@@ -95,8 +95,62 @@ class UtilTests(SimpleTestCase):
     def test_slug_pl(self):
         self.assertEqual(slug_pl("Łagiewniki-Borek Fałęcki"), "lagiewniki-borek-falecki")
         self.assertEqual(slug_pl("Św. Łazarz"), "sw-lazarz")
+        self.assertEqual(slug_pl("Orunia–Św. Wojciech–Lipce"), "orunia-sw-wojciech-lipce")
 
     def test_dates(self):
         self.assertEqual(add_months(date(2026, 1, 31), 1), date(2026, 2, 28))
         self.assertEqual(add_months(date(2026, 1, 1), -12), date(2025, 1, 1))
         self.assertEqual(month_end(date(2024, 2, 10)), date(2024, 2, 29))
+
+
+GML_SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
+<gml:FeatureCollection xmlns:rcn="https://geoportal.gov.pl/schemas/rcn/1.5" xmlns:gml="http://www.opengis.net/gml/3.2"
+  xmlns:xlink="http://www.w3.org/1999/xlink" gml:id="fc">
+<gml:featureMember><rcn:RCN_Transakcja gml:id="T1">
+  <rcn:IdRCN><rcn:RCN_IdentyfikatorIIP><rcn:przestrzenNazw>PL.PZGiK.0000.RCiWN</rcn:przestrzenNazw>
+  <rcn:lokalnyId>abc</rcn:lokalnyId><rcn:wersjaId>2026-10-01T10:00:00</rcn:wersjaId></rcn:RCN_IdentyfikatorIIP></rcn:IdRCN>
+  <rcn:oznaczenieTransakcji>1</rcn:oznaczenieTransakcji><rcn:rodzajTransakcji>1</rcn:rodzajTransakcji>
+  <rcn:rodzajRynku>2</rcn:rodzajRynku><rcn:stronaSprzedajaca>3</rcn:stronaSprzedajaca>
+  <rcn:stronaKupujaca>3</rcn:stronaKupujaca><rcn:cenaTransakcjiBrutto>508000.00</rcn:cenaTransakcjiBrutto>
+  <rcn:podstawaPrawna xlink:href="D1"/><rcn:nieruchomosc xlink:href="N1"/>
+</rcn:RCN_Transakcja></gml:featureMember>
+<gml:featureMember><rcn:RCN_Dokument gml:id="D1"><rcn:oznaczenieDokumentu>1/2026</rcn:oznaczenieDokumentu>
+  <rcn:dataSporzadzeniaDokumentu>2026-09-15</rcn:dataSporzadzeniaDokumentu>
+  <rcn:tworcaDokumentu>NOTARIUSZ</rcn:tworcaDokumentu></rcn:RCN_Dokument></gml:featureMember>
+<gml:featureMember><rcn:RCN_Nieruchomosc gml:id="N1"><rcn:rodzajNieruchomosci>4</rcn:rodzajNieruchomosci>
+  <rcn:rodzajPrawaDoNieruchomosci>3</rcn:rodzajPrawaDoNieruchomosci>
+  <rcn:udzialWPrawieDoNieruchomosci>1/1</rcn:udzialWPrawieDoNieruchomosci>
+  <rcn:cenaNieruchomosciBrutto>508000.00</rcn:cenaNieruchomosciBrutto><rcn:lokal xlink:href="L1"/>
+</rcn:RCN_Nieruchomosc></gml:featureMember>
+<gml:featureMember><rcn:RCN_Lokal gml:id="L1"><rcn:idLokalu>226101_1.0091.91_BUD.76_LOK</rcn:idLokalu>
+  <rcn:georeferencja><gml:Point gml:id="p" srsName="urn:ogc:def:crs:EPSG::2177">
+  <gml:pos>6025237.21 6543475.69</gml:pos></gml:Point></rcn:georeferencja>
+  <rcn:funkcjaLokalu>1</rcn:funkcjaLokalu><rcn:liczbaIzb>3</rcn:liczbaIzb><rcn:nrKondygnacji>3</rcn:nrKondygnacji>
+  <rcn:powUzytkowaLokalu uom="m2">51.50</rcn:powUzytkowaLokalu><rcn:cenaLokaluBrutto>508000.00</rcn:cenaLokaluBrutto>
+  <rcn:adresBudynkuZLokalem xlink:href="A1"/></rcn:RCN_Lokal></gml:featureMember>
+<gml:featureMember><rcn:RCN_Adres gml:id="A1"><rcn:miejscowosc>Gdańsk</rcn:miejscowosc>
+  <rcn:ulica>Przemyska</rcn:ulica><rcn:numerPorzadkowy>37B</rcn:numerPorzadkowy></rcn:RCN_Adres></gml:featureMember>
+</gml:FeatureCollection>"""
+
+
+class GmlParseTests(SimpleTestCase):
+    def test_flattens_to_wfs_fields(self):
+        import io
+        from rcn import gml
+        [r] = gml.parse(io.BytesIO(GML_SAMPLE.encode()), "2261")
+        self.assertEqual((r["TRAN_LOKALNY_ID_IIP"], r["LOK_ID_LOKALU"]), ("abc", "226101_1.0091.91_BUD.76_LOK"))
+        self.assertEqual((r["TRAN_RODZAJ_TRANS"], r["TRAN_RODZAJ_RYNKU"], r["TRAN_KUPUJACY"]),
+                         ("wolnyRynek", "rynekWtorny", "osobaFizyczna"))
+        self.assertEqual((r["NIER_RODZAJ"], r["NIER_PRAWO"], r["LOK_FUNKCJA"]),
+                         ("nieruchomoscLokalowa", "wlasnoscLokaluWrazZPrawemZwiazanym", "mieszkalna"))
+        self.assertEqual((r["TRAN_CENA_BRUTTO"], r["LOK_POW_UZYT"], r["DOK_DATA"]), ("508000", "51.5", "2026-09-15"))
+        self.assertEqual(r["LOK_ADRES"], "MSC:Gdańsk;UL:Przemyska;NR_PORZ:37B")
+        self.assertNotIn("DOK_TWORCA", r)
+        # EPSG:2177 (N, E) -> EPSG:2180; ten sam lokal w WFS GUGiK: E 478478.805442, N 721327.691249
+        self.assertAlmostEqual(float(r["E_2180"]), 478478.8054, places=2)
+        self.assertAlmostEqual(float(r["N_2180"]), 721327.6912, places=2)
+
+    def test_skips_transaction_without_document(self):
+        import io
+        from rcn import gml
+        self.assertEqual(gml.parse(io.BytesIO(GML_SAMPLE.replace('xlink:href="D1"', 'xlink:href="X"').encode()), "2261"), [])

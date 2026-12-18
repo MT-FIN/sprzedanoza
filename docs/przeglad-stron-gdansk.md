@@ -42,4 +42,9 @@ Granice: 35 dzielnic (jednostek pomocniczych) z Otwartych Danych Gdańsk, CC BY,
 
 - Krajowy WFS GUGiK: 0 rekordów lokali dla TERYT 2261 po 28.02.2026 (sprawdzone 16.12.2026). Pliki GeoPackage z geoportal.gov.pl pochodzą według GUGiK z tego samego zbioru.
 - Miasto Gdańsk publikuje **co tydzień** cały RCN w GML w Otwartych Danych Gdańsk (CKAN `ckan.multimediagdansk.pl`, zbiór `rejestr-cen-nieruchomosci`). Ostatni plik: `RCN_MGdansk_15122026.zip`, 263 MB, z 15.12.2026.
-- Import wymaga osobnego czytnika GML (schemat RCN z rozporządzenia) zamiast WFS; do decyzji.
+- Import z pliku miejskiego (18.12.2026): polecenie `import_rcn_gml` (`src/rcn/gml.py`), źródło ustawione w `Feed.gml_dataset`; cotygodniowe `update_feeds` dla Gdańska pobiera najnowszy plik zamiast WFS (gdy plik się nie zmienił – pomija).
+  - Plik 15.12.2026: 178 050 transakcji, 181 350 lokali w transakcjach; kody słowników 1:1 z tekstami WFS (sprawdzone na 169 185 wspólnych rekordach), współrzędne EPSG:2177 → 2180 zgodne z WFS co do milimetra.
+  - Lokalnie po imporcie: 181 590 lokali, geokodowanie 100%, **dane do 30.09.2026** (październik niepełny), R12: 10 730 transakcji, mediana 13 177 zł/m² (pierwotny 12 905, wtórny 13 430).
+  - Strony: +25 ulic; 8 ulic spadło poniżej 20 transakcji w oknie 24 mies. (Fundamentowa, Życzliwa, Potokowa, Aleksandra Dulina, Warneńska, Karola Szymanowskiego, Antoniego Madalińskiego, Kadmowa) – zatwierdzone znikają publicznie same, wrócą po przekroczeniu progu.
+  - Podpis przy dacie na stronach Gdańska: „RCN (Otwarte Dane Gdańsk)”; zdanie w metodologii.
+- Adresy dzielnic z półpauzą w nazwie miały sklejone słowa (`pieckimigowo`). Migracja `geo.0004_dash_slugs` poprawia slugi (także dopisek dzielnicy w slugu ulicy Pokładowa), `refresh_pages` przenosi strony pod nowy adres z zachowanym statusem, a stary adres przekierowuje 301.
