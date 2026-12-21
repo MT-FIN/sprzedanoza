@@ -48,3 +48,13 @@ Granice: 35 dzielnic (jednostek pomocniczych) z Otwartych Danych Gdańsk, CC BY,
   - Strony: +25 ulic; 8 ulic spadło poniżej 20 transakcji w oknie 24 mies. (Fundamentowa, Życzliwa, Potokowa, Aleksandra Dulina, Warneńska, Karola Szymanowskiego, Antoniego Madalińskiego, Kadmowa) – zatwierdzone znikają publicznie same, wrócą po przekroczeniu progu.
   - Podpis przy dacie na stronach Gdańska: „RCN (Otwarte Dane Gdańsk)”; zdanie w metodologii.
 - Adresy dzielnic z półpauzą w nazwie miały sklejone słowa (`pieckimigowo`). Migracja `geo.0004_dash_slugs` poprawia slugi (także dopisek dzielnicy w slugu ulicy Pokładowa), `refresh_pages` przenosi strony pod nowy adres z zachowanym statusem, a stary adres przekierowuje 301.
+
+## Nowe ulice po imporcie z pliku GML (zatwierdzone 21.12.2026)
+
+25 nowych stron ulic (próg 20 transakcji w R24 po dołożeniu danych III–IX 2026). Skan tekstów bez uwag,
+mediany wiarygodne (8,8–24,1 tys. zł/m²). Ulice zdominowane przez jeden adres mają automatyczny dopisek
+o koncentracji: Janusza Kusocińskiego 96%, Szczęśliwa 86%, Stępkarska 84%, Subisława 73%, Niska 65%.
+Nazwy bez pewnej odmiany zostają w mianowniku po „ul.” (Szczęśliwa, Niska, Głęboka, Bzowa) – jak Jaglana;
+ręczną odmianę można wpisać w `Street.title_phrase`. 8 ulic spadło poniżej progu i zniknęło z widoku
+publicznego (Fundamentowa, Życzliwa, Potokowa, Aleksandra Dulina, Warneńska, Karola Szymanowskiego,
+Antoniego Madalińskiego, Kadmowa). Sitemap: 1699 adresów.
