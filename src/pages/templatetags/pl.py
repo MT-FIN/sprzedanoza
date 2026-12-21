@@ -12,6 +12,7 @@ register = template.Library()
 
 NBSP = " "
 MINUS = "−"
+STALE_DAYS = 120  # po tylu dniach od „dane do” kropka przy dacie jest szara, a nie zielona
 ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV"}
 
 WORDS = {
@@ -117,6 +118,12 @@ def plural(n, word):
 @register.filter
 def pl_date(d):
     return fmt_date(d)
+
+
+@register.filter
+def is_stale(d):
+    """Czy dane kończą się dawniej niż STALE_DAYS dni temu."""
+    return bool(d) and (date.today() - d).days > STALE_DAYS
 
 
 @register.filter

@@ -11,6 +11,7 @@ from django.contrib.gis.geos import Polygon
 from django.core.cache import cache
 from django.db.models import Max
 
+from geo.grammar import city_genitive
 from geo.models import Area, Street
 from pages import charts, factors
 from pages.models import Page
@@ -416,6 +417,8 @@ def area_context(area, site):
         if children:
             default = max(child_stats.items(), key=lambda kv: kv[1].n)[0] if child_stats else None
             ctx["children_kind"] = child_kind
+            ctx["area_gen"] = (city_genitive(area.label) or f"miasta {area.label}"
+                               if area.kind == Area.Kind.CITY else f"dzielnicy {area.label}")
             ctx["tiles"] = tiles(site, children, child_stats, default, s.median)
             ctx["amap"] = area_map(area, children, ctx["tiles"]["cells"])
             ctx["ranking"] = ranking(site, children, s.median)
@@ -478,7 +481,7 @@ def compare_bars(items):
             for label, sub, v, color, strong in items]
 
 
-def minimap(area, width=300, height=220):
+def minimap(area, width=330, height=165):
     """Obrys osiedla na tle sąsiednich osiedli (prawdziwe granice, uproszczone)."""
     ext = area.geom.extent
     w, h = (ext[2] - ext[0]) or 1, (ext[3] - ext[1]) or 1
@@ -505,11 +508,23 @@ def minimap(area, width=300, height=220):
             p = clip.point_on_surface
             x, y = tr(p.x, p.y)
             half = len(o.label) * 3.2  # przybliżona połowa szerokości napisu (11 px)
-            labels.append((clip.area, o.label, min(max(x, half + 6), width - half - 6), min(max(y, 16), height - 22)))
-    labels = [{"name": n, "x": f"{x:.0f}", "y": f"{y:.0f}"} for _, n, x, y in sorted(labels, reverse=True)[:4]]
+            labels.append((clip.area, o.label, min(max(x, half + 6), width - half - 6), min(max(y, 16), height - 10)))
     p = area.geom.point_on_surface
     lx, ly = tr(p.x, p.y)
-    return {"w": width, "h": height, "others": shapes, "labels": labels,
+    def on_target(x, y, half):  # czy podpis (11 px) nachodzi na obrys osiedla
+        box = Polygon.from_bbox((minx + (x - half) / scale, maxy - (y + 3) / scale,
+                                 minx + (x + half) / scale, maxy - (y - 10) / scale))
+        box.srid = area.geom.srid
+        return area.geom.intersects(box)
+
+    # podpisy od największego sąsiada; pomijamy te, które nachodziłyby na osiedle albo na już postawione
+    placed, kept = [(lx, ly, len(area.label) * 4.8)], []
+    for _, n, x, y in sorted(labels, reverse=True):
+        half = len(n) * 3.2
+        if len(kept) < 4 and not on_target(x, y, half) and all(abs(x - px) > half + ph + 4 or abs(y - py) > 16 for px, py, ph in placed):
+            placed.append((x, y, half))
+            kept.append({"name": n, "x": f"{x:.0f}", "y": f"{y:.0f}"})
+    return {"w": width, "h": height, "others": shapes, "labels": kept,
             "target": charts.polygon_paths(area.geom.simplify(tol, preserve_topology=True), tr),
             "name": area.label, "lx": f"{lx:.0f}", "ly": f"{ly:.0f}"}
 

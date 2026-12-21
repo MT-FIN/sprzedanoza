@@ -6,7 +6,7 @@
     <div class="eyebrow">Raport · {{ edition_label }} · Rejestr Cen Nieruchomości</div>
     <h1 id="h1" class="h1">{{ report.title }}</h1>
     <p class="calc-lead">Mediany cen mieszkań z aktów notarialnych, nie z ogłoszeń: {% for c in cities %}{{ c.name }}{% if not forloop.last %}{% if forloop.revcounter == 2 %} i {% else %}, {% endif %}{% endif %}{% endfor %}. Ostatnie 12 miesięcy, porównanie rok do roku, kwartały, dzielnice i ceny według metrażu.</p>
-    <div class="badge">Wydanie: {{ edition_label }} · {% if same_until %}dane do {{ until_min|pl_date }}{% else %}dane do {{ until_min|pl_date }}–{{ until_max|pl_date }} (zależnie od miasta){% endif %}</div>
+    <div class="badge{% if until_min|is_stale %} old{% endif %}">Wydanie: {{ edition_label }} · {% if same_until %}dane do {{ until_min|pl_date }}{% else %}dane do {{ until_min|pl_date }}–{{ until_max|pl_date }} (zależnie od miasta){% endif %}</div>
   </div>
 </section>
 

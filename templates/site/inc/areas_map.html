@@ -46,7 +46,7 @@
   </div>
   {% if ranking %}<div class="tbl-wrap">
     <table class="rank" data-sortable>
-      <caption>Kreska na pasku = mediana {{ area.label }}, {{ stat.median|pl_int }} zł/m². Kliknij nagłówek, aby sortować.</caption>
+      <caption>Kreska na pasku = mediana {{ area_gen }}, {{ stat.median|pl_int }} zł/m². Kliknij nagłówek, aby sortować.</caption>
       <thead><tr>
         <th scope="col" class="idx">#</th>
         <th scope="col" aria-sort="none"><button type="button" data-sort="name">{% if children_kind == "dzielnica" %}Dzielnica{% else %}Osiedle{% endif %} <span aria-hidden="true">↕</span></button></th>

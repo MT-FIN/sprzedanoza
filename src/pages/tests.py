@@ -74,6 +74,14 @@ class FormattingTests(TestCase):
         self.assertEqual(pl_amount(1_196_250), ("1,2", "mln zł"))
         self.assertEqual(fmt_pct(0.01), "0,0%")
 
+    def test_is_stale(self):
+        from datetime import timedelta
+        from pages.templatetags.pl import STALE_DAYS, is_stale
+        today = date.today()
+        self.assertFalse(is_stale(today - timedelta(days=STALE_DAYS)))
+        self.assertTrue(is_stale(today - timedelta(days=STALE_DAYS + 1)))
+        self.assertFalse(is_stale(None))
+
     def test_plural(self):
         self.assertEqual([plural_form(n, "transakcja") for n in (1, 3, 5, 12, 22, 1057)],
                          ["transakcja", "transakcje", "transakcji", "transakcji", "transakcje", "transakcji"])
@@ -171,6 +179,7 @@ class SitePagesTests(TestCase):
         self.assertContains(r, 'class="amap"')  # mapa dzielnic w prawdziwych granicach
         self.assertContains(r, 'data-name="Podgórze"', count=3)  # mapa, kafelek, wiersz tabeli
         self.assertContains(r, "granice © OpenStreetMap")
+        self.assertContains(r, "mediana Krakowa, 14\u00a0983")  # dopełniacz, nie „mediana Kraków”
         r = self.client.get("/krakow/osiedle/zablocie/")
         self.assertContains(r, "Ceny mieszkań na Zabłociu")
         self.assertContains(r, "vs Podgórze")

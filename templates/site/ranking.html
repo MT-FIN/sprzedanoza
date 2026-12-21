@@ -6,7 +6,7 @@
     <div class="eyebrow">Ranking · {{ city.label }} · Rejestr Cen Nieruchomości</div>
     <h1 id="h1" class="h1">{{ h1 }} <span class="sub">– ranking cen z aktów notarialnych</span></h1>
     <p class="calc-lead">Najdrożej jest {{ top.loc }} – mediana {{ top.median|pl_int }} zł/m². Najtaniej {{ bottom.loc }} – {{ bottom.median|pl_int }} zł/m², czyli {{ bottom.diff|pl_pct }} wobec całego miasta. Liczymy z {{ stat.n|pl_int }} {{ stat.n|plural:"transakcja" }} z 12 miesięcy do {{ until|pl_date }}.{% if head_skipped %} Pomijamy tu obszary z mniej niż {{ min_page_n }} transakcjami albo zdominowane przez jedną inwestycję – znajdziesz je w tabeli.{% endif %}</p>
-    <div class="badge">{{ badge }}</div>
+    <div class="badge{% if until|is_stale %} old{% endif %}">{{ badge }}</div>
   </div>
 </section>
 
