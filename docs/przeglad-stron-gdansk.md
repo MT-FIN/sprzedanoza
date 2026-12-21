@@ -54,7 +54,7 @@ Granice: 35 dzielnic (jednostek pomocniczych) z Otwartych Danych Gdańsk, CC BY,
 25 nowych stron ulic (próg 20 transakcji w R24 po dołożeniu danych III–IX 2026). Skan tekstów bez uwag,
 mediany wiarygodne (8,8–24,1 tys. zł/m²). Ulice zdominowane przez jeden adres mają automatyczny dopisek
 o koncentracji: Janusza Kusocińskiego 96%, Szczęśliwa 86%, Stępkarska 84%, Subisława 73%, Niska 65%.
-Nazwy bez pewnej odmiany zostają w mianowniku po „ul.” (Szczęśliwa, Niska, Głęboka, Bzowa) – jak Jaglana;
-ręczną odmianę można wpisać w `Street.title_phrase`. 8 ulic spadło poniżej progu i zniknęło z widoku
+Szczęśliwa, Niska, Głęboka i Bzowa mają ręczną odmianę w nagłówku („przy ul. Szczęśliwej”, 21.12.2026,
+`Street.title_phrase`); tytuł strony bez zmian („ul. Szczęśliwa”). 8 ulic spadło poniżej progu i zniknęło z widoku
 publicznego (Fundamentowa, Życzliwa, Potokowa, Aleksandra Dulina, Warneńska, Karola Szymanowskiego,
 Antoniego Madalińskiego, Kadmowa). Sitemap: 1699 adresów.
