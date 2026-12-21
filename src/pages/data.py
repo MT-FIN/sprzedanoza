@@ -420,6 +420,8 @@ def area_context(area, site):
             ctx["amap"] = area_map(area, children, ctx["tiles"]["cells"])
             ctx["ranking"] = ranking(site, children, s.median)
             ctx["selected"] = next((c for c in ctx["tiles"]["cells"] if c and c["selected"]), None)
+            if area.kind == Area.Kind.CITY:
+                ctx["ranking_url"] = site.link(f"/{city.slug}/ranking/")
             if ctx["ranking"]:
                 rows = ctx["ranking"]["rows"]
                 ctx["extremes"] = (rows[0], rows[-1]) if len(rows) > 1 else None

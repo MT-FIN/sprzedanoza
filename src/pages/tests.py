@@ -767,3 +767,119 @@ class StreetPhraseTests(SimpleTestCase):
         self.assertEqual(street_phrase("al.", "Wyzwolenia"), "przy al. Wyzwolenia")
         self.assertEqual(street_phrase("ul.", "Mangalia"), "przy ul. Mangalia")
         self.assertEqual(street_phrase("al.", "Pokoju"), "przy al. Pokoju")
+
+
+# --- ranking dzielnic i raport cen --------------------------------------------------------------
+from django.core.management import CommandError, call_command  # noqa: E402
+
+from pages.models import Report  # noqa: E402
+
+
+def comp(area, n=200, top=10, until=date(2026, 9, 30), start=date(2025, 10, 1)):
+    return Composition.objects.create(area=area, period="R12", period_start=start, period_end=until, n=n,
+                                      n_primary=n // 2, n_secondary=n - n // 2, n_small=10, n_large=10,
+                                      n_top_address=top, median_area_m2=50, rules_version=1)
+
+
+@override_settings(SITE_PUBLIC=False)
+class RankingReportTests(TestCase):
+    PREV = dict(until=date(2025, 9, 30), start=date(2024, 10, 1))
+
+    @classmethod
+    def setUpTestData(cls):
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        cls.city = Area.objects.create(kind="miasto", name="Kraków", slug="krakow", geom=square(0, 0, 9000),
+                                       dataset=ds, name_locative="w Krakowie")
+        Feed.objects.create(teryt_powiat="1261", name="Kraków", city=cls.city, data_until=date(2026, 9, 30))
+        stat(area=cls.city, med=15000, n=5000)
+        stat(area=cls.city, med=14500, n=5000, **cls.PREV)
+        stat(area=cls.city, med=15200, n=3000, market="wtorny")
+        stat(area=cls.city, med=15000, n=3000, market="wtorny", **cls.PREV)
+        cls.areas = []
+        # (nazwa, mediana, wtórny teraz, wtórny rok wcześniej, n wtórnego, udział jednego adresu)
+        spec = [("Inwestycja", 25000, 20000, 20000, 150, 0.7), ("Stare Miasto", 20000, 21000, 20000, 150, 0.1),
+                ("Grzegórzki", 18000, 18000, 18500, 150, 0.1), ("Podgórze", 15000, 15000, 14000, 150, 0.1),
+                ("Dębniki", 14000, 14000, 13900, 150, 0.1), ("Bieżanów", 13000, 13000, 12500, 150, 0.1),
+                ("Nowa Huta", 12000, 12000, 11000, 40, 0.1)]
+        for i, (name, med, sec, sec_prev, sec_n, top) in enumerate(spec):
+            a = Area.objects.create(kind="dzielnica", name=name, slug=name.lower().replace(" ", "-"),
+                                    parent=cls.city, city=cls.city, geom=square(i * 1000, 0), dataset=ds)
+            cls.areas.append(a)
+            stat(area=a, med=med, n=300)
+            stat(area=a, med=med - 300, n=300, **cls.PREV)
+            stat(area=a, med=sec, n=sec_n, market="wtorny")
+            stat(area=a, med=sec_prev, n=sec_n, market="wtorny", **cls.PREV)
+            comp(a, n=300, top=int(300 * top))
+        for q, med in enumerate((14000, 14200, 14500, 14800, 15000)):
+            m = 1 + 3 * ((q + 2) % 4)
+            y = 2025 if q < 3 else 2026
+            stat(area=cls.city, period="Q", med=med, n=1200, start=date(y, m, 1), until=date(y, m + 2, 28))
+        cls.staff = get_user_model().objects.create_user("obsluga", password="x", is_staff=True)
+
+    def setUp(self):
+        cache.clear()
+
+    def test_refresh_pages_creates_ranking_draft(self):
+        call_command("refresh_pages", city="krakow", stdout=open("/dev/null", "w"))
+        page = Page.objects.get(path="/krakow/ranking/")
+        self.assertEqual((page.kind, page.status, page.eligible), ("ranking", "draft", True))
+        self.assertEqual(page.eligibility_n, 7)
+
+    def test_ranking_page(self):
+        Page.objects.create(path="/krakow/ranking/", kind="ranking", eligible=True, eligibility_n=7)
+        self.client.force_login(self.staff)
+        r = self.client.get("/krakow/ranking/")
+        self.assertContains(r, "Najdroższe i najtańsze dzielnice Krakowa")
+        # obszar zdominowany przez jeden adres jest w tabeli, ale nie w nagłówku „najdrożej”
+        self.assertContains(r, "70% transakcji spod jednego adresu")
+        self.assertContains(r, "Najdrożej jest w dzielnicy Stare Miasto")
+        self.assertContains(r, "Pomijamy tu obszary")
+        # zmiana r/r z rynku wtórnego tylko przy ≥ 100 transakcjach w obu latach (Nowa Huta ma 40)
+        self.assertContains(r, "+5,0%")  # Stare Miasto 21 000 wobec 20 000
+        self.assertContains(r, "Gdzie mieszkania drożeją")
+        rows = r.context["districts"]["rows"]
+        self.assertIsNone(next(x for x in rows if x["name"] == "Nowa Huta")["yoy"])
+        self.assertContains(r, '"@type": "FAQPage"')
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_ranking_draft_hidden_publicly(self):
+        Page.objects.create(path="/krakow/ranking/", kind="ranking", eligible=True, eligibility_n=7)
+        self.assertEqual(self.client.get("/krakow/ranking/").status_code, 404)
+
+    def test_report_is_frozen(self):
+        Page.objects.create(path="/krakow/", kind="miasto", area=self.city, eligible=True, status="approved")
+        call_command("build_report", edition="2026-12", stdout=open("/dev/null", "w"))
+        report = Report.objects.get()
+        self.assertEqual(report.slug, "ceny-mieszkan-grudzien-2026")
+        page = Page.objects.get(path=report.path)
+        self.assertEqual((page.kind, page.status), ("raport", "draft"))
+        self.assertEqual(report.payload["cities"][0]["all"]["median"], 15000)
+        with self.assertRaises(CommandError):  # bez --force istniejącej edycji nie nadpisujemy
+            call_command("build_report", edition="2026-12", stdout=open("/dev/null", "w"))
+        PriceStat.objects.filter(area=self.city, period="R12", market="all", period_end=date(2026, 9, 30)) \
+            .update(median_ppm=99999)
+        self.client.force_login(self.staff)
+        r = self.client.get(report.path)
+        self.assertContains(r, "Ceny mieszkań w 1 mieście – raport, grudzień 2026")
+        self.assertContains(r, "15\u00a0000")  # liczba z chwili wydania, nie z bieżącej statystyki
+        self.assertNotContains(r, "99\u00a0999")
+        self.assertContains(r, "Jak cytować")
+        page.status, page.needs_review = "approved", False
+        page.save()
+        call_command("build_report", edition="2026-12", force=True, stdout=open("/dev/null", "w"))
+        page.refresh_from_db()
+        self.assertTrue(page.needs_review)  # przeliczone liczby wracają do przeglądu
+
+
+class MultiLineTests(SimpleTestCase):
+    def test_end_labels_do_not_overlap(self):
+        keys = ["2026-01-01", "2026-04-01"]
+        labels = {k: (k, "I", "2026") for k in keys}
+        series = [{"name": "A", "color": "#000", "values": {k: (13000, 10) for k in keys}},
+                  {"name": "B", "color": "#111", "values": {k: (13010, 10) for k in keys}},
+                  {"name": "C", "color": "#222", "values": {keys[0]: (16000, 10)}}]
+        ch = charts.multi_line(series, keys, labels)
+        tops = sorted(float(e["top"]) for e in ch["ends"])
+        self.assertTrue(all(b - a >= 7 for a, b in zip(tops, tops[1:])))
+        self.assertEqual(len(ch["series"][2]["dots"]), 1)  # seria bez ostatniego kwartału kończy się wcześniej
+        self.assertEqual([r["name"] for r in ch["cols"][0]["rows"]], ["C", "B", "A"])

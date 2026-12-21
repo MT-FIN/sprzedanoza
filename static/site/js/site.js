@@ -122,6 +122,18 @@
     });
   });
 
+  /* wykres wielu linii (raport): linia pionowa i dymek z wartościami wszystkich miast dla kwartału */
+  $$('[data-mchart]').forEach(function (sec) {
+    var hits = $$('.hits button', sec);
+    function show(i) {
+      $$('.mtip, .vline', sec).forEach(function (el) { el.hidden = el.dataset.i !== i; });
+    }
+    hits.forEach(function (h) {
+      ['mouseenter', 'focus', 'click'].forEach(function (ev) { h.addEventListener(ev, function () { show(h.dataset.i); }); });
+      ['mouseleave', 'blur'].forEach(function (ev) { h.addEventListener(ev, function () { show(null); }); });
+    });
+  });
+
   /* kartogram (mapa i kafelki) + panel wybranego obszaru + podświetlenie wiersza tabeli */
   $$('[data-map]').forEach(function (sec) {
     var vbtn = $$('[data-view]', sec);

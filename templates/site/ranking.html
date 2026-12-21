@@ -1,0 +1,70 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:16px">
+    {% include "site/inc/crumbs.html" %}
+    <div class="eyebrow">Ranking · {{ city.label }} · Rejestr Cen Nieruchomości</div>
+    <h1 id="h1" class="h1">{{ h1 }} <span class="sub">– ranking cen z aktów notarialnych</span></h1>
+    <p class="calc-lead">Najdrożej jest {{ top.loc }} – mediana {{ top.median|pl_int }} zł/m². Najtaniej {{ bottom.loc }} – {{ bottom.median|pl_int }} zł/m², czyli {{ bottom.diff|pl_pct }} wobec całego miasta. Liczymy z {{ stat.n|pl_int }} {{ stat.n|plural:"transakcja" }} z 12 miesięcy do {{ until|pl_date }}.{% if head_skipped %} Pomijamy tu obszary z mniej niż {{ min_page_n }} transakcjami albo zdominowane przez jedną inwestycję – znajdziesz je w tabeli.{% endif %}</p>
+    <div class="badge">{{ badge }}</div>
+  </div>
+</section>
+
+<nav class="jump" aria-label="Na tej stronie"><div class="wrap jump-in">
+  {% if main_kind == "dzielnica" %}{% if districts %}<a href="#dzielnice">Dzielnice</a>{% endif %}{% if neighbourhoods %}<a href="#osiedla">Osiedla</a>{% endif %}
+  {% else %}<a href="#osiedla">Osiedla</a>{% if districts %}<a href="#dzielnice">Dzielnice</a>{% endif %}{% endif %}
+  {% if movers %}<a href="#drozeje">Gdzie drożeje</a>{% endif %}
+  <a href="#budzet">Ile m² za 500 tys.</a>
+  <a href="#faq">Pytania</a>
+</div></nav>
+
+<main class="wrap main">
+  <div class="layout">
+    <div class="content">
+      {% include "site/inc/ad.html" with slot="area-top" %}
+      {% if main_kind == "dzielnica" %}
+        {% if districts %}{% include "site/inc/ranking_sec.html" with t=districts sid="dzielnice" lab="Dzielnice" word="Dzielnica" heading=district_heading %}{% endif %}
+        {% if neighbourhoods %}{% include "site/inc/ranking_sec.html" with t=neighbourhoods sid="osiedla" lab="Osiedla" word="Osiedle" heading="Ranking osiedli" %}{% endif %}
+      {% else %}
+        {% include "site/inc/ranking_sec.html" with t=neighbourhoods sid="osiedla" lab="Osiedla" word="Osiedle" heading="Ranking osiedli" %}
+        {% if districts %}{% include "site/inc/ranking_sec.html" with t=districts sid="dzielnice" lab="Dzielnice" word="Dzielnica" heading=district_heading %}{% endif %}
+      {% endif %}
+
+      {% if movers %}<section id="drozeje" class="card" aria-labelledby="mv-h">
+        <div class="sec-h"><div class="label">{{ sec.next }} / Zmiana cen</div><h2 id="mv-h" class="h2">Gdzie mieszkania drożeją, a gdzie tanieją</h2></div>
+        <p class="summary">Zmiana mediany na rynku wtórnym: 12 miesięcy do {{ until|pl_date }} wobec 12 miesięcy wcześniej{% if city_sec_yoy is not None %} (całe miasto: {{ city_sec_yoy|pl_pct }}){% endif %}. Porównujemy tylko obszary z co najmniej {{ yoy_min_n }} transakcjami na rynku wtórnym w obu okresach – jest ich {{ movers.count }}.</p>
+        <div class="movers">
+          {% if movers.up %}<div><h3 class="h3">Najszybciej drożeją</h3><ol class="mv-list">{% for r in movers.up %}
+            <li>{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span>{{ r.name }}</span>{% endif %}<b class="up">{{ r.yoy|pl_pct }}</b><small>{{ r.sec_median|pl_int }} zł/m² na rynku wtórnym · {{ r.kind }}</small></li>{% endfor %}</ol></div>{% endif %}
+          {% if movers.down %}<div><h3 class="h3">Tanieją</h3><ol class="mv-list">{% for r in movers.down %}
+            <li>{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span>{{ r.name }}</span>{% endif %}<b class="down">{{ r.yoy|pl_pct }}</b><small>{{ r.sec_median|pl_int }} zł/m² na rynku wtórnym · {{ r.kind }}</small></li>{% endfor %}</ol></div>{% endif %}
+        </div>
+        <div class="note-l">{% include "site/inc/info.svg" %}<span>Dlaczego tylko rynek wtórny? Mediana wszystkich transakcji potrafi skoczyć o kilkadziesiąt procent tylko dlatego, że w danym roku sprzedano więcej nowych mieszkań albo do rejestru trafiła jedna duża inwestycja.</span></div>
+      </section>{% endif %}
+
+      <section id="budzet" class="sec" aria-labelledby="bud-h">
+        <div class="sec-h"><div class="label">{{ sec.next }} / Budżet</div><h2 id="bud-h" class="h2">Ile metrów kupisz za 500 tys. zł</h2></div>
+        <p class="summary">Przy medianie całego miasta – ok. {{ city_m2|pl_int }} m². Najwięcej {{ cheapest_m2.loc }}: ok. {{ cheapest_m2.m2|pl_int }} m². Najmniej {{ dearest_m2.loc }}: ok. {{ dearest_m2.m2|pl_int }} m². Kolumna „m² za 500 tys.” w tabelach pokazuje to dla każdego obszaru.</p>
+        <div class="cards">
+          <a class="scard" href="/kalkulatory/zdolnosc-kredytowa/"><span class="t">Zdolność kredytowa</span><span class="v"><small>Na ile metrów {{ city.locative }} stać Cię z kredytem</small></span></a>
+          <a class="scard" href="/kalkulatory/koszty-zakupu/"><span class="t">Koszty zakupu</span><span class="v"><small>PCC, notariusz, prowizja – ile doliczyć do ceny</small></span></a>
+          {% if report_url %}<a class="scard" href="{{ report_url }}"><span class="t">Raport cen mieszkań</span><span class="v"><small>{{ city.label }} na tle innych miast</small></span></a>{% endif %}
+        </div>
+      </section>
+
+      {% include "site/inc/faq.html" %}
+      {% include "site/inc/datablock.html" %}
+    </div>
+    <aside class="aside" aria-label="Panel boczny">
+      <div class="side-card">
+        <div class="lab">Najdrożej · najtaniej</div>
+        <div class="r">{% if top.url %}<a href="{{ top.url }}">{{ top.name }}</a>{% else %}<span>{{ top.name }}</span>{% endif %}<strong>{{ top.median|pl_int }}</strong></div>
+        <div class="r">{% if bottom.url %}<a href="{{ bottom.url }}">{{ bottom.name }}</a>{% else %}<span>{{ bottom.name }}</span>{% endif %}<strong>{{ bottom.median|pl_int }}</strong></div>
+        <div class="cap">zł/m², mediany 12 mies.</div>
+        {% if city_url %}<a class="more-link" href="{{ city_url }}"><span>Ceny mieszkań {{ city.locative }}</span>{% include "site/inc/arrow.svg" %}</a>{% endif %}
+      </div>
+      {% include "site/inc/ad.html" with slot="area-side" tall=True %}
+    </aside>
+  </div>
+</main>
+{% endblock %}

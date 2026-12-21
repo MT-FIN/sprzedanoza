@@ -9,6 +9,8 @@ Wdrożenie projektu z Claude Design (`docs/design/HANDOFF.md`, paczka `docs/desi
 | `/krakow/`, `/krakow/dzielnica/<slug>/` | `site/area.html` | R12 (3 rynki, bieżące i poprzednie okno), Q (8 kwartałów), Y, dzielnice/osiedla, ulice R24 |
 | `/krakow/osiedle/<slug>/` | `site/neighbourhood.html` | R12, Y, porównanie z dzielnicą i miastem, mini-mapa z granic OSM |
 | `/krakow/ulica/<slug>/` | `site/street.html` | R24 z P10/P90; wariant „za mało danych”, gdy brak statystyki |
+| `/krakow/ranking/` | `site/ranking.html` | dzielnice i osiedla (R12), zmiana r/r rynku wtórnego, m² za 500 tys. (`pages/rankings.py`) |
+| `/raporty/<slug>/` | `site/report.html` | liczby zamrożone w `Report.payload` (`build_report`) |
 | `/kalkulatory/` | `site/calc_index.html` | lista kalkulatorów (`views.CALCULATORS`) |
 | `/kalkulatory/rata-kredytu/?cena=` | `site/calc_mortgage.html` + `calc.js` | mediana miasta do podpowiedzi |
 | `/kalkulatory/zdolnosc-kredytowa/?dochod=&raty=` | `site/calc_capacity.html` + `calc.js` | mediany R12 dzielnic (`data.district_prices`), wzór w `costs.credit_capacity` |
@@ -81,3 +83,30 @@ szablon `templates/site/price_check.html`, skrypt `static/site/js/check.js`.
 - Sekcja „Ceny według metrażu” na stronach miasta, dzielnicy i osiedla: mediana zł/m², różnica wobec całego obszaru, mediana ceny całego lokalu, liczba transakcji. Koszyk od 10 transakcji, sekcja od 2 koszyków; zdanie o różnicy małe/duże przy różnicy ≥ 3%.
 - Szacunek „Ile kosztuje 50 m²” liczy z mediany koszyka, do którego wpada wybrany metraż (serwer i `site.js`), bez koszyka – z mediany całego obszaru.
 - Bez podziału koszyków na rynek pierwotny/wtórny i bez osobnych stron dla koszyków (ryzyko „scaled content”).
+
+## Ranking dzielnic i raport cen (21.12.2026)
+
+**Ranking** (`/<miasto>/ranking/`, `Page.kind = ranking`, liczony na bieżąco w `pages/rankings.py`):
+- tabele dzielnic i osiedli: mediana R12, różnica wobec miasta, zmiana r/r, m² za 500 tys. zł, liczba transakcji, sortowanie;
+- **zmiana r/r tylko z rynku wtórnego** i tylko przy ≥ 100 transakcjach wtórnych w obu oknach (`YOY_MIN_N`).
+  Mediana wszystkich transakcji w obszarze zmienia się głównie ze składem (Tonie +44% r/r przy +16 pkt proc.
+  rynku pierwotnego; na rynku wtórnym zmiany mieszczą się w ±12%);
+- obszar z ≥ 50% transakcji spod jednego adresu (`Composition.n_top_address`) ma w tabeli dopisek;
+- zdania „najdrożej / najtaniej”, FAQ i zestawienia w raporcie biorą tylko obszary z ≥ 20 transakcjami
+  i bez dominującego adresu (`rankings.headline`) – np. Zacisze-Zalesie-Szczytniki (59% spod jednego adresu)
+  i Jerzmanowo (10 transakcji, typowo 144 m², szeregowce) zostają w tabeli Wrocławia, ale nie w nagłówku;
+- poziom główny: dzielnice, gdy jest ich ≥ 10 ze statystyką, inaczej osiedla (Wrocław, Poznań – dawne dzielnice);
+- stronę zakłada `refresh_pages` jako szkic (kwalifikacja: ≥ 5 obszarów ze statystyką); link ze strony miasta
+  pod tabelą dzielnic, gdy ranking jest widoczny.
+
+**Raport** (`Report` + `Page.kind = raport`):
+- `manage.py build_report --edition 2026-12` liczy dane z miast publicznych i zapisuje je w `Report.payload`;
+  strona czyta tylko payload, więc cytowane liczby nie zmieniają się po cotygodniowej aktualizacji.
+  Bez `--force` istniejącej edycji nie nadpisujemy; `--force` przelicza i odsyła stronę do przeglądu
+  (`needs_review`). `--preview` – także miasta niezatwierdzone (lokalnie);
+- sekcje: wnioski (zdania wyłącznie z liczb raportu), tabela miast, wykres kwartałów (8 ostatnich, kolory
+  z palety kategorialnej w stałej kolejności, podpisy końców linii, dymek, tabela), najdroższe/najtańsze
+  obszary, gdzie drożeje (rynek wtórny), metraż, metodologia i „jak cytować”;
+- miasta mają różne daty „dane do” (rejestr uzupełnia powiaty z różnym opóźnieniem; w XII 2026 Warszawa
+  tylko do 31.05.2026) – raport podaje datę przy każdym mieście i ostrzega, że porównania są orientacyjne;
+- link do najnowszego widocznego raportu: strona główna i strony rankingów.

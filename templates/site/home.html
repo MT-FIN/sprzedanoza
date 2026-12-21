@@ -25,7 +25,8 @@
           <span class="m">Dane do {{ c.until|pl_date }}</span>
         {% if c.url %}</a>{% else %}</div>{% endif %}{% endfor %}
       </div>
-      <p class="cap-13">Kolejne miasta dodajemy stopniowo – Warszawa, Poznań i Gdańsk są w przygotowaniu.</p>
+      {% if report_url %}<a class="more-link" href="{{ report_url }}"><span>Raport: ceny mieszkań w miastach – porównanie, kwartały, najdroższe dzielnice</span>{% include "site/inc/arrow.svg" %}</a>{% endif %}
+      <p class="cap-13">Kolejne miasta dodajemy stopniowo.</p>
     </section>
     {% include "site/inc/calcs.html" with num="02" %}
     {% include "site/inc/datablock.html" with num="03" %}

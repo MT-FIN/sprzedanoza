@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from geo.models import Area, Street
 from pages.models import Page
+from pages.rankings import RANKING_MIN_AREAS
 from stats.models import PriceStat
 
 
@@ -34,6 +35,25 @@ class Command(BaseCommand):
                 st.slug = new
                 st.save(update_fields=["slug"])
 
+    @staticmethod
+    def ranking_page(city, area_n, now):
+        """Ranking dzielnic i osiedli (/krakow/ranking/): kwalifikuje się od RANKING_MIN_AREAS obszarów
+        ze statystyką (n ≥ 10). Zwraca 1, gdy strona powstała."""
+        n = sum(1 for aid in area_n if aid != city.id)
+        eligible = n >= RANKING_MIN_AREAS
+        path = f"/{city.slug}/ranking/"
+        page = Page.objects.filter(path=path).first()
+        if page is None:
+            if not eligible:
+                return 0
+            Page.objects.create(kind=Page.Kind.RANKING, path=path, eligible=True, eligibility_n=n,
+                                eligibility_checked_at=now)
+            return 1
+        if page.status != Page.Status.RETIRED and (page.eligible != eligible or page.eligibility_n != n):
+            page.eligible, page.eligibility_n, page.eligibility_checked_at = eligible, n, now
+            page.save(update_fields=["eligible", "eligibility_n", "eligibility_checked_at"])
+        return 0
+
     def add_arguments(self, p):
         p.add_argument("--city", required=True)
 
@@ -55,7 +75,8 @@ class Command(BaseCommand):
         subjects += [(None, s, "ulica", f"/{city.slug}/ulica/{s.slug}/") for s in Street.objects.filter(city=city)]
 
         live = {(p.area_id, p.street_id): p for p in Page.objects.exclude(status=Page.Status.RETIRED)
-                .filter(path__startswith=f"/{city.slug}/")}
+                .filter(path__startswith=f"/{city.slug}/", kind__in=[Page.Kind.CITY, Page.Kind.DISTRICT,
+                                                                       Page.Kind.NEIGHBOURHOOD, Page.Kind.STREET])}
         # wycofanie to decyzja człowieka (np. duplikat dzielnicy) – strony pod tą ścieżką nie zakładamy ponownie
         retired = set(Page.objects.filter(status=Page.Status.RETIRED, path__startswith=f"/{city.slug}/")
                       .values_list("path", flat=True))
@@ -85,6 +106,7 @@ class Command(BaseCommand):
                 page.eligible, page.eligibility_n, page.eligibility_checked_at = eligible, n, now
                 page.save(update_fields=["eligible", "eligibility_n", "eligibility_checked_at"])
                 updated += 1
+        created += self.ranking_page(city, area_n, now)
         totals = Page.objects.filter(path__startswith=f"/{city.slug}/").values_list("kind", "eligible")
         summary = {}
         for kind, el in totals:

@@ -18,6 +18,8 @@ class Page(models.Model):
         STREET = "ulica"
         TOOL = "narzedzie"  # kalkulatory
         STATIC = "statyczna"
+        RANKING = "ranking"  # ranking dzielnic i osiedli miasta (/krakow/ranking/), liczony na bieżąco
+        REPORT = "raport"  # raport z zamrożonymi liczbami (Report), /raporty/<slug>/
 
     class Status(models.TextChoices):
         DRAFT = "draft"  # czeka na przegląd człowieka
@@ -52,7 +54,8 @@ class Page(models.Model):
             models.CheckConstraint(
                 condition=(Q(kind__in=["ulica"], street__isnull=False, area__isnull=True)
                            | Q(kind__in=["miasto", "dzielnica", "osiedle", "zespol"], area__isnull=False, street__isnull=True)
-                           | Q(kind__in=["narzedzie", "statyczna"], area__isnull=True, street__isnull=True)),
+                           | Q(kind__in=["narzedzie", "statyczna", "ranking", "raport"], area__isnull=True,
+                             street__isnull=True)),
                 name="page_subject_matches_kind"),
             models.UniqueConstraint(fields=["area"], condition=Q(area__isnull=False) & ~Q(status="retired"),
                                     name="page_one_live_per_area"),
@@ -67,6 +70,27 @@ class Page(models.Model):
     @property
     def indexable(self):
         return self.status == self.Status.APPROVED and self.eligible and not self.needs_review
+
+
+class Report(models.Model):
+    """Edycja raportu cen. Liczby są zamrożone w chwili budowy (build_report), żeby cytaty w mediach
+    zgadzały się ze stroną także po kolejnych aktualizacjach danych. Publikacja – przez Page (kind=raport)."""
+
+    slug = models.SlugField(max_length=120, unique=True)  # ceny-mieszkan-grudzien-2026
+    edition = models.DateField()  # pierwszy dzień miesiąca wydania
+    title = models.CharField(max_length=200)
+    payload = models.JSONField()
+    built_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-edition"]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def path(self):
+        return f"/raporty/{self.slug}/"
 
 
 class Parameter(models.Model):
@@ -84,6 +108,7 @@ class Parameter(models.Model):
 # zmiana strony albo parametru kalkulatora w panelu → gotowe strony w pamięci podręcznej są nieaktualne
 @receiver([post_save, post_delete], sender=Page)
 @receiver([post_save, post_delete], sender=Parameter)
+@receiver([post_save, post_delete], sender=Report)
 def _clear_page_cache(**kwargs):
     from config.middleware import clear_page_cache
     clear_page_cache()

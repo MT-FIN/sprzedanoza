@@ -14,8 +14,8 @@ from django.utils.html import escape
 from django.views.decorators.http import require_safe
 
 from geo.models import Area, Street
-from pages import checker, costs, data
-from pages.models import Page, Parameter
+from pages import checker, costs, data, rankings
+from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
 SUFFIX = " | SprzedanoZa.pl"
@@ -140,6 +140,55 @@ def street_page(request, city, slug):
     ctx["meta"] = meta(request, page, title, desc, ctx["breadcrumbs"])
     ctx["sec"] = data.SectionNumbers()
     return render(request, "site/street.html", ctx)
+
+
+@require_safe
+@with_redirects
+def ranking_page(request, city):
+    city_area = get_object_or_404(Area.objects.defer("geom"), kind=Area.Kind.CITY, slug=city)
+    page = get_page(request, rankings.ranking_path(city_area))
+    site = data.Site(city_area, is_preview(request))
+    ctx = rankings.city_ranking(site)
+    if ctx is None:
+        raise Http404
+    of_city = f" {ctx['gen']}" if ctx["gen"] else f" – {city_area.label}"
+    title = f"Najdroższe i najtańsze {ctx['plural_nom']}{of_city} – ranking cen"
+    desc = (f"Ranking {ctx['plural_gen']}{of_city} według mediany ceny za m² z aktów notarialnych "
+            f"(12 mies. do {fmt_date(site.until)}): gdzie najdrożej, gdzie najtaniej, gdzie ceny rosną "
+            f"i ile metrów kupisz za 500 tys. zł.")
+    ctx["meta"] = meta(request, page, title, desc, ctx["breadcrumbs"], ctx["faq"])
+    ctx["report_url"] = latest_report_url(request)
+    ctx["sec"] = data.SectionNumbers()
+    return render(request, "site/ranking.html", ctx)
+
+
+def visible_paths(request, prefix=""):
+    qs = Page.objects.exclude(status=Page.Status.RETIRED).filter(path__startswith=prefix)
+    if not is_preview(request):
+        qs = qs.filter(status=Page.Status.APPROVED, eligible=True)
+    return set(qs.values_list("path", flat=True))
+
+
+def latest_report_url(request):
+    """Najnowszy raport widoczny dla odwiedzającego (podgląd: także szkic)."""
+    paths = visible_paths(request, "/raporty/")
+    report = next((r for r in Report.objects.only("slug", "edition") if r.path in paths), None)
+    return report.path if report else None
+
+
+@require_safe
+@with_redirects
+def report_page(request, slug):
+    report = get_object_or_404(Report, slug=slug)
+    page = get_page(request, report.path)
+    ctx = rankings.report_context(report, visible_paths(request))
+    crumbs = [("Raporty", report.path), (report.title, report.path)]
+    desc = (f"Mediany cen mieszkań z aktów notarialnych w {len(ctx['cities'])} miastach: zmiana rok do roku, "
+            f"rynek pierwotny i wtórny, kwartały, najdroższe i najtańsze dzielnice, ceny według metrażu.")
+    ctx["meta"] = meta(request, page, report.title, desc, crumbs[1:])
+    ctx["breadcrumbs"] = crumbs[1:]
+    ctx["sec"] = data.SectionNumbers()
+    return render(request, "site/report.html", ctx)
 
 
 def default_price():
@@ -474,6 +523,7 @@ def home(request):
         return render(request, "coming_soon.html")
     return render(request, "site/home.html", {
         "cities": data.city_cards(is_preview(request)),
+        "report_url": latest_report_url(request),
         "meta": {"title": "SprzedanoZa.pl – ceny mieszkań z aktów notarialnych, nie z ogłoszeń",
                  "description": "Ile naprawdę płaci się za m² na Twoim osiedlu. Mediany cen transakcyjnych dla miast, "
                                 "dzielnic, osiedli i ulic z Rejestru Cen Nieruchomości.",

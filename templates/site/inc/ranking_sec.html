@@ -1,0 +1,4 @@
+{% load pl %}<section id="{{ sid }}" class="card" aria-labelledby="{{ sid }}-h" style="gap:18px">
+  <div class="sec-h"><div class="label">{{ sec.next }} / {{ lab }}</div><h2 id="{{ sid }}-h" class="h2">{{ heading }}{% if gen %} {{ gen }}{% endif %}</h2></div>
+  {% include "site/inc/rank_table.html" %}
+</section>

@@ -168,3 +168,48 @@ def polygon_paths(geom, transform):
             pts = [transform(x, y) for x, y in ring.coords]
             parts.append("M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + " Z")
     return " ".join(parts)
+
+
+# Kolory serii kategorialnych w stałej kolejności (paleta referencyjna, przechodzi kontrolę sąsiednich par
+# dla linii): miasto zawsze ma ten sam kolor, niezależnie od tego, ile miast jest na wykresie.
+SERIES = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
+
+
+def multi_line(series, keys, labels, min_gap=7.0):
+    """Wykres wielu linii na wspólnej osi (mediany zł/m²).
+    series: [{"name", "color", "values": {key: (mediana, n)}}]; keys: posortowane klucze osi X;
+    labels: {key: (pełna etykieta, oś 1, oś 2)}. Podpisy na końcach linii rozsuwamy o min_gap (% wysokości)."""
+    vals = [v for s in series for v, _ in s["values"].values()]
+    lo, hi, step = y_domain(vals)
+    count = len(keys)
+
+    def x(i):
+        return (i + 0.5) / count * 100
+
+    def y(v):
+        return 100 - (v - lo) / (hi - lo) * 100
+
+    out, ends = [], []
+    for s in series:
+        pts = [(i, s["values"][k][0], s["values"][k][1]) for i, k in enumerate(keys) if k in s["values"]]
+        dots = [{"i": i, "left": f"{x(i):.2f}", "top": f"{y(v):.2f}", "value": fmt_int(v), "n": n} for i, v, n in pts]
+        out.append({"name": s["name"], "color": s["color"], "dots": dots,
+                    "line": " ".join(f"{d['left']},{d['top']}" for d in dots)})
+        if dots:
+            ends.append([y(pts[-1][1]), s["name"], dots[-1], s["color"]])
+    # podpisy końców linii: od góry do dołu, każdy co najmniej min_gap niżej od poprzedniego
+    ends.sort(key=lambda e: e[0])
+    for j in range(1, len(ends)):
+        ends[j][0] = max(ends[j][0], ends[j - 1][0] + min_gap)
+    labels_out = [{"top": f"{t:.2f}", "name": nm, "left": d["left"], "value": d["value"], "color": c}
+                  for t, nm, d, c in ends]
+    cols = []
+    for i, k in enumerate(keys):
+        full, xl1, xl2 = labels[k]
+        rows = [{"name": s["name"], "color": s["color"], "value": fmt_int(s["values"][k][0]),
+                 "sort": s["values"][k][0]} for s in series if k in s["values"]]
+        rows.sort(key=lambda r: -r["sort"])
+        cols.append({"i": i, "left": f"{x(i):.2f}", "full": full, "xl1": xl1, "xl2": xl2, "rows": rows,
+                     "tx": "-15%" if i == 0 else ("-85%" if i == count - 1 else "-50%")})
+    return {"series": out, "ends": labels_out, "cols": cols,
+            "grid": [{"top": f"{y(g):.2f}", "label": fmt_int(g)} for g in range(int(lo), int(hi) + 1, int(step))]}

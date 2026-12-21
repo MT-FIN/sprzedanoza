@@ -56,3 +56,16 @@ def strip_street_type(name: str) -> str:
         if name.startswith(w) and len(name) > len(w):
             return name[len(w):]
     return name
+
+
+# Dopełniacz nazw miast do tytułów („Najdroższe dzielnice Krakowa”). Bez wpisu – tytuł bez odmiany.
+CITY_GENITIVE = {
+    "Kraków": "Krakowa", "Warszawa": "Warszawy", "Wrocław": "Wrocławia", "Poznań": "Poznania",
+    "Gdańsk": "Gdańska", "Łódź": "Łodzi", "Szczecin": "Szczecina", "Lublin": "Lublina", "Katowice": "Katowic",
+    "Bydgoszcz": "Bydgoszczy", "Białystok": "Białegostoku", "Gdynia": "Gdyni", "Sopot": "Sopotu",
+    "Rzeszów": "Rzeszowa", "Toruń": "Torunia", "Kielce": "Kielc", "Olsztyn": "Olsztyna", "Opole": "Opola",
+}
+
+
+def city_genitive(name: str) -> str | None:
+    return CITY_GENITIVE.get(name)
