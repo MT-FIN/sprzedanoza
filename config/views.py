@@ -32,6 +32,15 @@ def ads_txt(request):
     return HttpResponse(body, content_type="text/plain; charset=utf-8")
 
 
+@require_safe
+def icon(request, name):
+    """Ikony pod stałymi adresami w katalogu głównym (robot Google pyta o /favicon.ico); nazwy tylko z urls.py."""
+    body = (settings.BASE_DIR / "static" / "site" / "img" / name).read_bytes()
+    response = HttpResponse(body, content_type="image/x-icon" if name.endswith(".ico") else "image/png")
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
+
+
 @never_cache
 @require_safe
 def healthz(request):

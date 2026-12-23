@@ -892,3 +892,15 @@ class MultiLineTests(SimpleTestCase):
         self.assertTrue(all(b - a >= 7 for a, b in zip(tops, tops[1:])))
         self.assertEqual(len(ch["series"][2]["dots"]), 1)  # seria bez ostatniego kwartału kończy się wcześniej
         self.assertEqual([r["name"] for r in ch["cols"][0]["rows"]], ["C", "B", "A"])
+
+
+class IconTests(TestCase):
+    @override_settings(SITE_PUBLIC=True)
+    def test_icons_at_stable_urls(self):
+        for name, ctype in (("favicon.ico", "image/x-icon"), ("favicon-48.png", "image/png"),
+                            ("favicon-96.png", "image/png"), ("favicon-192.png", "image/png"),
+                            ("apple-touch-icon.png", "image/png")):
+            r = self.client.get("/" + name)
+            self.assertEqual((r.status_code, r["Content-Type"]), (200, ctype))
+            self.assertGreater(len(r.content), 500)
+            self.assertContains(self.client.get("/kalkulatory/"), f'href="/{name}"')
