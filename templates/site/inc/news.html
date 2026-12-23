@@ -1,0 +1,18 @@
+{% load pl %}{# „Co nowego w okolicy”: news = pages.news.block(). Nowe wpisy w rejestrze, nie zmiana cen. #}
+<section id="nowe" class="card" aria-labelledby="nowe-h" style="gap:18px">
+  <div class="sec-h"><div class="label">{{ sec.next }} / Nowe dane</div><h2 id="nowe-h" class="h2">Co nowego {{ area.locative }}</h2></div>
+  <p class="af-lead">Nowe wpisy w rejestrze od {{ news.start|pl_date }} do {{ news.end|pl_date }}: <strong>{{ news.n|pl_int }} {{ news.n|plural:"akt" }}</strong> sprzedaży mieszkań. To głównie umowy podpisane {{ news.docs }}.</p>
+  <div class="nw-k">
+    <div><b>{{ news.median|pl_int }} <small>zł/m²</small></b><span>mediana nowych wpisów</span></div>
+    <div><b>{{ stat.median|pl_int }} <small>zł/m²</small></b><span>mediana z 12 miesięcy</span></div>
+    {% if news.new_share is not None %}<div><b>{{ news.new_share|pl_share }}</b><span>nowych wpisów to rynek pierwotny</span></div>{% endif %}
+  </div>
+  {% if news.conc %}<p class="cap-13">{{ news.conc|pl_share }} nowych wpisów pochodzi spod jednego adresu, więc mediana opisuje głównie jedną inwestycję.</p>{% endif %}
+  {% if news.bars %}<div>
+    <div class="cap-13" id="nw-cap">Nowe wpisy tydzień po tygodniu, ostatnie 12 tygodni danych</div>
+    <ol class="nw-b" aria-labelledby="nw-cap">{% for b in news.bars %}<li{% if b.on %} class="on"{% endif %} tabindex="0" data-t="{{ b.t }}"><i style="height:{{ b.h }}%"></i><span class="sr-only">{{ b.t }}</span></li>{% endfor %}</ol>
+  </div>{% endif %}
+  {% if news.top %}<div><h3 class="h3">Najwięcej nowych wpisów: {{ news.top_word }}</h3>
+    <ul class="nw-t">{% for r in news.top %}<li><a href="{{ r.url }}">{{ r.name }}</a><span>{{ r.n|pl_int }} {{ r.n|plural:"akt" }}</span><b>{{ r.median|pl_int }} <small>zł/m²</small></b></li>{% endfor %}</ul></div>{% endif %}
+  <p class="cap-13">Akty trafiają do rejestru z opóźnieniem, a wpisy zmieniają się też po poprawkach. Różnica między medianami pokazuje, co akurat wpisano, a nie czy ceny rosną.{% if trends %} Zmianę cen znajdziesz w sekcji <a href="#trend">Trend</a>.{% endif %}</p>
+</section>

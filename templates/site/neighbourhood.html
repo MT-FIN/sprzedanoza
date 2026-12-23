@@ -55,6 +55,7 @@
         </details>
       </section>{% endif %}
 
+      {% if news %}{% include "site/inc/news.html" %}{% endif %}
       {% if factors %}{% include "site/inc/factors.html" with num="03" place=area.locative here_label=area.label %}{% endif %}
       {% if sizes %}{% include "site/inc/sizes.html" with place=area.locative %}{% endif %}
       {% include "site/inc/estimate.html" with num="04" place=area.locative ref_label="osiedla" %}

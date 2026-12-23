@@ -984,3 +984,61 @@ class IconTests(TestCase):
             self.assertEqual((r.status_code, r["Content-Type"]), (200, ctype))
             self.assertGreater(len(r.content), 500)
             self.assertContains(self.client.get("/kalkulatory/"), f'href="/{name}"')
+
+
+from datetime import UTC, datetime, timedelta  # noqa: E402
+
+from django.core.cache import caches  # noqa: E402
+
+from pages import news  # noqa: E402
+
+
+class NewsSummaryTests(SimpleTestCase):
+    def rows(self, n, age=0, addr=None):
+        return [(age, Decimal(15000 + i), "wtorny", date(2026, 9, 15), addr or i + 1) for i in range(n)]
+
+    def test_window_and_threshold(self):
+        self.assertIsNone(news.summary(self.rows(9)))  # poniżej 10 aktów nic nie publikujemy
+        s = news.summary(self.rows(10))
+        self.assertEqual((s["n"], s["weeks"], s["docs"], s["bars"]), (10, 4, "we wrześniu 2026", None))
+        s = news.summary(self.rows(9) + self.rows(5, age=40))  # za mało w 4 tygodniach – bierzemy 12
+        self.assertEqual((s["n"], s["weeks"]), (14, 12))
+        self.assertIsNone(news.summary(self.rows(9) + self.rows(5, age=90)))
+
+    def test_concentration_and_bars(self):
+        s = news.summary(self.rows(20, addr=99) + self.rows(12, age=8))
+        self.assertAlmostEqual(s["conc"], 20 / 32)
+        self.assertEqual((len(s["bars"]), s["bars"][-1], s["bars"][-2]), (12, 20, 12))
+
+    def test_doc_span(self):
+        self.assertEqual(news.doc_span(date(2025, 11, 3), date(2026, 2, 1)), "od listopada 2025 do lutego 2026")
+
+
+class NewsBlockTests(TestCase):
+    def test_block_on_city_page(self):
+        caches["pages"].clear()
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        city = Area.objects.create(kind="miasto", name="Kraków", slug="krakow", geom=square(0, 0, 4000), dataset=ds,
+                                   name_locative="w Krakowie")
+        feed = Feed.objects.create(teryt_powiat="1261", name="Kraków", city=city, data_until=date(2026, 9, 30))
+        stat(area=city)
+        Page.objects.create(path="/krakow/", kind="miasto", area=city, eligible=True)
+
+        def add(i, ver, doc):
+            t = Transaction.objects.create(feed=feed, namespace="n", local_id=str(i), doc_date=doc, type="wolnyRynek",
+                                           market_source="rcn", property_kind="nieruchomoscLokalowa", version_ts=ver)
+            raw = RawRecord.objects.create(feed=feed, layer="lokale", namespace="n", tran_local_id=str(i),
+                                           object_id=str(i), source_gid=i, payload={}, payload_hash="x")
+            Unit.objects.create(transaction=t, raw=raw, lok_id=str(i), city=city, doc_date=doc, ppm=15000,
+                                is_clean=True)
+        end = datetime(2026, 11, 20, 12, tzinfo=UTC)
+        for i in range(12):
+            add(i, end - timedelta(days=i), date(2026, 9, 1))
+        for i in range(12, 15):
+            add(i, end, date(2015, 1, 1))  # poprawka starego aktu – nie liczymy
+        self.client.force_login(get_user_model().objects.create_user("o", password="x", is_staff=True))
+        r = self.client.get("/krakow/")
+        self.assertContains(r, "Co nowego w Krakowie")
+        self.assertEqual((r.context["news"]["n"], r.context["news"]["end"]), (12, date(2026, 11, 20)))
+        self.assertContains(self.client.get("/"), "Co ostatnio trafiło do rejestru")
+        caches["pages"].clear()

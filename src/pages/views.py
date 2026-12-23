@@ -15,7 +15,7 @@ from django.utils.html import escape
 from django.views.decorators.http import require_safe
 
 from geo.models import Area, Street
-from pages import afford, checker, compare, costs, data, rankings
+from pages import afford, checker, compare, costs, data, news, rankings
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -117,6 +117,7 @@ def area_page(request, city, kind=None, slug=None):
         title = f"Ceny mieszkań {area.label}, {city_area.label} – transakcje"
     ctx["meta"] = meta(request, page, title, describe(ctx["stat"], until=site.until), ctx["breadcrumbs"],
                        ctx.get("faq"))
+    ctx["news"] = news.block(area, site)
     ctx["sec"] = data.SectionNumbers()
     template = "site/neighbourhood.html" if area.kind == Area.Kind.NEIGHBOURHOOD else "site/area.html"
     return render(request, template, ctx)
@@ -522,8 +523,9 @@ def methodology(request):
 def home(request):
     if not site_open(request):
         return render(request, "coming_soon.html")
+    cities = data.city_cards(is_preview(request))
     return render(request, "site/home.html", {
-        "cities": data.city_cards(is_preview(request)),
+        "cities": cities, "news": news.home_cards(is_preview(request), cities),
         "report_url": latest_report_url(request),
         "meta": {"title": "SprzedanoZa.pl – ceny mieszkań z aktów notarialnych, nie z ogłoszeń",
                  "description": "Ile naprawdę płaci się za m² na Twoim osiedlu. Mediany cen transakcyjnych dla miast, "

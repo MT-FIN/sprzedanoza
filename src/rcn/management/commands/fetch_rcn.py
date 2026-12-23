@@ -65,7 +65,8 @@ class Command(BaseCommand):
             run.hits = wfs.count_hits(layer, feed.teryt_powiat, w_from.isoformat(), w_to.isoformat())
             start = 0
             while start < run.hits:
-                recs = wfs.fetch_page(layer, feed.teryt_powiat, w_from.isoformat(), w_to.isoformat(), start)
+                recs = wfs.fetch_page(layer, feed.teryt_powiat, w_from.isoformat(), w_to.isoformat(), start,
+                                      expected=min(wfs.PAGE_SIZE, run.hits - start))
                 self.store(feed, layer, run, recs)
                 run.fetched += len(recs)
                 start += wfs.PAGE_SIZE

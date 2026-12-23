@@ -148,7 +148,8 @@ class Transaction(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["namespace", "local_id"], name="transaction_natural_key")]
-        indexes = [models.Index(fields=["feed", "doc_date"])]
+        indexes = [models.Index(fields=["feed", "doc_date"]),
+                   models.Index(fields=["feed", "version_ts"])]  # ostatnie wpisy – pages.news
 
 
 class Unit(models.Model):

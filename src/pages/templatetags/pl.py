@@ -16,6 +16,8 @@ STALE_DAYS = 120  # po tylu dniach od „dane do” kropka przy dacie jest szara
 ROMAN = {1: "I", 2: "II", 3: "III", 4: "IV"}
 
 WORDS = {
+    "akt": ("akt", "akty", "aktów"),
+    "wpis": ("wpis", "wpisy", "wpisów"),
     "transakcja": ("transakcja", "transakcje", "transakcji"),
     "dzielnica": ("dzielnica", "dzielnice", "dzielnic"),
     "osiedle": ("osiedle", "osiedla", "osiedli"),

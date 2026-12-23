@@ -777,3 +777,18 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
 @media (max-width: 560px) { .xaxis.yr div:nth-last-child(even) { visibility: hidden; } .rtab.cmp-t th, .rtab.cmp-t td { padding-left: 10px; } .rtab.cmp-t { font-size: 13px; }
   .rtab.cmp-t tbody th, .rtab.cmp-t thead td { padding-left: 0; min-width: 84px; max-width: 96px; } .rtab.cmp-t thead th { min-width: 84px; font-size: 13px; overflow-wrap: anywhere; } .rtab.cmp-t .main b { font-size: 16px; } }
 @media (max-width: 560px) { .xaxis.yr div { min-width: 0; margin: 0 -5px; } }
+
+/* --- co nowego w okolicy --- */
+.nw-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 24px; }
+.nw-k b { display: block; font-family: var(--display); font-size: 26px; font-weight: 800; letter-spacing: -.02em; } .nw-k b small { font-size: 14px; color: var(--muted); }
+.nw-k span { font-size: 13px; color: var(--ink-2); }
+.nw-b { list-style: none; margin: 34px 0 0; padding: 0; display: flex; align-items: flex-end; gap: 4px; height: 90px; border-bottom: 1px solid #C5CED9; }
+.nw-b li { position: relative; flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; cursor: default; }
+.nw-b i { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: #C9D3E2; } .nw-b .on i { background: var(--accent); }
+.nw-b li:hover i, .nw-b li:focus i { background: var(--navy); } .nw-b li:focus { outline: none; }
+.nw-b li:hover::after, .nw-b li:focus::after { content: attr(data-t); position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 2; padding: 5px 9px; border-radius: 7px; background: var(--navy); color: #fff; font-size: 12px; white-space: nowrap; pointer-events: none; }
+.nw-b li:nth-child(n+7):hover::after, .nw-b li:nth-child(n+7):focus::after { left: auto; right: 0; }
+.nw-t { list-style: none; margin: 8px 0 0; padding: 0; }
+.nw-t li { display: grid; grid-template-columns: 1fr auto minmax(104px, auto); gap: 12px; align-items: center; border-bottom: 1px solid var(--line-soft); font-size: 15px; }
+.nw-t a { display: flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--ink); text-decoration: none; } .nw-t a:hover { color: var(--accent); }
+.nw-t span { color: var(--ink-2); font-size: 14px; } .nw-t b { text-align: right; white-space: nowrap; } .nw-t small { font-weight: 400; color: var(--muted); }

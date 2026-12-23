@@ -149,3 +149,5 @@ Skalowanie: gdy obciążenie będzie stale powyżej 60% RAM lub CPU albo po impo
 | Przejęcie serwera | Tylko klucze SSH, fail2ban, automatyczne łatki, baza niedostępna z zewnątrz, admin za Cloudflare Access |
 | Zmiana lub awaria usługi WFS GUGiK | Import nie nadpisuje danych przy błędzie (status PARTIAL, bez oznaczania braków), a alert przychodzi e-mailem |
 | Przedwczesna indeksacja | `robots.txt` i `noindex` do startu |
+
+**Awaria aktualizacji 21.12.2026:** usługa GUGiK w nocy odpowiadała bez wyniku, a na serwerze brakowało `pyproj` (Gdańsk) – żadne miasto się nie zaktualizowało. Poprawki: klient WFS ponawia puste i niepełne odpowiedzi (`rcn/wfs.py`), a usługa `sprzedanoza-update` po błędzie próbuje znowu co 3 godziny (najwyżej 4 uruchomienia na dobę). `pyproj` jest w `requirements.txt`.

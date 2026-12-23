@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from unittest import mock
 
 from django.test import SimpleTestCase
 
@@ -154,3 +155,32 @@ class GmlParseTests(SimpleTestCase):
         import io
         from rcn import gml
         self.assertEqual(gml.parse(io.BytesIO(GML_SAMPLE.replace('xlink:href="D1"', 'xlink:href="X"').encode()), "2261"), [])
+
+
+HITS = b'<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" numberMatched="7"/>'
+BUSY = (b'<ows:ExceptionReport xmlns:ows="http://www.opengis.net/ows/1.1"><ows:Exception>'
+        b'<ows:ExceptionText>msPostGISLayerOpen(): Query error</ows:ExceptionText></ows:Exception></ows:ExceptionReport>')
+EMPTY = b'<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0"/>'
+
+
+@mock.patch("rcn.wfs.time.sleep")
+class WfsBadReplyTests(SimpleTestCase):
+    """Przeciążona usługa odpowiada kodem 200 bez wyniku (21.12.2026 przerwało to aktualizację wszystkich miast)."""
+
+    def test_count_retries_until_number(self, sleep):
+        with mock.patch("rcn.wfs._get", side_effect=[BUSY, b"<html", EMPTY, HITS]):
+            self.assertEqual(wfs.count_hits("lokale", "1261"), 7)
+        self.assertEqual(sleep.call_count, 3)
+
+    def test_count_gives_reason(self, sleep):
+        with mock.patch("rcn.wfs._get", return_value=BUSY), self.assertRaisesMessage(RuntimeError, "Query error"):
+            wfs.count_hits("lokale", "1261")
+
+    def test_short_page_is_retried_and_best_kept(self, sleep):
+        with mock.patch("rcn.wfs._get", side_effect=[EMPTY, GML]) as get:
+            self.assertEqual(len(wfs.fetch_page("lokale", "1465", None, None, 0, expected=1)), 1)
+            self.assertEqual(get.call_count, 2)
+        with mock.patch("rcn.wfs._get", side_effect=[GML, EMPTY, BUSY]):  # rekordy, których usługa nigdy nie wydaje
+            self.assertEqual(len(wfs.fetch_page("lokale", "1465", None, None, 0, expected=2)), 1)
+        with mock.patch("rcn.wfs._get", return_value=BUSY), self.assertRaises(RuntimeError):
+            wfs.fetch_page("lokale", "1465", None, None, 0, expected=1)

@@ -140,3 +140,13 @@ Do czterech miast, dzielnic lub osiedli obok siebie, także z różnych miast. K
 - Wykres: kwartały dla miast i dzielnic, a gdy jest osiedle – lata (kwartałów dla osiedli nie liczymy).
 - Zmiana r/r jak w rankingu: rynek wtórny, co najmniej 100 transakcji w obu latach.
 - W indeksie i mapie strony jest tylko `/porownaj/`; zestawienia mają noindex, a linki do nich `rel="nofollow"`.
+
+## Co nowego w okolicy (23.12.2026)
+
+Blok na stronach miast, dzielnic i osiedli oraz sekcja na stronie głównej. Kod: `src/pages/news.py`, `inc/news.html`.
+
+- Podstawa: data wpisu aktu w rejestrze (`Transaction.version_ts`), nie data naszego importu. Okno kończy się na ostatnim wpisie dla miasta: 4 tygodnie, a przy mniej niż 10 aktach 12 tygodni; poniżej 10 aktów bloku nie ma.
+- Liczymy tylko akty podpisane najwyżej rok przed końcem okna, bo data wpisu zmienia się też przy hurtowych poprawkach starych aktów (Gdańsk).
+- To porcja nowych danych, nie zmiana cen – blok mówi o tym wprost i odsyła do trendu.
+- Wynik dla całego miasta liczy się raz i leży w pamięci „pages” (`news.warm()` po imporcie i wdrożeniu).
+- Pomiar z 23.12.2026: we wszystkich 5 miastach wpisy przybywają co tydzień (150–800), ale akt trafia do rejestru po ok. 6–14 tygodniach, a w Warszawie po 23–25.

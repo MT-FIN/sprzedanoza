@@ -2,9 +2,14 @@
 Description=SprzedanoZa.pl – cotygodniowa aktualizacja danych RCN
 After=network-online.target postgresql.service
 Wants=network-online.target
+# po błędzie (np. niedostępna usługa GUGiK) kolejne próby co 3 godziny, najwyżej 4 uruchomienia na dobę
+StartLimitIntervalSec=24h
+StartLimitBurst=4
 
 [Service]
 Type=oneshot
+Restart=on-failure
+RestartSec=3h
 User=sprzedanoza
 WorkingDirectory=/srv/sprzedanoza/app
 ExecStart=/srv/sprzedanoza/app/deploy/update_rcn.sh

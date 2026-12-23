@@ -30,8 +30,17 @@
       {% if report_url %}<a class="more-link" href="{{ report_url }}"><span>Raport: ceny mieszkań w miastach – porównanie, kwartały, najdroższe dzielnice</span>{% include "site/inc/arrow.svg" %}</a>{% endif %}
       <p class="cap-13">Kolejne miasta dodajemy stopniowo.</p>
     </section>
-    {% include "site/inc/calcs.html" with num="02" %}
-    {% include "site/inc/datablock.html" with num="03" %}
+    {% if news %}<section id="nowe" class="sec" aria-labelledby="nw-h">
+      <div class="sec-h"><div class="label">02 / Nowe dane</div><h2 id="nw-h" class="h2">Co ostatnio trafiło do rejestru</h2></div>
+      <div class="city-cards">{% for n in news %}<a class="city-card" href="{{ n.url }}">
+        <span class="t">{{ n.name }}</span><span class="v">+{{ n.n|pl_int }} <small>{{ n.n|plural:"akt" }}</small></span>
+        <span class="m">w {{ n.weeks }} {% if n.weeks == 4 %}tygodnie{% else %}tygodni{% endif %} do {{ n.end|pl_date }}</span>
+        {% if n.top %}<span class="m">Najwięcej: {{ n.top.name }} ({{ n.top.n|pl_int }})</span>{% endif %}
+        <span class="m">Umowy głównie {{ n.docs }}</span></a>{% endfor %}</div>
+      <p class="cap-13">Akty notarialne trafiają do rejestru z opóźnieniem, innym w każdym mieście.</p>
+    </section>{% endif %}
+    {% include "site/inc/calcs.html" with num="03" %}
+    {% include "site/inc/datablock.html" with num="04" %}
   </div>
 </main>
 {% endblock %}

@@ -12,6 +12,9 @@ MS = "{http://mapserver.gis.umn.edu/mapserver}"
 GML = "{http://www.opengis.net/gml/3.2}"
 OWS = "{http://www.opengis.net/ows/1.1}"
 PAGE_SIZE = 5000
+BAD_REPLY_RETRIES = 5  # odpowiedź 200 bez wyniku: odstępy 15, 30, 45, 60 s
+SHORT_PAGE_RETRIES = 3
+BAD_REPLY_WAIT = 15
 # Pola, których nie przechowujemy (zbędne, a wrażliwe): nazwisko notariusza, numer aktu.
 DROP_FIELDS = {"DOK_TWORCA", "DOK_OZNACZENIE", "SERWIS_RCN"}
 
@@ -49,14 +52,48 @@ def _base(layer, teryt, date_from, date_to):
 
 
 def count_hits(layer, teryt, date_from=None, date_to=None) -> int:
-    root = ET.fromstring(_get({**_base(layer, teryt, date_from, date_to), "RESULTTYPE": "hits"}))
-    return int(root.get("numberMatched"))
+    """Liczba rekordów w źródle. Usługa bywa przeciążona i odpowiada kodem 200 z komunikatem błędu zamiast wyniku
+    (21.12.2026 w nocy, wszystkie powiaty) – wtedy ponawiamy."""
+    params = {**_base(layer, teryt, date_from, date_to), "RESULTTYPE": "hits"}
+    detail = ""
+    for attempt in range(BAD_REPLY_RETRIES):
+        if attempt:
+            time.sleep(BAD_REPLY_WAIT * attempt)
+        body = _get(params)
+        try:
+            root = ET.fromstring(body)
+        except ET.ParseError as e:
+            detail = f"nieprawidłowy XML: {e}"
+            continue
+        n = root.get("numberMatched") or ""
+        if n.isdigit():
+            return int(n)
+        exc = root.find(f".//{OWS}ExceptionText")
+        detail = (exc.text or "")[:200] if exc is not None else f"brak numberMatched ({root.tag})"
+    raise RuntimeError(f"WFS nie podał liczby rekordów: {detail}")
 
 
-def fetch_page(layer, teryt, date_from, date_to, start) -> list[dict]:
-    data = _get({**_base(layer, teryt, date_from, date_to), "COUNT": str(PAGE_SIZE),
-                 "STARTINDEX": str(start), "SORTBY": "gid"})
-    return parse_features(data, layer)
+def fetch_page(layer, teryt, date_from, date_to, start, expected=None) -> list[dict]:
+    """Strona wyników. expected – ile rekordów powinna mieć; przy krótszej ponawiamy i bierzemy najpełniejszą
+    (część rekordów usługa liczy, ale nigdy ich nie wydaje, więc po próbach zostajemy przy tym, co jest)."""
+    params = {**_base(layer, teryt, date_from, date_to), "COUNT": str(PAGE_SIZE),
+              "STARTINDEX": str(start), "SORTBY": "gid"}
+    best, error = None, None
+    for attempt in range(SHORT_PAGE_RETRIES):
+        if attempt:
+            time.sleep(BAD_REPLY_WAIT * attempt)
+        try:
+            recs = parse_features(_get(params), layer)
+        except (ET.ParseError, RuntimeError) as e:
+            error = e
+            continue
+        if best is None or len(recs) > len(best):
+            best = recs
+        if expected is None or len(recs) >= expected:
+            break
+    if best is None:
+        raise RuntimeError(f"WFS nie wydał strony od {start}: {error}")
+    return best
 
 
 def parse_features(data: bytes, layer: str = "lokale") -> list[dict]:

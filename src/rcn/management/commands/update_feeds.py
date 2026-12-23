@@ -54,7 +54,8 @@ class Command(BaseCommand):
         from config.middleware import clear_page_cache
         clear_page_cache()  # nowe liczby – gotowe strony z pamięci podręcznej są nieaktualne (także po częściowym błędzie)
         try:
-            from pages import checker
+            from pages import checker, news
+            news.warm()
             checker.warm()  # korekty „Sprawdź cenę” dla nowych danych – zanim przyjdzie pierwszy odwiedzający
         except Exception as e:  # noqa: BLE001 – policzą się przy pierwszym zapytaniu
             self.stderr.write(f"Sprawdź cenę – rozgrzewanie: {e}")
