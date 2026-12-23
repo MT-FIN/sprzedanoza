@@ -36,6 +36,9 @@ Szczegóły są w folderze `docs/`.
      **Start publiczny Krakowa: 14.12.2026** (SITE_PUBLIC=1, ADS_MODE=off do akceptacji AdSense, HSTS 1 rok; kopia `.env` sprzed startu na serwerze).
      Warszawa publiczna (15.12.2026), Wrocław publiczny (15.12.2026), Poznań publiczny (16.12.2026, `docs/przeglad-stron-poznan.md`). Gdańsk publiczny (16.12.2026, `docs/przeglad-stron-gdansk.md`; 35 dzielnic bez osiedli, krajowy WFS ma Gdańsk tylko do 28.02.2026, dlatego Gdańsk zasila co tydzień plik GML RCN z Otwartych Danych Gdańsk – `import_rcn_gml`, `Feed.gml_dataset`; lokalnie dane do 30.09.2026); AdSense zweryfikowany, czeka na sprawdzenie.
   4. Rozszerzanie o kolejne powiaty.
+  5. Materiały dla mediów do raportu cen (zaplanowane 23.12.2026, wstrzymane do decyzji użytkownika; wysyłka najlepiej 4–8.01.2027, wysyła użytkownik):
+     informacja prasowa (ok. 1 strony), 5 wersji lokalnych, krótki e-mail do redakcji, wykres i tabela jako grafiki ze źródłem, lista redakcji z 5 miast.
+     Kolejność: najpierw informacja prasowa i wersja dla Krakowa, po uwagach reszta. Podawać daty danych (Warszawa do 31.05.2026, Kraków i Gdańsk do 30.09.2026). Do ustalenia: kontakt dla prasy.
 
 ### 2. Serwis o GTA VI na PC (EN, trend) – ok. 20%
 - Konsolowa premiera GTA VI: 19.11.2026. Wersja PC: data niepotwierdzona (prawdopodobnie 2027).
