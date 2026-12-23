@@ -187,6 +187,40 @@ class SitePagesTests(TestCase):
         self.assertContains(r, "przy ul. Myśliwskiej")
         self.assertContains(r, "Okno 24 mies.")
 
+    def test_afford(self):
+        self.client.force_login(self.staff)
+        r = self.client.get("/gdzie-mnie-stac/")
+        self.assertContains(r, "Gdzie mnie stać na mieszkanie?")
+        # 700 000 / 50 = 14 000: mediana Podgórza 15 892, Q1 14 892 – za drogo; Dębniki bez statystyki
+        r = self.client.get("/gdzie-mnie-stac/?miasto=krakow&budzet=700000&metraz=50&poziom=dzielnica")
+        self.assertContains(r, 'content="noindex, follow"')
+        self.assertEqual([(x["name"], x["st"]) for x in r.context["res"]["rows"]], [("Podgórze", "no")])
+        self.assertTrue(r.context["res"]["no_data"])
+        for budget, st in ((750000, "edge"), (800000, "yes")):
+            r = self.client.get(f"/gdzie-mnie-stac/?budzet={budget}&metraz=50&poziom=dzielnica")
+            self.assertEqual(r.context["res"]["rows"][0]["st"], st)
+        self.assertContains(r, "w 1 z 1 dzielnic Krakowa")
+        # koszyk metrażu ma pierwszeństwo przed medianą obszaru, ale tylko w swoim zakresie
+        stat(area=self.district, med=18500, n=30, segment="size_lt35")
+        self.assertEqual(self.client.get("/gdzie-mnie-stac/?metraz=30&poziom=dzielnica").context["res"]["rows"][0]["ppm"], 18500)
+        self.assertEqual(self.client.get("/gdzie-mnie-stac/?metraz=35&poziom=dzielnica").context["res"]["rows"][0]["ppm"], 15892)
+        # osiedla, śmieci w parametrach, rynek bez statystyk
+        r = self.client.get("/gdzie-mnie-stac/?poziom=osiedle&budzet=99999999999&metraz=abc&miasto=xx")
+        self.assertEqual([x["name"] for x in r.context["res"]["rows"]], ["Zabłocie"])
+        self.assertEqual((r.context["budget"], r.context["m2"]), (5_000_000, 50))
+        self.assertContains(self.client.get("/gdzie-mnie-stac/?rynek=pierwotny"), "za mało transakcji")
+
+    def test_afford_hidden_before_launch(self):
+        self.assertEqual(self.client.get("/gdzie-mnie-stac/").status_code, 404)
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_afford_public_links_only_approved(self):
+        self.assertEqual(self.client.get("/gdzie-mnie-stac/?metraz=40").status_code, 404)  # żadne miasto nie jest zatwierdzone
+        Page.objects.filter(path="/krakow/").update(status="approved")
+        r = self.client.get("/gdzie-mnie-stac/?poziom=dzielnica")
+        self.assertContains(r, "Podgórze")
+        self.assertNotContains(r, 'href="/krakow/dzielnica/podgorze/"')
+
     def test_price_factors_block(self):
         until, start = date(2026, 9, 30), date(2025, 10, 1)
         for kw, n_p in (({"area": self.district}, 30), ({"area": self.nb}, 80)):

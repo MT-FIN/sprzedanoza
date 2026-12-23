@@ -62,6 +62,8 @@
     var budget = maxLoan / 0.8;  // cena mieszkania przy wkładzie 20%
     out('maxInst', fmt(maxInst)); out('maxLoan', fmt(maxLoan)); out('budget', fmt(budget));
     if (cityMedian) out('m2', fmt(budget / cityMedian));
+    var afford = document.querySelector('[data-afford-link]');
+    if (afford) afford.href = afford.getAttribute('href').replace(/budzet=\d*/, 'budzet=' + Math.round(budget));
     var rows = $$('[data-m2-median]');
     var top = rows.reduce(function (m, r) { return Math.max(m, budget / +r.dataset.m2Median); }, 0);
     rows.forEach(function (r) {

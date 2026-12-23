@@ -14,7 +14,7 @@ from django.utils.html import escape
 from django.views.decorators.http import require_safe
 
 from geo.models import Area, Street
-from pages import checker, costs, data, rankings
+from pages import afford, checker, costs, data, rankings
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -588,7 +588,7 @@ def sitemap(request):
         if settings.SITE_PUBLIC else Page.objects.none()
     urls = [absolute(p) for p in ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/",
                                   "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/",
-                                  "/sprawdz-cene/")
+                                  "/sprawdz-cene/", "/gdzie-mnie-stac/")
                     + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())] \
         if settings.SITE_PUBLIC else []
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -730,6 +730,55 @@ def check_suggest(request):
         raise Http404
     return JsonResponse({"results": [{k: e[k] for k in ("name", "type", "parent", "path")}
                                      for e in check_places(request, request.GET.get("q", ""), 8)]})
+
+
+AFFORD_FAQ = [
+    {"q": "Skąd wiadomo, czy mieszkanie mieści się w budżecie?",
+     "a": "Mnożymy Twój metraż przez medianę ceny za m² z aktów notarialnych z ostatnich 12 miesięcy. „W budżecie” "
+          "znaczy, że co najmniej połowa transakcji w okolicy była tańsza niż Twój budżet w przeliczeniu na m². "
+          "„Na styk” – że tańsza była mniej więcej co czwarta do co drugiej."},
+    {"q": "Czy znajdę ogłoszenie w takiej cenie?",
+     "a": "Nie zawsze. To ceny z podpisanych umów, a ceny w ogłoszeniach są zwykle wyższe, bo kupujący negocjują. "
+          "Mediana obejmuje też mieszkania do remontu i gorzej położone."},
+    {"q": "Czy budżet obejmuje podatek i notariusza?",
+     "a": "Nie, porównujemy samą cenę mieszkania. Na rynku wtórnym dochodzi zwykle 2% podatku PCC, notariusz i opłaty "
+          "sądowe, czasem też prowizja pośrednika. Policzysz je w kalkulatorze kosztów zakupu."},
+    {"q": "Dlaczego niektórych dzielnic nie ma na liście?",
+     "a": "Pokazujemy obszary, w których było co najmniej 10 transakcji w ostatnich 12 miesiącach. Przy mniejszej "
+          "liczbie mediana byłaby przypadkowa."},
+]
+
+
+def int_param(request, name, limits):
+    lo, default, hi = limits
+    raw = "".join(ch for ch in request.GET.get(name, "")[:20] if ch.isascii() and ch.isdigit())
+    return min(max(int(raw), lo), hi) if raw else default
+
+
+@require_safe
+def afford_page(request):
+    if not site_open(request):
+        raise Http404
+    preview = is_preview(request)
+    cities = [c for c in data.visible_cities(preview) if data.data_until(c)]
+    default = default_price()[2]
+    city = next((c for c in cities if c.slug == request.GET.get("miasto")), None) \
+        or next((c for c in cities if c == default), cities[0] if cities else None)
+    if city is None:
+        raise Http404
+    market = request.GET.get("rynek")
+    res = afford.afford(city, cities, preview, int_param(request, "budzet", afford.BUDGET),
+                        int_param(request, "metraz", afford.M2),
+                        market if market in dict(afford.MARKETS) else "all", request.GET.get("poziom"))
+    meta_ = calc_meta("/gdzie-mnie-stac/", "Gdzie mnie stać na mieszkanie? Mapa dzielnic dla Twojego budżetu",
+                      "Podaj budżet i metraż, a mapa pokaże dzielnice i osiedla, w których stać Cię na mieszkanie. "
+                      "Ceny z aktów notarialnych, nie z ogłoszeń.", AFFORD_FAQ)
+    if request.GET:  # wynik dla konkretnych liczb – nie do indeksu
+        meta_["robots"] = "noindex, follow"
+    return render(request, "site/afford.html", {
+        "res": res, "city": city, "cities": cities, "markets": afford.MARKETS, "faq": AFFORD_FAQ, "meta": meta_,
+        "budget": int_param(request, "budzet", afford.BUDGET), "m2": int_param(request, "metraz", afford.M2),
+        "market": market if market in dict(afford.MARKETS) else "all"})
 
 
 @require_safe

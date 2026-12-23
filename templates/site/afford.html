@@ -1,0 +1,103 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Gdzie mnie stać?</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Narzędzie</div>
+      <h1 id="h1" class="h1">Gdzie mnie stać na mieszkanie?</h1>
+      <p class="calc-lead">Podaj budżet i metraż. Zaznaczymy na mapie dzielnice i osiedla, w których za tyle naprawdę kupowano mieszkania – według aktów notarialnych, nie ogłoszeń.</p>
+    </div>
+  </div>
+</section>
+
+<main class="wrap calc-main" data-afford>
+  <form class="calc-in af-form" method="get" action="/gdzie-mnie-stac/" aria-label="Twój budżet i metraż">
+    <fieldset class="field af-wide">
+      <legend class="fl">Miasto</legend>
+      <div class="opts">{% for c in cities %}
+        <label><input type="radio" name="miasto" value="{{ c.slug }}"{% if c == city %} checked{% endif %}><span>{{ c.label }}</span></label>{% endfor %}
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="budzet">Budżet na mieszkanie</label>
+      <div class="num sm"><input id="budzet" name="budzet" type="text" inputmode="numeric" autocomplete="off" value="{{ budget }}"><span>zł</span></div>
+      <input type="range" aria-label="Budżet – suwak" min="200000" max="2000000" step="10000" value="{{ budget }}" data-for="budzet">
+    </div>
+    <div class="field">
+      <label for="metraz">Metraż</label>
+      <div class="num sm"><input id="metraz" name="metraz" type="text" inputmode="numeric" autocomplete="off" value="{{ m2 }}"><span>m²</span></div>
+      <input type="range" aria-label="Metraż – suwak" min="20" max="120" step="1" value="{{ m2 }}" data-for="metraz">
+    </div>
+    <fieldset class="field">
+      <legend class="fl">Rynek</legend>
+      <div class="opts">{% for k, t in markets %}
+        <label><input type="radio" name="rynek" value="{{ k }}"{% if k == market %} checked{% endif %}><span>{{ t }}</span></label>{% endfor %}
+      </div>
+    </fieldset>
+    <button type="submit" class="btn" data-submit>Pokaż na mapie {% include "site/inc/arrow.svg" %}</button>
+  </form>
+  <p class="sr-only" role="status" data-status></p>
+
+  <div id="wynik" class="af-res">{% if res %}
+    <section class="card" aria-labelledby="wynik-h" style="gap:20px">
+      <div class="sec-h"><div class="label">Wynik</div>
+        <h2 id="wynik-h" class="h2" data-summary>{% if res.count.yes %}Za {{ res.budget|pl_int }} zł kupisz {{ res.m2 }} m² w {{ res.count.yes }} z {{ res.total }} {{ res.word }} {{ res.gen }}{% elif res.count.edge %}{{ res.m2 }} m² za {{ res.budget|pl_int }} zł {{ res.city.locative }}: tylko na styk{% else %}{{ res.budget|pl_int }} zł to za mało na {{ res.m2 }} m² {{ res.city.locative }}{% endif %}</h2>
+        {% if res.levels|length > 1 %}<div role="group" aria-label="Poziom mapy" class="seg light">{% for k, t in res.levels %}<a href="?miasto={{ res.city.slug }}&amp;budzet={{ res.budget }}&amp;metraz={{ res.m2 }}&amp;rynek={{ res.market }}&amp;poziom={{ k }}#wynik" data-level="{{ k }}"{% if k == res.level %} class="on" aria-current="true"{% endif %}>{{ t }}</a>{% endfor %}</div>{% endif %}</div>
+      <p class="af-lead">{% if res.best %}Najdroższa okolica w Twoim budżecie: <strong>{{ res.best.name }}</strong> (mediana ok. {{ res.best.price|pl_amount_txt }}).{% if res.count.edge %} Na styk: {{ res.count.edge }}.{% endif %}{% else %}Najtaniej: <strong>{{ res.cheapest.name }}</strong>, mediana ok. {{ res.cheapest.price|pl_amount_txt }}. Za Twój budżet kupisz tam ok. {{ res.cheapest.m2|pl_int }} m².{% endif %} Do ceny dolicz ok. {{ res.costs|pl_int }} zł <a href="/kalkulatory/koszty-zakupu/?cena={{ res.budget }}{% if res.costs_market == 'pierwotny' %}&amp;rynek=pierwotny{% endif %}">kosztów zakupu</a> (rynek {% if res.costs_market == 'pierwotny' %}pierwotny{% else %}wtórny{% endif %}, bez prowizji).</p>
+      <div class="af-grid">
+        <div>
+          <svg class="amap" viewBox="0 0 {{ res.amap.w }} {{ res.amap.h }}" role="group" aria-label="Mapa: gdzie {{ res.city.locative }} zmieścisz się w budżecie">
+            <path class="ol" d="{{ res.amap.outline }}"/>
+            {% for c in res.amap.shapes %}{% if c.row.url %}<a href="{{ c.row.url }}" aria-label="{{ c.name }}: {{ c.row.status }}, {{ c.row.price|pl_amount_txt }}">{% endif %}<path class="sh{% if not c.row %} nd{% endif %}" d="{{ c.d }}" fill="{{ c.bg }}"><title>{{ c.name }}{% if c.row %}: {{ c.row.status|lower }} – {{ res.m2 }} m² za ok. {{ c.row.price|pl_amount_txt }}{% else %}: za mało danych{% endif %}</title></path>{% if c.row.url %}</a>{% endif %}{% endfor %}
+            <g class="lbl" aria-hidden="true">{% for c in res.amap.shapes %}{% if c.lx and c.row %}<text x="{{ c.lx }}" y="{{ c.ly }}" fill="{{ c.fg }}"{% if c.small %} class="sm"{% endif %}>{{ c.row.k }}</text>{% endif %}{% endfor %}</g>
+          </svg>
+          <div class="af-leg">{% for l in res.legend %}<span><i style="background:{{ l.bg }}" aria-hidden="true"></i>{{ l.t }}</span>{% endfor %}{% if res.no_data %}<span><i class="nd" aria-hidden="true"></i>Za mało danych</span>{% endif %}</div>
+          <div class="cap">Liczby na mapie: cena {{ res.m2 }} m² w tys. zł · granice {{ res.amap.source }}</div>
+        </div>
+        <div>
+          {% if res.others %}<h3 class="h3">Ten sam budżet w innych miastach</h3>
+          <ul class="af-cities">{% for o in res.others %}
+            <li{% if o.current %} class="on"{% endif %}><a href="?miasto={{ o.city.slug }}&amp;budzet={{ res.budget }}&amp;metraz={{ res.m2 }}&amp;rynek={{ res.market }}#wynik" data-city="{{ o.city.slug }}"{% if o.current %} aria-current="true"{% endif %}>{{ o.city.label }}</a><b>ok. {{ o.m2|pl_int }} m²</b></li>{% endfor %}
+          </ul>{% endif %}
+          <div class="af-links">
+            <a class="ccard" href="/kalkulatory/rata-kredytu/?cena={{ res.budget }}"><span class="t">Policz ratę</span><span class="d">Kredyt na mieszkanie za {{ res.budget|pl_int }} zł.</span></a>
+            <a class="ccard" href="/kalkulatory/zdolnosc-kredytowa/?miasto={{ res.city.slug }}"><span class="t">Nie znasz budżetu?</span><span class="d">Sprawdź swoją zdolność kredytową.</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="lista-h" style="gap:16px">
+      <div class="sec-h"><div class="label">Lista</div><h2 id="lista-h" class="h2">{% if res.level == "dzielnica" %}Dzielnice{% else %}Osiedla{% endif %} od najtańszych</h2></div>
+      <p class="cap-13">Mediany z 12 miesięcy do {{ res.until|pl_date }}{% if res.market == "all" %}, dla mieszkań o podobnym metrażu, jeśli było ich w okolicy co najmniej 10{% else %}, rynek {% if res.market == "wtorny" %}wtórny{% else %}pierwotny{% endif %}, wszystkie metraże{% endif %}. Kreska na pasku = Twój budżet.</p>
+      <div class="tbl-wrap"><table class="rank af-t">
+        <thead><tr><th scope="col">{% if res.level == "dzielnica" %}Dzielnica{% else %}Osiedle{% endif %}</th><th scope="col">Cena {{ res.m2 }} m²</th><th scope="col" class="wide">Za budżet kupisz</th><th scope="col">Budżet</th></tr></thead>
+        <tbody>{% for r in res.rows %}
+          <tr>
+            <td class="nm">{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span class="t">{{ r.name }}</span>{% endif %}{% if r.parent and r.parent != r.name %}<span class="par">{{ r.parent }}</span>{% endif %}{% if r.conc %}<span class="par conc">{{ r.conc|pl_share }} transakcji spod jednego adresu</span>{% endif %}{% if r.n < 20 %}<span class="par conc">tylko {{ r.n }} {{ r.n|plural:"transakcja" }} – wynik niepewny</span>{% endif %}
+              <div class="pbar" aria-hidden="true"><i class="af-{{ r.st }}" style="width:{{ r.w }}%"></i><b style="left:{{ res.budget_pos }}%"></b></div></td>
+            <td class="md"><b>{{ r.price|pl_amount_txt }}</b><small>{{ r.ppm|pl_int }} zł/m²</small></td>
+            <td class="md wide">ok. {{ r.m2|pl_int }} m²</td>
+            <td><span class="af-st af-{{ r.st }}">{{ r.status }}</span></td>
+          </tr>{% endfor %}
+        </tbody>
+      </table></div>
+      {% if res.no_data %}<p class="cap-13">Białe obszary na mapie: mniej niż 10 transakcji w 12 miesięcy.</p>{% endif %}
+      {% if res.ranking_url %}<a class="more-link" href="{{ res.ranking_url }}"><span>Pełny ranking cen {{ res.city.locative }}</span>{% include "site/inc/arrow.svg" %}</a>{% endif %}
+    </section>
+  {% else %}<section class="card"><p>Dla tych ustawień mamy za mało transakcji. Wybierz inny rynek albo miasto.</p></section>{% endif %}</div>
+
+  <section class="card" aria-labelledby="jak-h" style="margin-top:32px">
+    <div class="sec-h"><div class="label">Metoda</div><h2 id="jak-h" class="h2 sm">Jak czytać wynik</h2></div>
+    <div class="prose" style="font-size:15px">
+      <p><strong>W budżecie</strong> – co najmniej połowa mieszkań w okolicy sprzedała się taniej niż Twój budżet w przeliczeniu na m².</p>
+      <p><strong>Na styk</strong> – tańsza była mniej więcej co czwarta do co drugiej transakcja. Szukaj dłużej albo licz się z remontem.</p>
+      <p><strong>Za drogo</strong> – taniej sprzedano mniej niż co czwarte mieszkanie.</p>
+      <p class="cap-13">To orientacja, a nie wycena: rejestr nie zna stanu ani wykończenia mieszkań. <a href="/metodologia/">Skąd mamy dane</a></p>
+    </div>
+  </section>
+  <div style="margin:32px 0 64px">{% include "site/inc/faq.html" with num="FAQ" %}</div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/afford.js' %}" defer></script>{% endblock %}

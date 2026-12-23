@@ -49,6 +49,7 @@
         </div>
         <div class="cap-dark">Założenie: rata do {{ dsti_pct }}% dochodu netto po odjęciu innych zobowiązań, wkład własny {{ down_pct }}% ceny mieszkania{% if city_median %}, mediana {{ city.label }} {{ city_median|pl_int }} zł/m²{% endif %}. Banki liczą zdolność indywidualnie.</div>
       </section>
+      <a class="ccard" href="/gdzie-mnie-stac/?miasto={{ city.slug }}&amp;budzet={{ res.budget|floatformat:"0u" }}" data-afford-link><span class="t">Gdzie Cię stać?</span><span class="d">Zobacz na mapie dzielnice, w których zmieścisz się w tym budżecie.</span></a>
       {% if partner_url %}<section class="card" aria-label="Oferta partnera" style="gap:12px;padding:20px">
         <div class="partner-t"><span class="tag">Partner</span><span>Sprawdź, ile pożyczy Ci bank – porównaj oferty kredytów hipotecznych</span></div>
         <a class="btn-o" href="{{ partner_url }}" rel="sponsored noopener" target="_blank">Porównaj oferty</a>

@@ -110,3 +110,13 @@ szablon `templates/site/price_check.html`, skrypt `static/site/js/check.js`.
 - miasta mają różne daty „dane do” (rejestr uzupełnia powiaty z różnym opóźnieniem; w XII 2026 Warszawa
   tylko do 31.05.2026) – raport podaje datę przy każdym mieście i ostrzega, że porównania są orientacyjne;
 - link do najnowszego widocznego raportu: strona główna i strony rankingów.
+
+## Gdzie mnie stać? (`/gdzie-mnie-stac/`, 23.12.2026)
+
+Budżet, metraż, miasto i rynek → mapa i lista dzielnic albo osiedli z trzema statusami. Kod: `src/pages/afford.py`, szablon `afford.html`, `static/site/js/afford.js`.
+
+- **W budżecie**: budżet/m² ≥ mediana; **na styk**: między Q1 a medianą; **za drogo**: poniżej Q1.
+- Rynek „wszystkie”: mediana koszyka metrażu obszaru (n ≥ 10), a bez niej całego obszaru. Rynek pierwotny/wtórny: mediana rynku bez podziału na metraż (takich koszyków nie liczymy).
+- Poziom domyślny jak w rankingu: dzielnice, a we Wrocławiu i Poznaniu osiedla (przełącznik na stronie).
+- Liczy tylko serwer; JS pobiera tę samą stronę z parametrami i podmienia `#wynik`. Bez JS działa przycisk formularza.
+- W indeksie i mapie strony jest tylko adres bez parametrów; wyniki z parametrami mają noindex i nie trafiają do pamięci podręcznej stron.
