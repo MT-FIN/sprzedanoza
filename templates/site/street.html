@@ -20,6 +20,7 @@
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center">
       <div class="badge{% if until|is_stale %} old{% endif %}">{{ badge }}</div>
+      {% include "site/inc/fav_btn.html" with fav_name=street.label fav_stat=stat %}
       <div class="lead" style="font-size:13px">Dla ulic liczymy z 24 miesięcy, dla osiedli i dzielnic – z 12.</div>
     </div>
     {% if uniform %}<div class="note conc">{% include "site/inc/info.svg" %}<span><strong>Ceny są prawie jednakowe: 80% transakcji mieści się w przedziale {{ uniform.p10 }}–{{ uniform.p90 }} zł/m²</strong> (różnica ok. {{ uniform.spread }}%). Tak wyglądają mieszkania sprzedawane według jednego cennika – najczęściej w programie mieszkaniowym albo w jednej inwestycji. Mediana opisuje ten cennik, a nie typowe ceny rynkowe w okolicy.{% if concentration %} {{ concentration.top|pl_share }} transakcji to lokale spod jednego adresu.{% endif %}</span></div>

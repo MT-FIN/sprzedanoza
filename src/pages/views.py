@@ -15,7 +15,7 @@ from django.utils.html import escape
 from django.views.decorators.http import require_safe
 
 from geo.models import Area, Street
-from pages import afford, checker, compare, costs, data, news, rankings
+from pages import afford, checker, compare, costs, data, favs, news, rankings
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -118,6 +118,7 @@ def area_page(request, city, kind=None, slug=None):
     ctx["meta"] = meta(request, page, title, describe(ctx["stat"], until=site.until), ctx["breadcrumbs"],
                        ctx.get("faq"))
     ctx["news"] = news.block(area, site)
+    ctx["fav_path"] = path  # gwiazdka „Moje okolice”
     ctx["sec"] = data.SectionNumbers()
     template = "site/neighbourhood.html" if area.kind == Area.Kind.NEIGHBOURHOOD else "site/area.html"
     return render(request, template, ctx)
@@ -141,6 +142,7 @@ def street_page(request, city, slug):
         f"Ceny transakcyjne mieszkań w okolicy {street.label} ({city_area.label}) z aktów notarialnych.")
     ctx["meta"] = meta(request, page, title, desc, ctx["breadcrumbs"])
     ctx["sec"] = data.SectionNumbers()
+    ctx["fav_path"] = page.path
     return render(request, "site/street.html", ctx)
 
 
@@ -532,6 +534,28 @@ def home(request):
                                 "dzielnic, osiedli i ulic z Rejestru Cen Nieruchomości.",
                  "canonical": absolute("/"),
                  "robots": "index, follow" if settings.SITE_PUBLIC else "noindex, follow"}})
+
+
+# --- Moje okolice ------------------------------------------------------------------------------
+
+@require_safe
+def favs_page(request):
+    if not site_open(request):
+        raise Http404
+    return render(request, "site/favs.html", {
+        "yoy_min_n": rankings.YOY_MIN_N,
+        "cities": [{"name": c.label, "url": data.area_path(c)} for c in data.visible_cities(is_preview(request))],
+        "meta": {"title": "Moje okolice" + SUFFIX, "description": "", "canonical": absolute("/moje-okolice/"),
+                 "robots": "noindex, follow"}})  # lista jest w przeglądarce – w indeksie byłaby pusta strona
+
+
+@require_safe
+def favs_data(request):
+    if not site_open(request):
+        raise Http404
+    r = JsonResponse({"places": favs.places(request.GET.getlist("p"), is_preview(request))})
+    r["Cache-Control"] = "private, no-store"
+    return r
 
 
 # --- wyszukiwarka --------------------------------------------------------------------------------

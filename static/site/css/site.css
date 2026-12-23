@@ -805,3 +805,19 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
 .on-map:hover { border-color: var(--accent); }
 .sel-panel .yy { font-size: 14px; color: var(--on-dark-3); } .sel-panel .yy b { color: #fff; }
 @media (max-width: 560px) { .rank-m:not(.show-n) .c-n, .rank-m.show-n .c-yoy { display: none; } .rank-m td.nm { padding-right: 8px; } .rank-m th button { padding: 0 0 0 6px; font-size: 12px; } .on-map { margin: 4px 0 2px; } .on-map:not([hidden]) { display: block; } }
+
+/* --- Moje okolice --- */
+.fav-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.28); border-radius: 999px;
+  background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
+.fav-btn[hidden] { display: none; } .fav-btn:hover { border-color: var(--accent-light); }
+.fav-btn svg { flex-shrink: 0; fill: none; color: var(--accent-light); } .fav-btn[aria-pressed="true"] svg { fill: var(--accent-light); }
+.nav .fav-nav { display: inline-flex; align-items: center; gap: 5px; }
+.fav-n { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent-light); color: var(--navy); font-size: 12px; line-height: 20px; font-weight: 700; text-align: center; } .fav-n[hidden] { display: none; }
+.fav-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.fav-card:hover { border-color: var(--line); } .fav-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.fav-card a.t { color: var(--ink); text-decoration: none; } .fav-card a.t:hover { color: var(--accent); text-decoration: underline; }
+.fav-x { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; } .fav-x:hover { color: var(--ink); border-color: var(--muted); }
+.fav-card.gone { background: transparent; border-style: dashed; } .fav-card.gone a.t { color: var(--muted); }
+.fav-new { margin-right: 8px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+.favs { display: flex; flex-direction: column; gap: 28px; } .favs .cmp-sug button { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.favs [data-favs] .btn-o { background: #fff; text-decoration: none; }

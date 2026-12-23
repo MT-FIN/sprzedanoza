@@ -29,6 +29,11 @@
     var input = $('input[type=search]', form), list = $('.sugg', form), timer, items = [], active = -1, seq = 0;
     /* porównywarka: wybór z listy dopisuje okolicę do adresu zamiast otwierać jej stronę */
     function go(r) {
+      if (form.hasAttribute('data-fav-add')) { // Moje okolice: wybór dopisuje miejsce do listy (favs.js)
+        input.value = ''; items = []; close();
+        form.dispatchEvent(new CustomEvent('sz:pick', { detail: r }));
+        return;
+      }
       if (!form.dataset.param) { location.href = r.url; return; }
       input.value = '';
       var h = document.createElement('input');
@@ -87,6 +92,7 @@
       else if (e.key === 'Escape') close();
     });
     input.addEventListener('blur', function () { setTimeout(close, 100); });
+    if (form.hasAttribute('data-fav-add')) form.addEventListener('submit', function (e) { e.preventDefault(); go(items[0]); });
   });
   document.addEventListener('keydown', function (e) {
     var t = e.target.tagName;

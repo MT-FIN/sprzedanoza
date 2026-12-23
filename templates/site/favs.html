@@ -1,0 +1,37 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Moje okolice</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Twoja lista</div>
+      <h1 id="h1" class="h1">Moje okolice</h1>
+      <p class="calc-lead">Zapisz miasta, dzielnice, osiedla i ulice, które Cię interesują. Przy kolejnej wizycie zobaczysz ich aktualne ceny i to, co się zmieniło.</p>
+    </div>
+  </div>
+</section>
+<main class="wrap calc-main favs">
+  <section class="card" aria-labelledby="fav-add-h">
+    <h2 id="fav-add-h" class="h3">Dodaj miejsce</h2>
+    <form class="home-search cmp-add" action="/szukaj/" method="get" data-search data-fav-add>
+      <label for="fav-q">Miasto, dzielnica, osiedle lub ulica</label>
+      <input id="fav-q" name="q" type="search" autocomplete="off" placeholder="Np. Mokotów albo ul. Długa" role="combobox" aria-expanded="false" aria-controls="fav-sugg" aria-autocomplete="list">
+      <ul class="sugg" id="fav-sugg" role="listbox" hidden></ul>
+    </form>
+    <p class="cmp-note" role="status" data-fav-note hidden></p>
+    <p class="cap-13">Możesz też kliknąć gwiazdkę na stronie dowolnego miejsca.</p>
+  </section>
+  <noscript><p class="card">Ta strona wymaga JavaScriptu, bo Twoja lista jest zapisana tylko w przeglądarce.</p></noscript>
+  <section class="sec" aria-labelledby="fav-l-h" data-favs hidden>
+    <div class="fav-head"><h2 id="fav-l-h" class="h2 sm">Zapisane miejsca</h2><a class="btn-o" data-fav-compare hidden>Porównaj te okolice</a></div>
+    <div class="city-cards" data-fav-list></div>
+    <p class="cap-13">Mediany zł/m² ze wszystkich transakcji, dla ulic z 24 miesięcy, dla pozostałych miejsc z 12. Zmiana mediany po nowych danych wynika też z tego, jakie mieszkania akurat sprzedano, nie tylko ze zmiany cen. Zmianę r/r liczymy na rynku wtórnym, od {{ yoy_min_n }} transakcji w obu latach.</p>
+  </section>
+  <section class="card" data-favs-empty hidden>
+    <h2 class="h3">Nie masz jeszcze zapisanych miejsc</h2>
+    <p>Zacznij od miasta, a potem dodaj swoją dzielnicę, osiedle lub ulicę:</p>
+    <div class="cmp-sug">{% for c in cities %}<button type="button" data-fav-quick="{{ c.url }}" data-name="{{ c.name }}">{{ c.name }}</button>{% endfor %}</div>
+  </section>
+  <p class="cap-13" style="margin-bottom:64px">Lista jest zapisana tylko w tej przeglądarce, bez konta. Zniknie, gdy wyczyścisz dane przeglądarki, i nie przenosi się na inne urządzenia.</p>
+</main>
+{% endblock %}

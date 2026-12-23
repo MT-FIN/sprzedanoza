@@ -15,6 +15,10 @@
 </section>
 <main class="wrap main">
   <div class="content" style="max-width:none">
+    <section class="sec" aria-labelledby="fav-h" data-favs hidden>
+      <div class="fav-head"><h2 id="fav-h" class="h2">Moje okolice</h2><a class="more-link" href="/moje-okolice/" data-fav-page>Otwórz moją listę</a></div>
+      <div class="city-cards" data-fav-list data-max="4"></div>
+    </section>
     <section id="miasta" class="sec" aria-labelledby="m-h">
       <div class="sec-h"><div class="label">01 / Miasta</div><h2 id="m-h" class="h2">Ceny mieszkań w miastach</h2></div>
       <div class="city-cards">{% for c in cities %}

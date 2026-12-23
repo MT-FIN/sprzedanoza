@@ -15,7 +15,7 @@ def coming_soon(request):
 @require_safe
 def robots_txt(request):
     if settings.SITE_PUBLIC:
-        body = ("User-agent: *\nDisallow: /static/admin/\nDisallow: /szukaj/\n\n"
+        body = ("User-agent: *\nDisallow: /static/admin/\nDisallow: /szukaj/\nDisallow: /moje-okolice/dane\n\n"
                 f"Sitemap: {settings.SITE_URL.rstrip('/')}/sitemap.xml\n")
     else:
         body = "User-agent: *\nDisallow: /\n"

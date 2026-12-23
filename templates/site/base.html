@@ -51,9 +51,11 @@
         <a href="/sprawdz-cene/">Sprawdź cenę</a>
         <a href="/kalkulatory/">Kalkulatory</a>
         <a href="/metodologia/">Skąd dane</a>
+        <a href="/moje-okolice/" class="fav-nav" title="Moje okolice"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg><span class="sr-only">Moje okolice</span><span class="fav-n" data-fav-count hidden></span></a>
       </nav>
     </div>
     <nav class="mnav" id="mnav" aria-label="Menu">
+      <a href="/moje-okolice/">Moje okolice <span class="fav-n" data-fav-count hidden></span></a>
       <a href="/#miasta">Miasta</a>
       <a href="/gdzie-mnie-stac/">Gdzie mnie stać?</a>
       <a href="/porownaj/">Porównaj</a>
@@ -78,7 +80,8 @@
           <a href="/kalkulatory/rata-kredytu/">Kalkulator raty</a>
           <a href="/#miasta">Miasta</a>
           <a href="/gdzie-mnie-stac/">Gdzie mnie stać na mieszkanie?</a>
-      <a href="/porownaj/">Porównaj okolice</a>
+          <a href="/porownaj/">Porównaj okolice</a>
+          <a href="/moje-okolice/">Moje okolice</a>
           <a href="/sprawdz-cene/">Sprawdź cenę z ogłoszenia</a>
           <a href="/kalkulatory/zdolnosc-kredytowa/">Zdolność kredytowa</a>
           <a href="/kalkulatory/koszty-zakupu/">Koszty zakupu</a>
@@ -95,6 +98,7 @@
   </footer>
   <script src="{% static 'site/js/site.js' %}" defer></script>
   <script src="{% static 'site/js/interact.js' %}" defer></script>
+  <script src="{% static 'site/js/favs.js' %}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

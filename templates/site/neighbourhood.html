@@ -9,6 +9,7 @@
           <div class="eyebrow">Osiedle{% if district %} · {{ district.label }}{% endif %} · {{ city.label }}</div>
           <h1 id="h1" class="h1">Ceny mieszkań {{ area.locative }}</h1>
         </div>
+        {% include "site/inc/fav_btn.html" with fav_name=area.label fav_stat=markets.0.stat %}
         {% include "site/inc/hero_stat.html" with show_range=True %}
       </div>
       <div class="hero-side">

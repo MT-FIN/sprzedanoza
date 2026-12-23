@@ -159,3 +159,11 @@ Strony miast (dzielnice) i dzielnic (osiedla). Kod: `data.map_layers`, `template
 - **Kolor na mapie**: cena, zmiana r/r, liczba transakcji. Zmiana warstwy sortuje tabelę według tej samej kolumny. Bez JavaScriptu zostaje cena.
 - **Zmiana r/r**: rynek wtórny, co najmniej 100 transakcji w obu latach, jak w rankingu; warstwa i kolumna od 3 obszarów z danymi. Brąz = spadek, szary = zmiana poniżej 1%, niebieski = wzrost.
 - **Liczba transakcji**: pięć klas z kwintyli; warstwy nie ma, gdy progi się zlewają (np. 5 dzielnic Wrocławia i Poznania).
+
+## Moje okolice (`/moje-okolice/`, 23.12.2026)
+Lista do 12 miast, dzielnic, osiedli i ulic oznaczonych gwiazdką. Kod: `src/pages/favs.py`, `templates/site/favs.html`, `inc/fav_btn.html`, `static/site/js/favs.js`.
+
+- **Bez kont i cookie**: lista jest tylko w `localStorage` (klucz `sz-okolice`). Serwer dostaje ścieżki stron (`/moje-okolice/dane?p=…`) i oddaje te same agregaty, co na stronach miejsc. Opisane w polityce prywatności.
+- **Co się zmieniło**: przeglądarka pamięta ostatnio widzianą medianę i datę danych; po nowych danych karta pokazuje różnicę i znacznik „Nowe dane” (do pierwszego obejrzenia listy).
+- **Gdzie**: gwiazdka w nagłówku strony miejsca, ikona z licznikiem w menu, blok z 4 kartami na stronie głównej (tylko gdy lista nie jest pusta).
+- Strona listy ma `noindex` i nie ma jej w mapie witryny. Miejsce, które spadło poniżej progu, zostaje na liście z informacją zamiast ceny.

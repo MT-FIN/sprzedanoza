@@ -1060,3 +1060,64 @@ class NewsBlockTests(TestCase):
         self.assertEqual((r.context["news"]["n"], r.context["news"]["end"]), (12, date(2026, 11, 20)))
         self.assertContains(self.client.get("/"), "Co ostatnio trafiło do rejestru")
         caches["pages"].clear()
+
+
+class FavsTests(TestCase):
+    """Moje okolice: serwer oddaje aktualne dane tylko dla widocznych stron, listę trzyma przeglądarka."""
+
+    @classmethod
+    def setUpTestData(cls):
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        cls.city = Area.objects.create(kind="miasto", name="Kraków", slug="krakow", geom=square(0, 0, 4000), dataset=ds,
+                                       name_locative="w Krakowie")
+        cls.d = Area.objects.create(kind="dzielnica", name="Podgórze", slug="podgorze", parent=cls.city, city=cls.city,
+                                    geom=square(0, 0, 1000), dataset=ds)
+        Feed.objects.create(teryt_powiat="1261", name="Kraków", city=cls.city, data_until=date(2026, 9, 30))
+        prev = dict(until=date(2025, 9, 30), start=date(2024, 10, 1))
+        for a, med in ((cls.city, 15000), (cls.d, 16000)):
+            stat(area=a, med=med, n=300)
+            stat(area=a, med=med, n=150, market="wtorny")
+        stat(area=cls.d, med=15000, n=150, market="wtorny", **prev)
+        Page.objects.create(path="/krakow/", kind="miasto", area=cls.city, eligible=True, status="approved")
+        cls.page = Page.objects.create(path="/krakow/dzielnica/podgorze/", kind="dzielnica", area=cls.d, eligible=True,
+                                       status="approved")
+
+    def setUp(self):
+        cache.clear()
+        caches["pages"].clear()
+        self.addCleanup(caches["pages"].clear)
+
+    def get(self, *paths):
+        r = self.client.get("/moje-okolice/dane", {"p": paths})
+        self.assertEqual(r["Cache-Control"], "private, no-store")
+        self.assertNotIn("X-Page-Cache", r)
+        return r.json()["places"]
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_data(self):
+        d, c = self.get("/krakow/dzielnica/podgorze/", "/krakow/", "/krakow/")  # powtórzenie pomijamy
+        self.assertEqual((d["name"], d["sub"], d["median"], d["n"], d["window"], d["until"]),
+                         ("Podgórze", "dzielnica · Kraków", 16000, 300, 12, "2026-09-30"))
+        self.assertAlmostEqual(d["yoy"], 6.7)
+        self.assertEqual((c["sub"], c["yoy"]), ("miasto", None))
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_unknown_and_hidden_places_are_skipped(self):
+        self.assertEqual(self.get("/nie-ma/", "/krakow/ulica/nie-ma/", "https://zle.pl/", "/krakow/../", ""), [])
+        Page.objects.filter(id=self.page.id).update(status="draft")
+        self.assertEqual(self.get("/krakow/dzielnica/podgorze/"), [])
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_page_and_star(self):
+        r = self.client.get("/moje-okolice/")
+        self.assertContains(r, "noindex, follow")
+        self.assertContains(r, 'data-fav-quick="/krakow/"')
+        self.assertNotContains(self.client.get("/sitemap.xml"), "moje-okolice")
+        r = self.client.get("/krakow/dzielnica/podgorze/")
+        self.assertContains(r, 'data-fav="/krakow/dzielnica/podgorze/" data-name="Podgórze" data-median="16000" '
+                               'data-until="2026-09-30"')
+
+    @override_settings(SITE_PUBLIC=False)
+    def test_closed_before_launch(self):
+        self.assertEqual(self.client.get("/moje-okolice/").status_code, 404)
+        self.assertEqual(self.client.get("/moje-okolice/dane").status_code, 404)
