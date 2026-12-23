@@ -120,3 +120,13 @@ Budżet, metraż, miasto i rynek → mapa i lista dzielnic albo osiedli z trzema
 - Poziom domyślny jak w rankingu: dzielnice, a we Wrocławiu i Poznaniu osiedla (przełącznik na stronie).
 - Liczy tylko serwer; JS pobiera tę samą stronę z parametrami i podmienia `#wynik`. Bez JS działa przycisk formularza.
 - W indeksie i mapie strony jest tylko adres bez parametrów; wyniki z parametrami mają noindex i nie trafiają do pamięci podręcznej stron.
+
+## Interaktywne tabele i wykres (23.12.2026)
+
+Kod: `static/site/js/interact.js` (na każdej stronie), `inc/table_tools.html`, `inc/city_pick.html`. Bez JS widać wszystkie dane, a kontrolki są ukryte.
+
+- **Sortowanie**: `table[data-sortable]`, przycisk `data-sort="klucz"`, wartość w `data-<klucz>` wiersza (liczba bez formatowania). Pusta wartość = brak danych i zawsze trafia na koniec.
+- **Filtry** (tabele od 8 wierszy): nazwa bez względu na polskie znaki, dzielnica, cena wobec mediany, zmiana r/r, a w „Gdzie mnie stać?” – status budżetu. Po zmianie budżetu filtr i sortowanie zostają; zmiana miasta lub poziomu czyści filtry.
+- **Wybór miast w raporcie**: jeden stan dla całej strony (tabela miast, wykres, tabela kwartałów, karty dzielnic, metraż), co najmniej jedno miasto. Lista „Gdzie drożeje” i wnioski dotyczą zawsze wszystkich miast. Kolor miasta się nie zmienia.
+- **Wykres raportu**: „Cena zł/m²” albo „Zmiana w %” od pierwszego kwartału, w którym dane mają wszystkie widoczne miasta; oś dopasowuje się do wybranych miast, kliknięcie kwartału zatrzymuje dymek.
+- **Wykres trendu** na stronach miast i okolic reaguje też na najechanie kursorem.

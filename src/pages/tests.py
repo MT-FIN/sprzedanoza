@@ -882,7 +882,16 @@ class RankingReportTests(TestCase):
         self.assertContains(r, "Gdzie mieszkania drożeją")
         rows = r.context["districts"]["rows"]
         self.assertIsNone(next(x for x in rows if x["name"] == "Nowa Huta")["yoy"])
+        self.assertContains(r, 'data-yoy="" data-up="0"')  # brak zmiany r/r: pusta wartość, sortowana na koniec
         self.assertContains(r, '"@type": "FAQPage"')
+
+    def test_table_filters_match_row_data(self):
+        """Filtr bez danych w wierszach ukryłby całą tabelę – każda lista musi mieć swoje data-*."""
+        Page.objects.create(path="/krakow/", kind="miasto", area=self.city, eligible=True, status="approved")
+        self.client.force_login(self.staff)
+        r = self.client.get("/krakow/")
+        self.assertContains(r, 'data-sort="median"')
+        self.assertNotContains(r, 'data-key="yoy"')  # tabela na stronie miasta nie zna zmiany r/r
 
     @override_settings(SITE_PUBLIC=True)
     def test_ranking_draft_hidden_publicly(self):
@@ -907,6 +916,12 @@ class RankingReportTests(TestCase):
         self.assertContains(r, "15\u00a0000")  # liczba z chwili wydania, nie z bieżącej statystyki
         self.assertNotContains(r, "99\u00a0999")
         self.assertContains(r, "Jak cytować")
+        # sortowanie, wybór miast i dane do przerysowania wykresu (interact.js)
+        self.assertContains(r, 'id="miasta-t" data-sortable')
+        self.assertContains(r, 'data-city="krakow" data-name="Kraków" data-median="15000"')
+        data = r.context["chart"]["data"]
+        self.assertEqual((len(data["labels"]), data["series"][0]["slug"]), (5, "krakow"))
+        self.assertEqual(data["series"][0]["v"], [14500, 14000, 14200, 14800, 15000])  # chronologicznie
         page.status, page.needs_review = "approved", False
         page.save()
         call_command("build_report", edition="2026-12", force=True, stdout=open("/dev/null", "w"))
@@ -924,6 +939,7 @@ class MultiLineTests(SimpleTestCase):
         ch = charts.multi_line(series, keys, labels)
         tops = sorted(float(e["top"]) for e in ch["ends"])
         self.assertTrue(all(b - a >= 7 for a, b in zip(tops, tops[1:])))
+        self.assertEqual(ch["data"]["series"][2]["v"], [16000, None])
         self.assertEqual(len(ch["series"][2]["dots"]), 1)  # seria bez ostatniego kwartału kończy się wcześniej
         self.assertEqual([r["name"] for r in ch["cols"][0]["rows"]], ["C", "B", "A"])
 

@@ -30,6 +30,7 @@
       if (!fresh) throw new Error('brak wyniku');
       box.innerHTML = fresh.innerHTML;
       box.removeAttribute('aria-busy');
+      box.dispatchEvent(new CustomEvent('sz:updated', { bubbles: true }));
       history.replaceState(null, '', url);
       var h = box.querySelector('[data-summary]');
       status.textContent = h ? h.textContent : '';

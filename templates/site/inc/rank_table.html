@@ -1,7 +1,8 @@
 {% load pl %}{# Tabela rankingu: t = rankings.with_bars(...), word = „Dzielnica”/„Osiedle”. #}
 <p class="cap-13" id="{{ sid }}-cap">Mediany z 12 mies. do {{ until|pl_date }}. Kreska na pasku = mediana miasta, {{ stat.median|pl_int }} zł/m². Zmiana r/r – rynek wtórny, przy co najmniej {{ yoy_min_n }} transakcjach w obu latach. Kliknij nagłówek, aby sortować.<span class="mob-only"> Pod nazwą: ile m² kupisz za 500 tys. zł i liczba transakcji.</span></p>
+{% if t.rows|length >= 8 %}{% with table_id=sid|add:"-t" %}{% if word == "Osiedle" %}{% include "site/inc/table_tools.html" with table_id=table_id word="osiedla" parents=True yoy=True price_ref="miasta" only %}{% else %}{% include "site/inc/table_tools.html" with table_id=table_id word="dzielnicy" parents=False yoy=True price_ref="miasta" only %}{% endif %}{% endwith %}{% endif %}
 <div class="tbl-wrap">
-  <table class="rank rank-x" data-sortable aria-labelledby="{{ sid }}-h" aria-describedby="{{ sid }}-cap">
+  <table class="rank rank-x" id="{{ sid }}-t" data-sortable aria-labelledby="{{ sid }}-h" aria-describedby="{{ sid }}-cap">
     <thead><tr>
       <th scope="col" class="idx">#</th>
       <th scope="col" aria-sort="none"><button type="button" data-sort="name">{{ word }} <span aria-hidden="true">↕</span></button></th>
@@ -11,7 +12,7 @@
       <th scope="col" class="wide" aria-sort="none"><button type="button" data-sort="n">Transakcje <span aria-hidden="true">↕</span></button></th>
     </tr></thead>
     <tbody>{% for r in t.rows %}
-      <tr data-name="{{ r.name }}" data-median="{{ r.median|floatformat:"0u" }}" data-n="{{ r.n }}" data-m2="{{ r.m2|floatformat:"1u" }}" data-yoy="{% if r.yoy is not None %}{{ r.yoy|floatformat:"2u" }}{% else %}-999{% endif %}">
+      <tr data-name="{{ r.name }}" data-median="{{ r.median|floatformat:"0u" }}" data-n="{{ r.n }}" data-m2="{{ r.m2|floatformat:"1u" }}" data-yoy="{% if r.yoy is not None %}{{ r.yoy|floatformat:"2u" }}{% endif %}" data-up="{{ r.up|yesno:"1,0" }}" data-parent="{% if r.parent and r.parent != r.name %}{{ r.parent }}{% endif %}">
         <td class="idx">{{ r.rank }}</td>
         <td class="nm">{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span class="t">{{ r.name }}</span>{% endif %}{% if r.parent and r.parent != r.name %}<span class="par">{{ r.parent }}</span>{% endif %}{% if r.conc %}<span class="par conc">{{ r.conc|pl_share }} transakcji spod jednego adresu</span>{% endif %}
           <div class="pbar" aria-hidden="true"><i{% if not r.up %} class="down"{% endif %} style="width:{{ r.w }}%"></i><b style="left:{{ t.ref_pos }}%"></b></div>

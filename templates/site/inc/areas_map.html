@@ -44,8 +44,9 @@
       <a href="{{ selected.url|default:'#obszary' }}" data-f="link"{% if not selected.url %} hidden{% endif %}><span>Ceny: <span data-f="name2">{{ selected.name }}</span></span>{% include "site/inc/arrow.svg" %}</a>
     </div>{% endif %}
   </div>
-  {% if ranking %}<div class="tbl-wrap">
-    <table class="rank" data-sortable>
+  {% if ranking %}{% if ranking.rows|length >= 8 %}{% if children_kind == "dzielnica" %}{% include "site/inc/table_tools.html" with table_id="obszary-t" word="dzielnicy" price_ref="miasta" only %}{% else %}{% include "site/inc/table_tools.html" with table_id="obszary-t" word="osiedla" price_ref="dzielnicy" only %}{% endif %}{% endif %}
+  <div class="tbl-wrap">
+    <table class="rank" id="obszary-t" data-sortable>
       <caption>Kreska na pasku = mediana {{ area_gen }}, {{ stat.median|pl_int }} zł/m². Kliknij nagłówek, aby sortować.</caption>
       <thead><tr>
         <th scope="col" class="idx">#</th>
@@ -54,7 +55,7 @@
         <th scope="col" aria-sort="none"><button type="button" data-sort="n">Transakcje <span aria-hidden="true">↕</span></button></th>
       </tr></thead>
       <tbody>{% for r in ranking.rows %}
-        <tr data-id="{{ r.id }}" data-name="{{ r.name }}" data-median="{{ r.median|floatformat:"0u" }}" data-n="{{ r.n }}"{% if r.id == selected.id %} class="on"{% endif %}>
+        <tr data-id="{{ r.id }}" data-name="{{ r.name }}" data-median="{{ r.median|floatformat:"0u" }}" data-n="{{ r.n }}" data-up="{{ r.up|yesno:"1,0" }}"{% if r.id == selected.id %} class="on"{% endif %}>
           <td class="idx">{{ r.rank }}</td>
           <td class="nm">{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span class="t">{{ r.name }}</span>{% endif %}
             <div class="pbar" aria-hidden="true"><i{% if not r.up %} class="down"{% endif %} style="width:{{ r.w }}%"></i><b style="left:{{ ranking.ref_pos }}%"></b></div></td>

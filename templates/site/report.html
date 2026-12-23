@@ -24,9 +24,10 @@
 
     <section id="miasta" class="sec" aria-labelledby="m-h">
       <div class="sec-h"><div class="label">{{ sec.next }} / Miasta</div><h2 id="m-h" class="h2">Ceny w miastach – ostatnie 12 miesięcy</h2></div>
-      <div class="tbl-wrap"><table class="rtab">
-        <thead><tr><th scope="col">Miasto</th><th scope="col" class="r">Mediana</th><th scope="col" class="r">Zmiana r/r</th><th scope="col" class="r">Rynek wtórny</th><th scope="col" class="r">Wtórny r/r</th><th scope="col" class="r">Rynek pierwotny</th><th scope="col" class="r">m² za 500 tys.</th><th scope="col" class="r">Transakcje</th><th scope="col" class="r">Dane do</th></tr></thead>
-        <tbody>{% for c in cities %}<tr>
+      {% include "site/inc/city_pick.html" %}
+      <div class="tbl-wrap"><table class="rtab" id="miasta-t" data-sortable>
+        <thead><tr><th scope="col" aria-sort="none"><button type="button" data-sort="name">Miasto <span aria-hidden="true">↕</span></button></th><th scope="col" class="r" aria-sort="none"><button type="button" data-sort="median">Mediana <span aria-hidden="true">↕</span></button></th><th scope="col" class="r" aria-sort="none"><button type="button" data-sort="yoy">Zmiana r/r <span aria-hidden="true">↕</span></button></th><th scope="col" class="r" aria-sort="none"><button type="button" data-sort="sec">Rynek wtórny <span aria-hidden="true">↕</span></button></th><th scope="col" class="r" aria-sort="none"><button type="button" data-sort="secyoy">Wtórny r/r <span aria-hidden="true">↕</span></button></th><th scope="col" class="r" aria-sort="none"><button type="button" data-sort="prim">Rynek pierwotny <span aria-hidden="true">↕</span></button></th><th scope="col" class="r" aria-sort="none"><button type="button" data-sort="m2">m² za 500 tys. <span aria-hidden="true">↕</span></button></th><th scope="col" class="r" aria-sort="none"><button type="button" data-sort="n">Transakcje <span aria-hidden="true">↕</span></button></th><th scope="col" class="r" aria-sort="none"><button type="button" data-sort="until">Dane do <span aria-hidden="true">↕</span></button></th></tr></thead>
+        <tbody>{% for c in cities %}<tr data-city="{{ c.slug }}" data-name="{{ c.name }}" data-median="{{ c.all.median|floatformat:"0u" }}" data-yoy="{% if c.yoy is not None %}{{ c.yoy|floatformat:"2u" }}{% endif %}" data-sec="{% if c.secondary %}{{ c.secondary.median|floatformat:"0u" }}{% endif %}" data-secyoy="{% if c.sec_yoy is not None %}{{ c.sec_yoy|floatformat:"2u" }}{% endif %}" data-prim="{% if c.primary %}{{ c.primary.median|floatformat:"0u" }}{% endif %}" data-m2="{{ c.m2|floatformat:"2u" }}" data-n="{{ c.all.n|floatformat:"0u" }}" data-until="{{ c.until_d|date:"Ymd" }}">
           <th scope="row">{% if c.url %}<a href="{{ c.url }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</th>
           <td class="r b">{{ c.all.median|pl_int }} <small>zł/m²</small></td>
           <td class="r{% if c.yoy is not None and c.yoy < 0 %} down{% endif %}">{{ c.yoy|pl_pct }}</td>
@@ -38,11 +39,17 @@
           <td class="r">{{ c.until_d|pl_date }}</td>
         </tr>{% endfor %}</tbody>
       </table></div>
-      <p class="cap-13">Mediany zł/m² z 12 pełnych miesięcy do daty w ostatniej kolumnie, zmiana wobec 12 miesięcy wcześniej. {% if not same_until %}Rejestr uzupełnia akty notarialne w każdym powiecie z innym opóźnieniem, więc okna kończą się w różnych miesiącach – porównania między miastami traktuj orientacyjnie. {% endif %}Ceny z rynku pierwotnego dotyczą często umów deweloperskich zawartych 1–3 lata wcześniej.</p>
+      <p class="cap-13">Kliknij nagłówek, aby sortować. Mediany zł/m² z 12 pełnych miesięcy do daty w ostatniej kolumnie, zmiana wobec 12 miesięcy wcześniej. {% if not same_until %}Rejestr uzupełnia akty notarialne w każdym powiecie z innym opóźnieniem, więc okna kończą się w różnych miesiącach – porównania między miastami traktuj orientacyjnie. {% endif %}Ceny z rynku pierwotnego dotyczą często umów deweloperskich zawartych 1–3 lata wcześniej.</p>
     </section>
 
     {% if chart %}<section id="kwartaly" class="card" aria-labelledby="q-h" data-mchart>
       <div class="sec-h"><div class="label">{{ sec.next }} / Kwartały</div><h2 id="q-h" class="h2">Mediana ceny za m² w kolejnych kwartałach</h2></div>
+      {% include "site/inc/city_pick.html" %}
+      <div role="group" aria-label="Jednostka wykresu" class="seg light" data-modes hidden>
+        <button type="button" aria-pressed="true" data-mode="ppm">Cena zł/m²</button>
+        <button type="button" aria-pressed="false" data-mode="pct">Zmiana w %</button>
+      </div>
+      {{ chart.data|json_script }}
       <div>
         <div class="chart mchart" role="img" aria-label="Wykres: mediany cen za m² w kwartałach, {{ qkeys.0 }} – {{ qkeys|last }}, {{ cities|length }} miast">
           {% for g in chart.grid %}<div class="gl" style="top:{{ g.top }}%"><span>{{ g.label }}</span></div>{% endfor %}
@@ -56,13 +63,13 @@
             <div>{{ c.full }}</div>{% for r in c.rows %}<p><i style="background:{{ r.color }}"></i>{{ r.name }} <b>{{ r.value }}</b></p>{% endfor %}</div>{% endfor %}
           <div class="hits">{% for c in chart.cols %}<button type="button" data-i="{{ c.i }}" aria-label="{{ c.full }}: {% for r in c.rows %}{{ r.name }} {{ r.value }} zł/m²{% if not forloop.last %}, {% endif %}{% endfor %}"></button>{% endfor %}</div>
         </div>
-        <div class="xaxis mx" aria-hidden="true">{% for c in chart.cols %}<div>{{ c.xl1 }}<br>{{ c.xl2 }}</div>{% endfor %}</div>
+        <div class="xaxis mx" aria-hidden="true">{% for c in chart.cols %}<div>{{ c.xl1 }}<br>{% if forloop.first or c.xl1 == "I" %}{{ c.xl2 }}{% endif %}</div>{% endfor %}</div>
       </div>
-      <div class="legend-row"><div class="legend-items">{% for s in chart.series %}<span><i class="lg-sw" style="background:{{ s.color }}" aria-hidden="true"></i>{{ s.name }}</span>{% endfor %}</div>
-        <span class="badge-light">Mediany zł/m², pełne kwartały</span></div>
+      <div class="legend-row"><div class="legend-items" data-static-legend>{% for s in chart.series %}<span><i class="lg-sw" style="background:{{ s.color }}" aria-hidden="true"></i>{{ s.name }}</span>{% endfor %}</div>
+        <span class="badge-light" data-unit aria-live="polite">Mediany zł/m², pełne kwartały</span></div>
       <details class="data"><summary>Pokaż dane w tabeli</summary>
         <div class="tbl-wrap"><table><thead><tr><th>Miasto</th>{% for k in qkeys %}<th class="r">{{ k }}</th>{% endfor %}</tr></thead><tbody>
-        {% for row in qtable %}<tr><td>{{ row.name }}</td>{% for v in row.cells %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}
+        {% for row in qtable %}<tr data-city="{{ row.slug }}"><td>{{ row.name }}</td>{% for v in row.cells %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}
         </tbody></table></div>
       </details>
       <p class="cap-13">{% for c in cities %}{% if c.q_last %}{{ c.name }}: {{ c.q_last }} – {{ c.q_last_median|pl_int }} zł/m²{% if c.q_last_yoy is not None %} ({{ c.q_last_yoy|pl_pct }} r/r){% endif %}{% if not forloop.last %}; {% else %}.{% endif %}{% endif %}{% endfor %} Pojedyncze kwartały wahają się bardziej niż mediany z 12 miesięcy.</p>
@@ -70,7 +77,8 @@
 
     <section id="dzielnice" class="sec" aria-labelledby="d-h">
       <div class="sec-h"><div class="label">{{ sec.next }} / Dzielnice</div><h2 id="d-h" class="h2">Gdzie najdrożej, a gdzie najtaniej</h2></div>
-      <div class="city-split">{% for c in cities %}{% if c.top %}<div class="split-card">
+      {% include "site/inc/city_pick.html" %}
+      <div class="city-split">{% for c in cities %}{% if c.top %}<div class="split-card" data-city="{{ c.slug }}">
         <h3 class="h3">{{ c.name }} <small>· {{ c.level_words.0 }}</small></h3>
         <div class="split-lab">Najdrożej</div>
         <ol>{% for r in c.top %}<li>{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span>{{ r.name }}</span>{% endif %}{% if r.conc %}<sup class="conc-m" title="{{ r.conc|pl_share }} transakcji spod jednego adresu">*</sup>{% endif %}<b>{{ r.median|pl_int }}</b></li>{% endfor %}</ol>
@@ -95,9 +103,10 @@
 
     <section id="metraz" class="sec" aria-labelledby="s-h">
       <div class="sec-h"><div class="label">{{ sec.next }} / Metraż</div><h2 id="s-h" class="h2">Cena za m² według wielkości mieszkania</h2></div>
-      <div class="tbl-wrap"><table class="rtab">
-        <thead><tr><th scope="col">Miasto</th>{% for h in sizes_head %}<th scope="col" class="r">{{ h }}</th>{% endfor %}</tr></thead>
-        <tbody>{% for row in sizes %}<tr><th scope="row">{{ row.name }}</th>{% for s in row.cells %}<td class="r">{% if s %}<b>{{ s.2|pl_int }}</b><small class="nline">{{ s.3|pl_int }} {{ s.3|plural:"transakcja" }}</small>{% else %}–{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      {% include "site/inc/city_pick.html" %}
+      <div class="tbl-wrap"><table class="rtab" id="metraz-t" data-sortable>
+        <thead><tr><th scope="col" aria-sort="none"><button type="button" data-sort="name">Miasto <span aria-hidden="true">↕</span></button></th>{% for h in sizes_head %}<th scope="col" class="r" aria-sort="none"><button type="button" data-sort="b{{ forloop.counter }}">{{ h }} <span aria-hidden="true">↕</span></button></th>{% endfor %}</tr></thead>
+        <tbody>{% for row in sizes %}<tr data-city="{{ row.slug }}" data-name="{{ row.name }}"{% for s in row.cells %} data-b{{ forloop.counter }}="{% if s %}{{ s.2|floatformat:"0u" }}{% endif %}"{% endfor %}><th scope="row">{{ row.name }}</th>{% for s in row.cells %}<td class="r">{% if s %}<b>{{ s.2|pl_int }}</b><small class="nline">{{ s.3|pl_int }} {{ s.3|plural:"transakcja" }}</small>{% else %}–{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
       </table></div>
       <p class="cap-13">Mediany zł/m², ostatnie 12 miesięcy, wszystkie rynki. Małe mieszkania są zwykle droższe za metr – porównując ceny, zestawiaj lokale podobnej wielkości.</p>
     </section>

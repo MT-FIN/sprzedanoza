@@ -61,17 +61,18 @@
   {% if districts %}<section class="sec card" aria-labelledby="dz-h" style="margin-top:32px">
     <div class="sec-h"><div class="label">Ceny transakcyjne</div><h2 id="dz-h" class="h2">Ile m² kupisz {{ city.locative }} – dzielnica po dzielnicy</h2>
       {% if cities %}<div role="group" aria-label="Miasto" class="seg light">{% for c in cities %}<a href="?miasto={{ c.slug }}&amp;dochod={{ in.income }}&amp;raty={{ in.other }}#dz-h"{% if c == city %} class="on" aria-current="true"{% endif %}>{{ c.label }}</a>{% endfor %}</div>{% endif %}</div>
+    {% if districts|length >= 8 %}{% include "site/inc/table_tools.html" with table_id="cap-t" word="dzielnicy" only %}{% endif %}
     <div class="tbl-wrap">
-      <table class="rank cap-t">
+      <table class="rank cap-t" id="cap-t" data-sortable>
         <caption>Mieszkanie za <span data-out="budget">{{ res.budget|pl_int }}</span> zł przy medianie cen z ostatnich 12 miesięcy. Wyróżnione dzielnice: co najmniej 50 m².</caption>
         <thead><tr>
           <th scope="col" class="idx">#</th>
-          <th scope="col">Dzielnica</th>
-          <th scope="col">Mediana</th>
+          <th scope="col" aria-sort="none"><button type="button" data-sort="name">Dzielnica <span aria-hidden="true">↕</span></button></th>
+          <th scope="col" aria-sort="none"><button type="button" data-sort="median">Mediana <span aria-hidden="true">↕</span></button></th>
           <th scope="col">Kupisz ok.</th>
         </tr></thead>
         <tbody>{% for d in districts %}
-          <tr data-m2-median="{{ d.median|floatformat:"0u" }}"{% if d.fits %} class="on"{% endif %}>
+          <tr data-name="{{ d.name }}" data-median="{{ d.median|floatformat:"0u" }}" data-m2-median="{{ d.median|floatformat:"0u" }}"{% if d.fits %} class="on"{% endif %}>
             <td class="idx">{{ forloop.counter }}</td>
             <td class="nm">{% if d.url %}<a href="{{ d.url }}">{{ d.name }}</a>{% else %}<span class="t">{{ d.name }}</span>{% endif %}
               <div class="pbar" aria-hidden="true"><i style="width:{{ d.w|stringformat:'.1f' }}%"></i></div></td>

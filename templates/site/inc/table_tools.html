@@ -1,0 +1,9 @@
+{# Filtry tabeli: table_id, word (np. „dzielnicy”), price_ref („miasta”/„dzielnicy” – czyja mediana), parents, yoy, status, scope. Odkrywa je interact.js. #}
+<div class="tt" data-tools="{{ table_id }}"{% if scope %} data-scope="{{ scope }}"{% endif %} role="group" aria-label="Filtry tabeli" hidden>
+  <label class="tt-q"><span>Szukaj w tabeli</span><input type="search" data-q autocomplete="off" placeholder="Nazwa {{ word }}"></label>
+  {% if parents %}<label><span>Dzielnica</span><select data-key="parent"><option value="">Wszystkie</option></select></label>{% endif %}
+  {% if status %}<label><span>Twój budżet</span><select data-key="st"><option value="">Dowolnie</option><option value="yes">W budżecie</option><option value="edge">Na styk</option><option value="no">Za drogo</option></select></label>{% endif %}
+  {% if price_ref %}<label><span>Cena a {% if price_ref == "miasta" %}miasto{% else %}dzielnica{% endif %}</span><select data-key="up"><option value="">Każda</option><option value="0">Poniżej mediany</option><option value="1">Od mediany w górę</option></select></label>{% endif %}
+  {% if yoy %}<label><span>Zmiana r/r</span><select data-key="yoy"><option value="">Każda</option><option value="gt:0">Drożeje</option><option value="lt:0">Tanieje</option></select></label>{% endif %}
+  <div class="tt-sum"><span data-count aria-live="polite"></span><button type="button" data-reset hidden>Wyczyść filtry</button></div>
+</div>

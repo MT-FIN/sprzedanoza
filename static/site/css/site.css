@@ -720,3 +720,30 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
 @media (max-width: 560px) { .af-t .wide { display: none; } .af-t td.nm { min-width: 0; } .af-st { padding: 3px 8px; font-size: 12px; } }
 .amap .sh.nd { stroke: #C3CCD9; stroke-dasharray: 3 3; } .af-leg i.nd { border: 1px dashed #9AA6B8; }
 .af-t .par { display: block; font-size: 13px; color: var(--muted); } .af-t .par.conc { color: var(--secondary); }
+
+/* --- filtry tabel, wybór miast (interact.js) --- */
+.tt { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; }
+.tt label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 150px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.tt .tt-q { flex: 1 1 160px; }
+.tt input, .tt select { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #8792A3; border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; }
+.tt input:focus-visible, .tt select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tt-sum { flex: 1 0 100%; display: flex; align-items: center; gap: 14px; min-height: 32px; font-size: 13px; color: var(--muted); }
+.tt-sum button { min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; cursor: pointer; }
+.tt-empty { padding: 18px 0; color: var(--ink-2); font-size: 15px; }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid #8792A3; border-radius: 999px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.pick button:hover { border-color: var(--ink); }
+.pick button i { width: 12px; height: 12px; border-radius: 3px; }
+.pick button[aria-pressed="false"] { background: transparent; border-color: var(--line); color: var(--muted); font-weight: 400; }
+.pick button[aria-pressed="false"] i { background: #C3CCD9 !important; }
+.pick button[aria-disabled="true"] { cursor: not-allowed; }
+.pick .pick-all { border-color: transparent; background: none; color: var(--accent); }
+.rtab th button { min-height: 32px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+.rtab th button span, .rank th button span { color: var(--muted); }
+.rtab th:not([aria-sort="none"]) button span, .rank th:not([aria-sort="none"]) button span { color: var(--accent); }
+.mchart [data-s] { transition: opacity .12s; } .mchart .dim { opacity: .15; }
+.chart .gl.zero { border-top-color: #8792A3; }
+.af-t th, .cap-t th { font-size: 13px; font-weight: 600; }
+.af-t th:first-child button { padding-left: 0; }
+@media (max-width: 560px) { .tt label { flex-basis: 115px; } .tt .tt-q { flex-basis: 100%; } .tt select { padding: 0 8px; } .xaxis.mx div { font-size: 10px; } }
+@media (max-width: 560px) { .af-t td:last-child, .af-t th:last-child { padding-left: 8px; } .af-t .af-st { padding: 3px 6px; font-size: 11px; } .rank-x td.yy { padding-left: 6px; } .rank-x th button { padding: 0 0 0 8px; font-size: 12px; } .rank-x td.nm { padding-right: 8px; } }

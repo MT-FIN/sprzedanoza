@@ -211,5 +211,10 @@ def multi_line(series, keys, labels, min_gap=7.0):
         rows.sort(key=lambda r: -r["sort"])
         cols.append({"i": i, "left": f"{x(i):.2f}", "full": full, "xl1": xl1, "xl2": xl2, "rows": rows,
                      "tx": "-15%" if i == 0 else ("-85%" if i == count - 1 else "-50%")})
-    return {"series": out, "ends": labels_out, "cols": cols,
+    # dane dla interact.js, który przerysowuje wykres po wyborze miast lub jednostki
+    data = {"labels": [labels[k][0] for k in keys],
+            "series": [{"name": s["name"], "slug": s.get("slug", ""), "color": s["color"],
+                        "v": [round(float(s["values"][k][0])) if k in s["values"] else None for k in keys]}
+                       for s in series]}
+    return {"series": out, "ends": labels_out, "cols": cols, "data": data,
             "grid": [{"top": f"{y(g):.2f}", "label": fmt_int(g)} for g in range(int(lo), int(hi) + 1, int(step))]}

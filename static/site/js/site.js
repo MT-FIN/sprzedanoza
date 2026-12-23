@@ -122,18 +122,6 @@
     });
   });
 
-  /* wykres wielu linii (raport): linia pionowa i dymek z wartościami wszystkich miast dla kwartału */
-  $$('[data-mchart]').forEach(function (sec) {
-    var hits = $$('.hits button', sec);
-    function show(i) {
-      $$('.mtip, .vline', sec).forEach(function (el) { el.hidden = el.dataset.i !== i; });
-    }
-    hits.forEach(function (h) {
-      ['mouseenter', 'focus', 'click'].forEach(function (ev) { h.addEventListener(ev, function () { show(h.dataset.i); }); });
-      ['mouseleave', 'blur'].forEach(function (ev) { h.addEventListener(ev, function () { show(null); }); });
-    });
-  });
-
   /* kartogram (mapa i kafelki) + panel wybranego obszaru + podświetlenie wiersza tabeli */
   $$('[data-map]').forEach(function (sec) {
     var vbtn = $$('[data-view]', sec);
@@ -172,30 +160,6 @@
     });
     var sel = items.filter(function (t) { return t.getAttribute('aria-pressed') === 'true'; })[0];
     if (sel) show(sel);
-  });
-
-  /* sortowanie tabeli rankingowej */
-  $$('table[data-sortable]').forEach(function (table) {
-    var tbody = $('tbody', table), state = { key: 'median', dir: -1 };
-    var heads = $$('th[aria-sort]', table);
-    $$('[data-sort]', table).forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var key = btn.dataset.sort;
-        state.dir = state.key === key ? -state.dir : (key === 'name' ? 1 : -1);
-        state.key = key;
-        var rows = $$('tr', tbody);
-        rows.sort(function (a, b) {
-          if (key === 'name') return state.dir * a.dataset.name.localeCompare(b.dataset.name, 'pl');
-          return state.dir * (+a.dataset[key] - +b.dataset[key]);
-        });
-        rows.forEach(function (r) { tbody.appendChild(r); });
-        heads.forEach(function (th) {
-          var b = $('[data-sort]', th), on = b.dataset.sort === key;
-          th.setAttribute('aria-sort', on ? (state.dir === 1 ? 'ascending' : 'descending') : 'none');
-          $('span', b).textContent = on ? (state.dir === 1 ? '↑' : '↓') : '↕';
-        });
-      });
-    });
   });
 
   /* „Ile kosztuje X m²” */

@@ -69,12 +69,13 @@
     </section>
 
     <section class="card" aria-labelledby="lista-h" style="gap:16px">
-      <div class="sec-h"><div class="label">Lista</div><h2 id="lista-h" class="h2">{% if res.level == "dzielnica" %}Dzielnice{% else %}Osiedla{% endif %} od najtańszych</h2></div>
+      <div class="sec-h"><div class="label">Lista</div><h2 id="lista-h" class="h2">{% if res.level == "dzielnica" %}Dzielnice{% else %}Osiedla{% endif %} a Twój budżet</h2></div>
       <p class="cap-13">Mediany z 12 miesięcy do {{ res.until|pl_date }}{% if res.market == "all" %}, dla mieszkań o podobnym metrażu, jeśli było ich w okolicy co najmniej 10{% else %}, rynek {% if res.market == "wtorny" %}wtórny{% else %}pierwotny{% endif %}, wszystkie metraże{% endif %}. Kreska na pasku = Twój budżet.</p>
-      <div class="tbl-wrap"><table class="rank af-t">
-        <thead><tr><th scope="col">{% if res.level == "dzielnica" %}Dzielnica{% else %}Osiedle{% endif %}</th><th scope="col">Cena {{ res.m2 }} m²</th><th scope="col" class="wide">Za budżet kupisz</th><th scope="col">Budżet</th></tr></thead>
+      {% if res.level == "dzielnica" %}{% include "site/inc/table_tools.html" with table_id="lista-t" word="dzielnicy" status=True scope=res.city.slug|add:"-d" only %}{% else %}{% include "site/inc/table_tools.html" with table_id="lista-t" word="osiedla" status=True parents=True scope=res.city.slug|add:"-o" only %}{% endif %}
+      <div class="tbl-wrap"><table class="rank af-t" id="lista-t" data-sortable>
+        <thead><tr><th scope="col" aria-sort="none"><button type="button" data-sort="name">{% if res.level == "dzielnica" %}Dzielnica{% else %}Osiedle{% endif %} <span aria-hidden="true">↕</span></button></th><th scope="col" aria-sort="ascending"><button type="button" data-sort="price" data-dir="1">Cena {{ res.m2 }} m² <span aria-hidden="true">↑</span></button></th><th scope="col" class="wide" aria-sort="none"><button type="button" data-sort="m2">Za budżet kupisz <span aria-hidden="true">↕</span></button></th><th scope="col">Budżet</th></tr></thead>
         <tbody>{% for r in res.rows %}
-          <tr>
+          <tr data-name="{{ r.name }}" data-price="{{ r.price|floatformat:"0u" }}" data-m2="{{ r.m2|floatformat:"2u" }}" data-st="{{ r.st }}" data-parent="{% if r.parent and r.parent != r.name %}{{ r.parent }}{% endif %}">
             <td class="nm">{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span class="t">{{ r.name }}</span>{% endif %}{% if r.parent and r.parent != r.name %}<span class="par">{{ r.parent }}</span>{% endif %}{% if r.conc %}<span class="par conc">{{ r.conc|pl_share }} transakcji spod jednego adresu</span>{% endif %}{% if r.n < 20 %}<span class="par conc">tylko {{ r.n }} {{ r.n|plural:"transakcja" }} – wynik niepewny</span>{% endif %}
               <div class="pbar" aria-hidden="true"><i class="af-{{ r.st }}" style="width:{{ r.w }}%"></i><b style="left:{{ res.budget_pos }}%"></b></div></td>
             <td class="md"><b>{{ r.price|pl_amount_txt }}</b><small>{{ r.ppm|pl_int }} zł/m²</small></td>

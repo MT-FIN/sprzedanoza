@@ -320,7 +320,7 @@ def report_context(report, visible):
 
     cities = []
     for i, c in enumerate(p["cities"]):
-        cities.append({**c, "url": link(c["path"]), "ranking_url": link(c["ranking_path"]),
+        cities.append({**c, "slug": c["path"].strip("/"), "url": link(c["path"]), "ranking_url": link(c["ranking_path"]),
                        "until_d": date.fromisoformat(c["until"]), "color": charts.SERIES[i % len(charts.SERIES)],
                        "level_words": kind_words(c["level"]) if c["level"] else None,
                        "top": [{**r, "url": link(r["path"])} for r in c["top"]],
@@ -333,14 +333,14 @@ def report_context(report, visible):
     for k in keys:
         d = date.fromisoformat(k)
         labels[k] = (quarter_label(d), ROMAN[(d.month - 1) // 3], str(d.year))
-    chart = charts.multi_line([{"name": c["name"], "color": c["color"],
+    chart = charts.multi_line([{"name": c["name"], "slug": c["slug"], "color": c["color"],
                                 "values": {q[0]: (q[1], q[2]) for q in c["quarters"] if q[0] in keys}}
                                for c in cities],
                               keys, labels) if keys else None
-    qtable = [{"name": c["name"], "cells": [next((fmt_int(q[1]) for q in c["quarters"] if q[0] == k), "–")
+    qtable = [{"name": c["name"], "slug": c["slug"], "cells": [next((fmt_int(q[1]) for q in c["quarters"] if q[0] == k), "–")
                                             for k in keys]} for c in cities]
     sizes_head = [label for key, _, _, label in SIZE_BUCKETS]
-    sizes = [{"name": c["name"], "cells": [next((s for s in c["sizes"] if s[0] == key), None)
+    sizes = [{"name": c["name"], "slug": c["slug"], "cells": [next((s for s in c["sizes"] if s[0] == key), None)
                                            for key, _, _, _ in SIZE_BUCKETS]} for c in cities]
     until_dates = sorted({c["until_d"] for c in cities})
     return {
