@@ -143,6 +143,9 @@
     if (!panel) return;
     var ref = +panel.dataset.ref, lo = +panel.dataset.lo, hi = +panel.dataset.hi;
     function f(name) { return $('[data-f="' + name + '"]', panel); }
+    var table = $('table[data-sortable]', sec), rows = table ? $$('tbody tr', table) : [];
+    var data = $('script[type="application/json"]', sec), layers = {}, current = null;
+    if (data) JSON.parse(data.textContent).forEach(function (l) { layers[l.key] = l; });
     function show(t) {
       items.forEach(function (el) { el.setAttribute('aria-pressed', el.dataset.id === t.dataset.id ? 'true' : 'false'); });
       if (hl) {
@@ -156,10 +159,80 @@
       f('diff').textContent = fmtPct(d) + ' vs ' + panel.dataset.refname;
       f('diff').classList.toggle('down', d < 0);
       f('bar').style.width = Math.max(0, Math.min(100, (med - lo) / (hi - lo) * 100)).toFixed(1) + '%';
+      current = t.dataset.id;
+      var y = layers.yoy && layers.yoy.values[current];
+      f('yoyrow').hidden = !y;
+      if (y) f('yoy').textContent = y.text.replace(' r/r', '');
       var link = f('link');
       if (t.dataset.url) { link.href = t.dataset.url; link.hidden = false; } else link.hidden = true;
-      $$('tbody tr', sec).forEach(function (tr) { tr.classList.toggle('on', tr.dataset.id === t.dataset.id); });
+      rows.forEach(function (tr) { tr.classList.toggle('on', tr.dataset.id === t.dataset.id); });
     }
+    function byId(id) { return items.filter(function (el) { return el.dataset.id === id; })[0]; }
+
+    /* kolor mapy i kafelków: cena, zmiana r/r albo liczba transakcji; tabela sortuje się według tego samego */
+    var lbtn = $$('[data-layer]', sec);
+    function paint(l) {
+      $$('.sh, .tile', sec).forEach(function (el) {
+        var v = l.values[el.dataset.id], txt = el.dataset.name + ': ' + (v ? v.text : 'za mało danych');
+        el.setAttribute('aria-label', txt);
+        if (el.tagName.toLowerCase() === 'path') {
+          el.setAttribute('fill', v ? v.bg : '#F0F3F7');
+          $('title', el).textContent = txt;
+        } else {
+          el.style.background = v ? v.bg : '#F0F3F7'; el.style.color = v ? v.fg : '#5A6474';
+          el.title = txt; $('.v', el).textContent = v ? v.val : '–';
+        }
+      });
+      $$('.lbl text', sec).forEach(function (t) {
+        var v = l.values[t.dataset.id];
+        t.textContent = v ? v.val : ''; if (v) t.setAttribute('fill', v.fg);
+      });
+      $$('.ramp', sec).forEach(function (ramp) {
+        $$('div', ramp).forEach(function (d, i) { $('i', d).style.background = l.legend[i].bg; $('span', d).textContent = l.legend[i].label; });
+      });
+      $$('[data-lay-cap]', sec).forEach(function (c) { c.textContent = l.cap; });
+    }
+    lbtn.forEach(function (b) {
+      b.addEventListener('click', function () {
+        press(lbtn, b);
+        paint(layers[b.dataset.layer]);
+        if (table) table.classList.toggle('show-n', b.dataset.layer === 'n'); // na telefonie: transakcje zamiast zmiany r/r
+        var s = table && $('[data-sort="' + b.dataset.layer + '"]', table);
+        if (s && s.closest('th').getAttribute('aria-sort') !== 'descending') {
+          s.click();
+          if (s.closest('th').getAttribute('aria-sort') !== 'descending') s.click();
+        }
+      });
+    });
+    if (lbtn.length) $('[data-layers]', sec).hidden = false;
+
+    /* tabela → mapa: najechanie obrysowuje obszar, kliknięcie go wybiera, „na mapie” przewija do mapy */
+    rows.forEach(function (tr) {
+      var id = tr.dataset.id, go = $('[data-on-map]', tr);
+      function hover(on) { $$('.sh, .tile', sec).forEach(function (el) { if (el.dataset.id === id) el.classList.toggle('hv', on); }); }
+      if (go) go.hidden = false;
+      tr.addEventListener('mouseenter', function () { hover(true); });
+      tr.addEventListener('mouseleave', function () { hover(false); });
+      tr.addEventListener('click', function (e) {
+        if (e.target.closest('a')) return;
+        var t = byId(id);
+        if (t) show(t);
+        if (e.target.closest('[data-on-map]')) {
+          var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+          $('.map-row', sec).scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+        }
+      });
+    });
+    /* filtr tabeli przygasza na mapie obszary, których nie ma na liście */
+    if (table) table.addEventListener('sz:filtered', function (e) {
+      var ids = {}, first = null;
+      rows.forEach(function (tr) { if (!tr.hidden) ids[tr.dataset.id] = true; });
+      $$('tbody tr', table).forEach(function (tr) { if (!first && !tr.hidden) first = tr.dataset.id; });
+      $$('.sh, .tile, .lbl text', sec).forEach(function (el) {
+        el.classList.toggle('dim', e.detail.active && !ids[el.dataset.id]);
+      });
+      if (e.detail.active && first && !ids[current]) show(byId(first));
+    });
     items.forEach(function (t) {
       t.addEventListener('click', function () { show(t); });
       if (t.tagName.toLowerCase() === 'path') t.addEventListener('keydown', function (e) {

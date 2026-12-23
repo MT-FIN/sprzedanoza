@@ -150,3 +150,12 @@ Blok na stronach miast, dzielnic i osiedli oraz sekcja na stronie głównej. Kod
 - To porcja nowych danych, nie zmiana cen – blok mówi o tym wprost i odsyła do trendu.
 - Wynik dla całego miasta liczy się raz i leży w pamięci „pages” (`news.warm()` po imporcie i wdrożeniu).
 - Pomiar z 23.12.2026: we wszystkich 5 miastach wpisy przybywają co tydzień (150–800), ale akt trafia do rejestru po ok. 6–14 tygodniach, a w Warszawie po 23–25.
+
+## Mapa połączona z tabelą (23.12.2026)
+Strony miast (dzielnice) i dzielnic (osiedla). Kod: `data.map_layers`, `templates/site/inc/areas_map.html`, obsługa `[data-map]` w `static/site/js/site.js`.
+
+- **Tabela → mapa**: najechanie na wiersz obrysowuje obszar, kliknięcie go wybiera (mapa, kafelki, panel), przycisk „na mapie” dodatkowo przewija do mapy (działa też z klawiatury).
+- **Filtr → mapa**: obszary spoza wyników filtra są przygaszone (zdarzenie `sz:filtered` z `interact.js`); gdy wybrany obszar odpadnie, panel pokazuje pierwszy z listy.
+- **Kolor na mapie**: cena, zmiana r/r, liczba transakcji. Zmiana warstwy sortuje tabelę według tej samej kolumny. Bez JavaScriptu zostaje cena.
+- **Zmiana r/r**: rynek wtórny, co najmniej 100 transakcji w obu latach, jak w rankingu; warstwa i kolumna od 3 obszarów z danymi. Brąz = spadek, szary = zmiana poniżej 1%, niebieski = wzrost.
+- **Liczba transakcji**: pięć klas z kwintyli; warstwy nie ma, gdy progi się zlewają (np. 5 dzielnic Wrocławia i Poznania).

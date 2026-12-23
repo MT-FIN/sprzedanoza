@@ -9,6 +9,11 @@ from pages.templatetags.pl import fmt_dec, fmt_int
 # Skala kartogramu (HANDOFF rozdz. 2): tło, tekst. Jasność rośnie razem z ceną.
 RAMP = [("#E4EBFA", "#0F1B2D"), ("#BACBF2", "#0F1B2D"), ("#7F9EE5", "#0F1B2D"),
         ("#3D66D2", "#FFFFFF"), ("#1B3A93", "#FFFFFF")]
+# zmiana r/r: dwa kolory i neutralny środek (spadek – brąz jak w tabelach, wzrost – niebieski)
+YOY_RAMP = [("#B45309", "#FFFFFF"), ("#F0C08F", "#0F1B2D"), ("#E3E7ED", "#0F1B2D"), ("#A9C0F5", "#0F1B2D"),
+            ("#1F4FD1", "#FFFFFF")]
+YOY_BREAKS = [-5, -1, 1, 5]
+YOY_LABELS = ["spadek > 5%", "1–5%", "bez zmian", "1–5%", "wzrost > 5%"]
 KRAKOW_BREAKS = [12500, 14000, 15500, 17000]
 
 
@@ -103,6 +108,19 @@ def legend(breaks):
     labels.append(f"{fmt_dec(breaks[-1] / 1000)}+")
     labels = [x.replace(",0", "") for x in labels]
     return [{"bg": RAMP[i][0], "label": labels[i]} for i in range(5)]
+
+
+def count_breaks(values):
+    """Progi 5 klas liczby transakcji z kwintyli, zaokrąglone do dwóch cyfr znaczących; None, gdy się zlewają."""
+    vs = sorted(values)
+    if len(vs) < 5:
+        return None
+    out = []
+    for q in (0.2, 0.4, 0.6, 0.8):
+        v = vs[round((len(vs) - 1) * q)]
+        p = 10 ** max(len(str(int(v))) - 2, 0)
+        out.append(round(v / p) * p)
+    return out if len(set(out)) == 4 else None
 
 
 def short_code(name, taken):

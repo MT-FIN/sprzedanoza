@@ -2,6 +2,8 @@
 <section id="obszary" class="card" aria-labelledby="map-h" style="gap:22px" data-map>
   <div class="sec-h"><div class="label">{% firstof sec.next num %} / {% if children_kind == "dzielnica" %}Dzielnice{% else %}Osiedla{% endif %}</div>
     <h2 id="map-h" class="h2">Gdzie jest najdrożej, a gdzie najtaniej</h2></div>
+  {% if layers|length > 1 %}{{ layers|json_script }}
+  <div class="map-lay" data-layers hidden><span id="lay-l">Kolor na mapie</span><div role="group" aria-labelledby="lay-l" class="seg light">{% for l in layers %}<button type="button" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" data-layer="{{ l.key }}">{{ l.label }}</button>{% endfor %}</div></div>{% endif %}
   <div class="map-row">
     <div class="map-col">
       {% if amap %}<div role="group" aria-label="Widok" class="seg light">
@@ -16,10 +18,10 @@
             data-id="{{ c.id }}" data-name="{{ c.name }}" data-median="{{ c.median_fmt }}" data-n="{{ c.n|pl_int }}" data-nw="{{ c.n|plural:'transakcja' }}"
             data-diff="{% if c.stat %}{{ c.stat.median|floatformat:"0u" }}{% endif %}" data-url="{{ c.url|default:'' }}"><title>{{ c.name }}{% if c.stat %}: {{ c.median_fmt }} zł/m²{% else %}: za mało danych{% endif %}</title></path>{% endfor %}
           <path class="hl" d="{{ amap.selected.d|default:'' }}" aria-hidden="true"/>
-          <g class="lbl" aria-hidden="true">{% for c in amap.shapes %}{% if c.lx and c.stat %}<text x="{{ c.lx }}" y="{{ c.ly }}" fill="{{ c.fg }}"{% if c.small %} class="sm"{% endif %}>{{ c.val }}</text>{% endif %}{% endfor %}</g>
+          <g class="lbl" aria-hidden="true">{% for c in amap.shapes %}{% if c.lx and c.stat %}<text data-id="{{ c.id }}" x="{{ c.lx }}" y="{{ c.ly }}" fill="{{ c.fg }}"{% if c.small %} class="sm"{% endif %}>{{ c.val }}</text>{% endif %}{% endfor %}</g>
         </svg>
         <div class="ramp">{% for l in tiles.legend %}<div><i style="background:{{ l.bg }}" aria-hidden="true"></i><span>{{ l.label }}</span></div>{% endfor %}</div>
-        <div class="cap">tys. zł/m² · granice {{ amap.source|default:'© OpenStreetMap' }} · tylko obszary, nigdy pojedyncze transakcje</div>
+        <div class="cap"><span data-lay-cap>tys. zł/m²</span> · granice {{ amap.source|default:'© OpenStreetMap' }} · tylko obszary, nigdy pojedyncze transakcje</div>
       </div>
       <div class="view" data-view-panel="tiles" hidden>{% endif %}
       <div class="tiles" role="group" aria-label="Kartogram: {% if children_kind == 'dzielnica' %}dzielnice{% else %}osiedla{% endif %} {{ area.label }} – wybierz obszar" style="grid-template-columns:repeat({{ tiles.cols }},minmax(0,1fr))">
@@ -31,7 +33,7 @@
           data-diff="{% if c.stat %}{{ c.stat.median|floatformat:"0u" }}{% endif %}" data-url="{{ c.url|default:'' }}"><span class="c">{{ c.code }}</span><span class="v">{{ c.val }}</span></button>{% else %}<div aria-hidden="true"></div>{% endif %}{% endfor %}
       </div>
       <div class="ramp">{% for l in tiles.legend %}<div><i style="background:{{ l.bg }}" aria-hidden="true"></i><span>{{ l.label }}</span></div>{% endfor %}</div>
-      <div class="cap">tys. zł/m² · kafelki ułożone jak {% if children_kind == "dzielnica" %}dzielnice{% else %}osiedla{% endif %} na mapie · tylko obszary, nigdy pojedyncze transakcje</div>
+      <div class="cap"><span data-lay-cap>tys. zł/m²</span> · kafelki ułożone jak {% if children_kind == "dzielnica" %}dzielnice{% else %}osiedla{% endif %} na mapie · tylko obszary, nigdy pojedyncze transakcje</div>
       {% if amap %}</div>{% endif %}
     </div>
     {% if selected %}<div class="sel-panel" aria-live="polite" data-panel data-refname="{% if children_kind == "dzielnica" %}{{ area.label }}{% else %}cała dzielnica{% endif %}" data-ref="{{ stat.median|floatformat:"0u" }}" data-lo="{{ ranking.lo }}" data-hi="{{ ranking.hi }}">
@@ -39,32 +41,36 @@
       <div class="nm" data-f="name">{{ selected.name }}</div>
       <div><div class="md"><span data-f="median">{{ selected.median_fmt }}</span> <small>zł/m²</small></div>
         <div class="n"><span data-f="n">{{ selected.n|pl_int }}</span> <span data-f="nw">{{ selected.n|plural:"transakcja" }}</span> w 12 mies.</div></div>
+      <div class="yy" data-f="yoyrow" hidden>Zmiana r/r: <b data-f="yoy"></b></div>
       <div class="df{% if selected.diff < 0 %} down{% endif %}" data-f="diff">{{ selected.diff|pl_pct }} vs {% if children_kind == "dzielnica" %}{{ area.label }}{% else %}cała dzielnica{% endif %}</div>
       <div class="bar" aria-hidden="true"><i data-f="bar"></i><b style="left:{{ ranking.ref_pos }}%"></b></div>
       <a href="{{ selected.url|default:'#obszary' }}" data-f="link"{% if not selected.url %} hidden{% endif %}><span>Ceny: <span data-f="name2">{{ selected.name }}</span></span>{% include "site/inc/arrow.svg" %}</a>
     </div>{% endif %}
   </div>
-  {% if ranking %}{% if ranking.rows|length >= 8 %}{% if children_kind == "dzielnica" %}{% include "site/inc/table_tools.html" with table_id="obszary-t" word="dzielnicy" price_ref="miasta" only %}{% else %}{% include "site/inc/table_tools.html" with table_id="obszary-t" word="osiedla" price_ref="dzielnicy" only %}{% endif %}{% endif %}
+  {% if ranking %}{% with has_yoy=layers|has_layer:"yoy" %}{% if ranking.rows|length >= 8 %}{% if children_kind == "dzielnica" %}{% include "site/inc/table_tools.html" with table_id="obszary-t" word="dzielnicy" price_ref="miasta" yoy=has_yoy only %}{% else %}{% include "site/inc/table_tools.html" with table_id="obszary-t" word="osiedla" price_ref="dzielnicy" yoy=has_yoy only %}{% endif %}{% endif %}
   <div class="tbl-wrap">
-    <table class="rank" id="obszary-t" data-sortable>
+    <table class="rank rank-m" id="obszary-t" data-sortable>
       <caption>Kreska na pasku = mediana {{ area_gen }}, {{ stat.median|pl_int }} zł/m². Kliknij nagłówek, aby sortować.</caption>
       <thead><tr>
         <th scope="col" class="idx">#</th>
         <th scope="col" aria-sort="none"><button type="button" data-sort="name">{% if children_kind == "dzielnica" %}Dzielnica{% else %}Osiedle{% endif %} <span aria-hidden="true">↕</span></button></th>
         <th scope="col" aria-sort="descending"><button type="button" data-sort="median">Mediana <span aria-hidden="true">↓</span></button></th>
-        <th scope="col" aria-sort="none"><button type="button" data-sort="n">Transakcje <span aria-hidden="true">↕</span></button></th>
+        {% if has_yoy %}<th scope="col" class="c-yoy" aria-sort="none"><button type="button" data-sort="yoy">Zmiana r/r <span aria-hidden="true">↕</span></button></th>{% endif %}
+        <th scope="col"{% if has_yoy %} class="c-n"{% endif %} aria-sort="none"><button type="button" data-sort="n">Transakcje <span aria-hidden="true">↕</span></button></th>
       </tr></thead>
       <tbody>{% for r in ranking.rows %}
-        <tr data-id="{{ r.id }}" data-name="{{ r.name }}" data-median="{{ r.median|floatformat:"0u" }}" data-n="{{ r.n }}" data-up="{{ r.up|yesno:"1,0" }}"{% if r.id == selected.id %} class="on"{% endif %}>
+        <tr data-id="{{ r.id }}" data-name="{{ r.name }}" data-median="{{ r.median|floatformat:"0u" }}" data-n="{{ r.n }}" data-up="{{ r.up|yesno:"1,0" }}" data-yoy="{% if r.yoy is not None %}{{ r.yoy|floatformat:"2u" }}{% endif %}"{% if r.id == selected.id %} class="on"{% endif %}>
           <td class="idx">{{ r.rank }}</td>
-          <td class="nm">{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span class="t">{{ r.name }}</span>{% endif %}
+          <td class="nm">{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span class="t">{{ r.name }}</span>{% endif %}<button type="button" class="on-map" data-on-map hidden aria-label="Pokaż na mapie: {{ r.name }}">na mapie</button>
             <div class="pbar" aria-hidden="true"><i{% if not r.up %} class="down"{% endif %} style="width:{{ r.w }}%"></i><b style="left:{{ ranking.ref_pos }}%"></b></div></td>
           <td class="md"><b>{{ r.median_fmt }}</b><small{% if not r.up %} class="down"{% endif %}>{{ r.diff_fmt }}</small></td>
-          <td class="n">{{ r.n|pl_int }}</td>
+          {% if has_yoy %}<td class="yy c-yoy{% if r.yoy is not None and r.yoy < 0 %} down{% endif %}">{{ r.yoy|pl_pct }}</td>{% endif %}
+          <td class="n{% if has_yoy %} c-n{% endif %}">{{ r.n|pl_int }}</td>
         </tr>{% endfor %}
       </tbody>
     </table>
-  </div>{% endif %}
+  </div>
+  {% if has_yoy %}<p class="cap-13">Zmiana r/r: mediana na rynku wtórnym, tylko przy co najmniej 100 transakcjach w obu latach.</p>{% endif %}{% endwith %}{% endif %}
   {% if children_kind == "dzielnica" %}<a class="more-link" href="/gdzie-mnie-stac/?miasto={{ area.slug }}"><span>Gdzie Cię stać? Podaj budżet i metraż, a zaznaczymy dzielnice na mapie</span>{% include "site/inc/arrow.svg" %}</a>{% endif %}
   {% if ranking_url %}<a class="more-link" href="{{ ranking_url }}"><span>Pełny ranking: dzielnice i osiedla, gdzie ceny rosną, ile m² za 500 tys. zł</span>{% include "site/inc/arrow.svg" %}</a>{% endif %}
 </section>

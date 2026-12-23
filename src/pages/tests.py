@@ -921,7 +921,14 @@ class RankingReportTests(TestCase):
         self.client.force_login(self.staff)
         r = self.client.get("/krakow/")
         self.assertContains(r, 'data-sort="median"')
-        self.assertNotContains(r, 'data-key="yoy"')  # tabela na stronie miasta nie zna zmiany r/r
+        # warstwy mapy i filtr zmiany r/r mają pokrycie w wierszach tabeli
+        self.assertEqual([x["key"] for x in r.context["layers"]], ["median", "yoy"])  # transakcji wszędzie po tyle samo
+        self.assertContains(r, 'data-sort="yoy"')
+        self.assertContains(r, 'data-yoy="5.00"')
+        rows = {x["name"]: x["yoy"] for x in r.context["ranking"]["rows"]}
+        self.assertAlmostEqual(rows["Stare Miasto"], 5.0)
+        self.assertIsNone(rows["Nowa Huta"])  # 40 transakcji – za mało na zmianę r/r
+        self.assertNotIn(None, r.context["layers"][1]["values"].values())
 
     @override_settings(SITE_PUBLIC=True)
     def test_ranking_draft_hidden_publicly(self):

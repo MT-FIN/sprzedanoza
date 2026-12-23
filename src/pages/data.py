@@ -211,6 +211,43 @@ def tiles(site, areas, stats, selected_id=None, reference=None):
     return {"cells": flat, "cols": cols, "legend": charts.legend(site.breaks)}
 
 
+YOY_MIN_N = 100  # jak rankings.YOY_MIN_N: transakcji na rynku wtórnym w obu latach
+LAYER_MIN = 3  # warstwa zmiany r/r od tylu obszarów z danymi
+
+
+def map_layers(site, areas, stats, cells, rank):
+    """Warstwy mapy i kafelków (cena, zmiana r/r, liczba transakcji) dla site.js; dopisuje zmianę r/r do wierszy tabeli.
+    Zmiana r/r jak w rankingu: rynek wtórny, co najmniej YOY_MIN_N transakcji w obu oknach."""
+    sec = site.r12(areas, market="wtorny")
+    old = site.r12(areas, market="wtorny", end=site.prev_until) if site.prev_until else {}
+    yoy = {i: round(diff_pct(sec[i].median, old[i].median), 1) + 0.0 for i in sec  # + 0.0: bez „−0,0”
+           if i in old and min(sec[i].n, old[i].n) >= YOY_MIN_N}
+    for r in rank["rows"]:
+        r["yoy"] = yoy.get(r["id"])
+
+    def layer(key, label, cap, legend, values):
+        return {"key": key, "label": label, "cap": cap, "legend": legend,
+                "values": {str(i): dict(zip(("bg", "fg", "val", "text"), v)) for i, v in values.items()}}
+
+    out = [layer("median", "Cena", "tys. zł/m²", charts.legend(site.breaks), {
+        c["id"]: (c["bg"], c["fg"], c["val"], f"{c['median_fmt']} zł/m²") for c in cells if c and c["stat"]})]
+    if len(yoy) >= LAYER_MIN:
+        out.append(layer(
+            "yoy", "Zmiana r/r", f"zmiana mediany w % rok do roku, rynek wtórny, co najmniej {YOY_MIN_N} transakcji w obu latach; bez liczby – za mało danych",
+            [{"bg": bg, "label": t} for (bg, _), t in zip(charts.YOY_RAMP, charts.YOY_LABELS)],
+            {i: (*charts.YOY_RAMP[charts.ramp_class(v, charts.YOY_BREAKS)], fmt_pct(v).rstrip("%"),
+                 f"{fmt_pct(v)} r/r na rynku wtórnym") for i, v in yoy.items()}))
+    br = charts.count_breaks([s.n for s in stats.values()])
+    if br:
+        labels = [f"<{fmt_int(br[0])}"] + [f"{fmt_int(a)}–{fmt_int(b)}" for a, b in zip(br, br[1:])] + [f"{fmt_int(br[3])}+"]
+        out.append(layer(
+            "n", "Transakcje", "liczba transakcji w 12 miesięcy",
+            [{"bg": bg, "label": t} for (bg, _), t in zip(charts.RAMP, labels)],
+            {i: (*charts.RAMP[charts.ramp_class(s.n, br)], fmt_int(s.n),
+                 f"{fmt_int(s.n)} {plural_form(s.n, 'transakcja')}") for i, s in stats.items()}))
+    return out
+
+
 def boundary_source(code):
     """Krótki podpis źródła granic pod mapą."""
     code = code or ""
@@ -422,6 +459,8 @@ def area_context(area, site):
             ctx["tiles"] = tiles(site, children, child_stats, default, s.median)
             ctx["amap"] = area_map(area, children, ctx["tiles"]["cells"])
             ctx["ranking"] = ranking(site, children, s.median)
+            if ctx["ranking"]:
+                ctx["layers"] = map_layers(site, children, child_stats, ctx["tiles"]["cells"], ctx["ranking"])
             ctx["selected"] = next((c for c in ctx["tiles"]["cells"] if c and c["selected"]), None)
             if area.kind == Area.Kind.CITY:
                 ctx["ranking_url"] = site.link(f"/{city.slug}/ranking/")

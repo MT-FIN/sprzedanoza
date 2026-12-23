@@ -79,6 +79,7 @@
       $('[data-count]', box).textContent = on ? 'Widoczne: ' + shown + ' z ' + rows.length : 'Razem: ' + rows.length;
       reset.hidden = !on;
       empty.hidden = shown > 0;
+      table.dispatchEvent(new CustomEvent('sz:filtered', { detail: { active: on } }));
       filters[table.id] = { scope: box.dataset.scope || '', values: fields.map(function (f) { return f.value; }) };
     }
     /* po odświeżeniu wyniku („Gdzie mnie stać?”) filtry zostają, chyba że zmieniło się miasto lub poziom */

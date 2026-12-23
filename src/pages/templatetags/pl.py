@@ -147,6 +147,11 @@ def pl_pct0(value):
 
 
 @register.filter
+def has_layer(layers, key):
+    return any(x["key"] == key for x in layers or [])
+
+
+@register.filter
 def cut_slash(path):
     """„/krakow/dzielnica/debniki/” → klucz porównywarki „krakow/dzielnica/debniki”."""
     return str(path).strip("/")
