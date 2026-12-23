@@ -443,7 +443,7 @@ def area_context(area, site):
     ctx["factors"] = price_factors(site, ref, here_label=area.label,
                                    here=factors.composition("R12", site.until, area=area),
                                    prev=factors.composition("R12", site.prev_until, area=area),
-                                   markets_here=cur, markets_prev=prev, yoy=yoy)
+                                   markets_here=cur, markets_prev=prev, yoy=yoy, median=s.median)
 
     if area.kind in (Area.Kind.CITY, Area.Kind.DISTRICT):
         child_kind = Area.Kind.DISTRICT if area.kind == Area.Kind.CITY else Area.Kind.NEIGHBOURHOOD
@@ -496,7 +496,7 @@ def area_context(area, site):
 
 
 def price_factors(site, ref, here, prev=None, markets_here=None, markets_prev=None, yoy=None, window=12,
-                  here_label=None):
+                  here_label=None, median=None):
     """Blok „Co wpływa na cenę” (pages.factors) – ref: obszar odniesienia albo None (strona miasta)."""
     ref_loc = ref.locative if ref is not None else None
     if ref is not None and here_label == ref.label:  # osiedle o nazwie dzielnicy: „na Starym Mieście” byłoby dwuznaczne
@@ -505,7 +505,9 @@ def price_factors(site, ref, here, prev=None, markets_here=None, markets_prev=No
     markets_ref = {}
     if ref is not None:
         markets_ref = {m: site.r12([ref], market=m).get(ref.id) for m in ("pierwotny", "wtorny")}
+    ref_stat = site.r12([ref]).get(ref.id) if ref is not None else None
     return factors.build(
+        level=diff_pct(median, ref_stat.median) if median and ref_stat else None,
         here=here, ref=factors.composition(period, site.until, area=ref) if ref is not None else None,
         ref_label=ref.label if ref is not None else None, ref_loc=ref_loc,
         city_loc=site.city.locative, segments=factors.city_segments(site.city, site.until),
@@ -615,7 +617,7 @@ def street_context(street, site):
         ctx["estimate"] = estimate(s)
         ref = next((a for a in (nb, ds, site.city) if a is not None and a.id in rs), None)
         here = factors.composition("R24", site.until, street=street)
-        ctx["factors"] = price_factors(site, ref, here=here, window=24)
+        ctx["factors"] = price_factors(site, ref, here=here, window=24, median=s.median if s else None)
         if here and here.n and here.n_top_address / here.n >= CONCENTRATION:
             known = here.n_primary + here.n_secondary
             ctx["concentration"] = {"top": here.n_top_address / here.n,

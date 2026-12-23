@@ -548,6 +548,17 @@ class PriceFactorsTests(TestCase):
         self.assertIn("W Podgórzu mieszkania od dewelopera są o 36% tańsze", self.texts(f))
         self.assertIn("obniża medianę", self.texts(f))
         self.assertTrue(f["rows"][0]["on"])
+        # mediana wyższa niż w okolicy mimo tańszego rynku pierwotnego – bez mylącego „obniża medianę”
+        f = self.build(self.comp(primary=80), self.comp(primary=30), markets_ref=self.mk(9000, 14000), level=17.0)
+        self.assertIn("a mimo to mediana jest tu wyższa niż w Podgórzu", self.texts(f))
+        self.assertNotIn("obniża", self.texts(f))
+        f = self.build(self.comp(primary=80), self.comp(primary=30), markets_ref=self.mk(9000, 14000), level=-17.0)
+        self.assertIn("obniża medianę", self.texts(f))
+
+    def test_single_address_without_developer_sales(self):
+        t = self.texts(self.build(self.comp(primary=0, top=45), self.comp(primary=0)))
+        self.assertIn("zwykle to jeden większy budynek", t)
+        self.assertNotIn("inwestycja", t)
 
     def test_all_secondary_and_all_large(self):
         f = self.build(self.comp(primary=0, large=100, m2=130), self.comp(primary=40, large=20),

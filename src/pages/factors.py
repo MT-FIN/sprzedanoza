@@ -73,8 +73,8 @@ def market_effect(markets):
 
 
 def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, markets_ref,
-          prev=None, markets_prev=None, yoy=None, window=12):
-    """here/ref/prev: Composition (ref i prev mogą być None). markets_*: {"pierwotny": Stat, "wtorny": Stat}.
+          prev=None, markets_prev=None, yoy=None, window=12, level=None):
+    """level: różnica mediany wobec obszaru odniesienia w %. here/ref/prev: Composition (ref i prev mogą być None). markets_*: {"pierwotny": Stat, "wtorny": Stat}.
     Zwraca kontekst szablonu inc/factors.html albo None."""
     if here is None or here.n < 20:
         return None
@@ -99,8 +99,12 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
             first = (f"{share_of(h['primary'], 'rynek pierwotny', 'Wszystkie transakcje dotyczą rynku pierwotnego')}, "
                      f"wobec {pct(r['primary'])} {ref_loc}. ")
         notes.append({"key": "primary", "text": first +
-            f"{place} o {fmt_int(abs(gap))}% {'droższe' if gap > 0 else 'tańsze'} od używanych, więc "
-            f"{'większy' if more else 'mniejszy'} udział rynku pierwotnego {'podnosi' if raises else 'obniża'} medianę."})
+            f"{place} o {fmt_int(abs(gap))}% {'droższe' if gap > 0 else 'tańsze'} od używanych, " + (
+                # mediana odchyla się w drugą stronę, niż wynikałoby z udziału rynku pierwotnego
+                f"a mimo to mediana jest tu {'wyższa' if level > 0 else 'niższa'} niż {ref_loc} – sam udział rynku "
+                f"pierwotnego tego nie tłumaczy." if level and abs(level) >= 1 and (level > 0) != raises else
+                f"więc {'większy' if more else 'mniejszy'} udział rynku pierwotnego "
+                f"{'podnosi' if raises else 'obniża'} medianę.")})
 
     # 2. małe mieszkania
     seg = segments.get("m2_lt30")
@@ -144,8 +148,9 @@ def build(*, here, ref, ref_label, ref_loc, city_loc, segments, markets_here, ma
     # 4. jedna inwestycja kształtuje medianę
     if h["top"] >= TOP_ADDRESS:
         notes.append({"key": "top", "text":
-            f"{pct(h['top'])} transakcji dotyczyło lokali pod jednym adresem – najczęściej to jedna nowa "
-            f"inwestycja albo jeden duży budynek. Jego ceny mocno wpływają na medianę, więc wynik opisuje "
+            f"{pct(h['top'])} transakcji dotyczyło lokali pod jednym adresem – "
+            # bez sprzedaży od dewelopera to nie jest nowa inwestycja
+            f"{'zwykle to jeden większy budynek' if h['mkt'] >= MARKET_KNOWN_MIN and round(h['primary'] * 100) <= 0 else 'najczęściej to jedna nowa inwestycja albo jeden duży budynek'}. Jego ceny mocno wpływają na medianę, więc wynik opisuje "
             f"{'przede wszystkim' if h['top'] >= .6 else 'w dużej mierze'} ten budynek."})
 
     # 5. zmiana rok do roku: skład czy ceny?

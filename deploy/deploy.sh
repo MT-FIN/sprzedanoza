@@ -51,6 +51,8 @@ as_app $APP/app/deploy/manage.sh clear_page_cache   # nowe szablony – stare go
 systemctl restart sprzedanoza.service
 for i in $(seq 1 20); do
   if curl -fsS --unix-socket /run/sprzedanoza/gunicorn.sock -H "Host: sprzedanoza.pl" http://localhost/healthz >/dev/null 2>&1; then
+    # drugi raz po restarcie: do tej chwili stara wersja mogła zapisać strony ze starych szablonów
+    as_app $APP/app/deploy/manage.sh clear_page_cache
     echo "healthz: ok"; echo "$(date -Is) $NEW (z $PREV)" >> $APP/deployed.log; exit 0
   fi
   sleep 1
