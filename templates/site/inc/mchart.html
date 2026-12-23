@@ -1,0 +1,18 @@
+{# Wykres wielu linii (charts.multi_line); przerysowuje go interact.js. Sekcja nadrzędna: data-mchart + json_script(chart.data). #}
+      <div>
+        <div class="chart mchart" role="img" aria-label="Wykres: mediany cen za m², {{ chart.cols.0.full }} – {% with l=chart.cols|last %}{{ l.full }}{% endwith %}">
+          {% for g in chart.grid %}<div class="gl" style="top:{{ g.top }}%"><span>{{ g.label }}</span></div>{% endfor %}
+          <svg class="line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {% for s in chart.series %}<polyline points="{{ s.line }}" fill="none" stroke="{{ s.color }}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>{% endfor %}
+          </svg>
+          {% for c in chart.cols %}<div class="vline" data-i="{{ c.i }}" style="left:{{ c.left }}%" hidden aria-hidden="true"></div>{% endfor %}
+          {% for s in chart.series %}{% for d in s.dots %}<div class="mdot" data-i="{{ d.i }}" style="left:{{ d.left }}%;top:{{ d.top }}%;border-color:{{ s.color }}" aria-hidden="true"></div>{% endfor %}{% endfor %}
+          {% for e in chart.ends %}<div class="mend" style="top:{{ e.top }}%" aria-hidden="true"><i style="background:{{ e.color }}"></i>{{ e.name }}</div>{% endfor %}
+          {% for c in chart.cols %}<div class="tip mtip" data-i="{{ c.i }}" style="left:{{ c.left }}%;top:0;transform:translate({{ c.tx }},0)" hidden aria-hidden="true">
+            <div>{{ c.full }}</div>{% for r in c.rows %}<p><i style="background:{{ r.color }}"></i>{{ r.name }} <b>{{ r.value }}</b></p>{% endfor %}</div>{% endfor %}
+          <div class="hits">{% for c in chart.cols %}<button type="button" data-i="{{ c.i }}" aria-label="{{ c.full }}: {% for r in c.rows %}{{ r.name }} {{ r.value }} zł/m²{% if not forloop.last %}, {% endif %}{% endfor %}"></button>{% endfor %}</div>
+        </div>
+        <div class="xaxis mx{% if not chart.cols.0.xl2 %} yr{% endif %}" aria-hidden="true">{% for c in chart.cols %}<div>{{ c.xl1 }}<br>{% if forloop.first or c.xl1 == "I" %}{{ c.xl2 }}{% endif %}</div>{% endfor %}</div>
+      </div>
+      <div class="legend-row"><div class="legend-items" data-static-legend>{% for s in chart.series %}<span><i class="lg-sw" style="background:{{ s.color }}" aria-hidden="true"></i>{{ s.name }}</span>{% endfor %}</div>
+        <span class="badge-light" data-unit aria-live="polite">{{ unit }}</span></div>

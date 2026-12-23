@@ -130,3 +130,13 @@ Kod: `static/site/js/interact.js` (na każdej stronie), `inc/table_tools.html`, 
 - **Wybór miast w raporcie**: jeden stan dla całej strony (tabela miast, wykres, tabela kwartałów, karty dzielnic, metraż), co najmniej jedno miasto. Lista „Gdzie drożeje” i wnioski dotyczą zawsze wszystkich miast. Kolor miasta się nie zmienia.
 - **Wykres raportu**: „Cena zł/m²” albo „Zmiana w %” od pierwszego kwartału, w którym dane mają wszystkie widoczne miasta; oś dopasowuje się do wybranych miast, kliknięcie kwartału zatrzymuje dymek.
 - **Wykres trendu** na stronach miast i okolic reaguje też na najechanie kursorem.
+
+## Porównywarka okolic (`/porownaj/`, 23.12.2026)
+
+Do czterech miast, dzielnic lub osiedli obok siebie, także z różnych miast. Kod: `src/pages/compare.py`, widok `compare_page`, szablon `compare.html`, wspólny wykres `inc/mchart.html`.
+
+- Wybór jest w adresie: `?o=krakow/dzielnica/debniki&o=krakow/dzielnica/podgorze`, dodatkowo `metraz`, `rynek`, `okres=rok`. Bez JS działa pole „Dodaj” (parametr `dodaj` → przekierowanie na najlepsze trafienie).
+- Tylko obszary z widoczną stroną (co najmniej 20 transakcji); pozostałe pomijamy z komunikatem.
+- Wykres: kwartały dla miast i dzielnic, a gdy jest osiedle – lata (kwartałów dla osiedli nie liczymy).
+- Zmiana r/r jak w rankingu: rynek wtórny, co najmniej 100 transakcji w obu latach.
+- W indeksie i mapie strony jest tylko `/porownaj/`; zestawienia mają noindex, a linki do nich `rel="nofollow"`.

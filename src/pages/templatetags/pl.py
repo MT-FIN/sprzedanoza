@@ -145,6 +145,18 @@ def pl_pct0(value):
 
 
 @register.filter
+def cut_slash(path):
+    """„/krakow/dzielnica/debniki/” → klucz porównywarki „krakow/dzielnica/debniki”."""
+    return str(path).strip("/")
+
+
+@register.filter
+def pl_share_txt(value):
+    """„12%” – wielkość różnicy bez znaku (wartość już w procentach)."""
+    return fmt_pct(abs(value), 0).lstrip("+")
+
+
+@register.filter
 def pl_share(value):
     """Udział 0–1 jako procent bez miejsc po przecinku: 0.77 → „77%”."""
     return f"{round(float(value) * 100)}%"

@@ -26,7 +26,15 @@
 
   /* wyszukiwarka z podpowiedziami */
   $$('[data-search]').forEach(function (form) {
-    var input = $('input', form), list = $('.sugg', form), timer, items = [], active = -1, seq = 0;
+    var input = $('input[type=search]', form), list = $('.sugg', form), timer, items = [], active = -1, seq = 0;
+    /* porównywarka: wybór z listy dopisuje okolicę do adresu zamiast otwierać jej stronę */
+    function go(r) {
+      if (!form.dataset.param) { location.href = r.url; return; }
+      input.value = '';
+      var h = document.createElement('input');
+      h.type = 'hidden'; h.name = form.dataset.param; h.value = r.url.replace(/^\/|\/$/g, '');
+      form.appendChild(h); input.disabled = true; form.submit();
+    }
     function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; }
     function render(q) {
       list.innerHTML = '';
@@ -47,7 +55,7 @@
         name.appendChild(nm); name.appendChild(meta);
         var val = document.createElement('div'); val.className = 's-val'; val.textContent = r.median + ' zł/m²';
         li.appendChild(name); li.appendChild(val);
-        li.addEventListener('mousedown', function (e) { e.preventDefault(); location.href = r.url; });
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); go(r); });
         list.appendChild(li);
       });
       list.hidden = !items.length;
@@ -66,7 +74,7 @@
       if (q.length < 2) { items = []; close(); return; }
       timer = setTimeout(function () {
         var my = ++seq;
-        fetch('/szukaj/podpowiedzi?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
+        fetch((form.dataset.src || '/szukaj/podpowiedzi?q=') + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
           .then(function (r) { return r.ok ? r.json() : { results: [] }; })
           .then(function (d) { if (my === seq) { items = d.results || []; active = -1; render(q); } })
           .catch(function () {});
@@ -75,7 +83,7 @@
     input.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
-      else if (e.key === 'Enter' && active >= 0 && items[active]) { e.preventDefault(); location.href = items[active].url; }
+      else if (e.key === 'Enter' && active >= 0 && items[active]) { e.preventDefault(); go(items[active]); }
       else if (e.key === 'Escape') close();
     });
     input.addEventListener('blur', function () { setTimeout(close, 100); });

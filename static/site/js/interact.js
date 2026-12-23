@@ -115,7 +115,7 @@
   function chart(sec) {
     var data = JSON.parse($('script[type="application/json"]', sec).textContent), box = $('.mchart', sec);
     var svg = $('svg.line', box), hitBox = $('.hits', box), hits = $$('button', hitBox), badge = $('[data-unit]', sec);
-    var mode = 'ppm', visible = null, pinned = null, count = data.labels.length;
+    var mode = 'ppm', unit = badge.textContent, visible = null, pinned = null, count = data.labels.length;
     function el(tag, cls, css) {
       var n = document.createElement(tag);
       if (cls) n.className = cls;
@@ -128,11 +128,19 @@
     function focusLine(slug) {
       $$('[data-s]', box).forEach(function (n) { n.classList.toggle('dim', !!slug && n.dataset.s !== slug); });
     }
+    function common(list, i) { return list.every(function (s) { return s.v[i] !== null; }); }
     function draw() {
       var list = data.series.filter(function (s) { return !visible || visible[s.slug]; }), base = 0;
+      /* zmiana w % wymaga wspólnego początku – choć jednego okresu z danymi dla wszystkich widocznych linii */
+      var canPct = data.labels.some(function (_, i) { return common(list, i); });
+      if (!canPct) mode = 'ppm';
+      $$('[data-mode]', sec).forEach(function (b) {
+        if (b.dataset.mode === 'pct') b.disabled = !canPct;
+        b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false');
+      });
       if (mode === 'pct') {
         /* wspólny punkt startu: pierwszy kwartał, w którym dane mają wszystkie widoczne miasta */
-        while (base < count - 1 && !list.every(function (s) { return s.v[base] !== null; })) base++;
+        while (base < count && !common(list, base)) base++;
       }
       var series = list.map(function (s) {
         var b = s.v[base];
@@ -197,9 +205,9 @@
           return s.name + ' ' + fmt(s.v[i]) + (mode === 'pct' ? '' : ' zł/m²');
         }).join(', ') || 'brak danych'));
       });
-      badge.textContent = mode === 'pct' ? 'Zmiana mediany od: ' + data.labels[base] : 'Mediany zł/m², pełne kwartały';
+      badge.textContent = mode === 'pct' ? 'Zmiana mediany od: ' + data.labels[base] : unit;
       box.setAttribute('aria-label', 'Wykres: ' + (mode === 'pct' ? 'zmiana mediany w procentach' : 'mediany cen za m²') +
-        ' w kwartałach, ' + series.map(function (s) { return s.name; }).join(', '));
+        ', ' + series.map(function (s) { return s.name; }).join(', '));
       show(pinned);
     }
     hits.forEach(function (h) {
@@ -214,7 +222,6 @@
     modes.forEach(function (b) {
       b.addEventListener('click', function () {
         mode = b.dataset.mode;
-        modes.forEach(function (m) { m.setAttribute('aria-pressed', m === b ? 'true' : 'false'); });
         draw();
       });
     });
@@ -223,6 +230,19 @@
     return { set: function (v) { visible = v; draw(); }, focus: focusLine };
   }
   var charts = $$('[data-mchart]').map(chart);
+
+  /* --- kopiowanie linku --- */
+  $$('[data-copy]').forEach(function (b) {
+    if (!navigator.clipboard) return;
+    b.hidden = false;
+    b.addEventListener('click', function () {
+      var old = b.textContent;
+      navigator.clipboard.writeText(b.dataset.copy).then(function () {
+        b.textContent = 'Skopiowano';
+        setTimeout(function () { b.textContent = old; }, 2000);
+      }).catch(function () { b.textContent = b.dataset.copy; });
+    });
+  });
 
   /* --- wybór miast: przyciski w kilku sekcjach, jeden wspólny stan --- */
   var picks = $$('[data-city-pick]');
@@ -235,7 +255,7 @@
       $$('[data-pick]', p).forEach(function (b) {
         var act = on[b.dataset.pick], only = act && n === 1;
         b.setAttribute('aria-pressed', act ? 'true' : 'false');
-        if (only) { b.setAttribute('aria-disabled', 'true'); b.title = 'Co najmniej jedno miasto musi zostać'; }
+        if (only) { b.setAttribute('aria-disabled', 'true'); b.title = 'Co najmniej jedna pozycja musi zostać'; }
         else { b.removeAttribute('aria-disabled'); b.removeAttribute('title'); }
       });
       $('[data-pick-all]', p).hidden = n === slugs.length;

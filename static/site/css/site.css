@@ -747,3 +747,33 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
 .af-t th:first-child button { padding-left: 0; }
 @media (max-width: 560px) { .tt label { flex-basis: 115px; } .tt .tt-q { flex-basis: 100%; } .tt select { padding: 0 8px; } .xaxis.mx div { font-size: 10px; } }
 @media (max-width: 560px) { .af-t td:last-child, .af-t th:last-child { padding-left: 8px; } .af-t .af-st { padding: 3px 6px; font-size: 11px; } .rank-x td.yy { padding-left: 6px; } .rank-x th button { padding: 0 0 0 8px; font-size: 12px; } .rank-x td.nm { padding-right: 8px; } }
+
+/* --- porównywarka okolic --- */
+.cmp-in { gap: 16px; }
+.cmp-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.cmp-chips li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; min-height: 56px; }
+.cmp-chips i, .cmp-t thead i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+.cmp-chips span { padding-right: 6px; } .cmp-chips b, .cmp-chips small { display: block; } .cmp-chips small { font-size: 12px; color: var(--muted); }
+.cmp-chips a { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 22px; text-decoration: none; color: var(--ink-2); }
+.cmp-chips a:hover { background: var(--line-soft); }
+.cmp-add label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+.cmp-row { display: flex; gap: 10px; } .cmp-row .btn { flex-shrink: 0; }
+.cmp-add input[type=search] { height: 48px; min-width: 0; padding: 0 14px; border: 1px solid #8792A3; border-radius: 10px; font-size: 16px; }
+.cmp-add .sugg { top: 82px; }
+.cmp-note { font-size: 14px; color: var(--secondary); font-weight: 600; }
+.cmp-sug { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+.cmp-sug a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--accent-soft); font-weight: 600; text-decoration: none; }
+.cmp-t thead th { white-space: normal; font-size: 15px; font-weight: 700; vertical-align: bottom; min-width: 112px; }
+.cmp-t thead th i { margin-right: 7px; } .cmp-t thead th small { display: block; }
+.cmp-t thead a { color: var(--ink); } .cmp-t tbody th { font-weight: 500; white-space: normal; min-width: 104px; }
+.cmp-t tbody th small { display: block; } .cmp-t .main b { font-size: 20px; } .cmp-t .grp { border-top: 2px solid var(--line); }
+.cmp-t .nline { white-space: normal; }
+.cmp-m2 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 14px; } .cmp-m2 .num { width: 130px; }
+.cmp-copy { align-self: flex-start; } .cmp-ctl { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (min-width: 561px) { .cmp .chart.mchart, .cmp .xaxis.mx { margin-right: 176px; } .cmp .mend { max-width: 176px; overflow: hidden; } }
+@media (max-width: 560px) { .cmp-t tbody th, .cmp-t thead td { position: sticky; left: 0; background: #fff; } .cmp .seg a, .cmp .seg button { padding: 0 11px; font-size: 13px; } }
+.rtab.cmp-t thead th, .rtab.cmp-t tbody th { white-space: normal; }
+.nav a { padding: 12px 9px; }
+@media (max-width: 560px) { .xaxis.yr div:nth-last-child(even) { visibility: hidden; } .rtab.cmp-t th, .rtab.cmp-t td { padding-left: 10px; } .rtab.cmp-t { font-size: 13px; }
+  .rtab.cmp-t tbody th, .rtab.cmp-t thead td { padding-left: 0; min-width: 84px; max-width: 96px; } .rtab.cmp-t thead th { min-width: 84px; font-size: 13px; overflow-wrap: anywhere; } .rtab.cmp-t .main b { font-size: 16px; } }
+@media (max-width: 560px) { .xaxis.yr div { min-width: 0; margin: 0 -5px; } }

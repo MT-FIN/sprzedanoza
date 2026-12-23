@@ -1,0 +1,88 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Porównaj okolice</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Narzędzie</div>
+      <h1 id="h1" class="h1">Porównaj ceny mieszkań w okolicach</h1>
+      <p class="calc-lead">Zestaw do czterech miast, dzielnic lub osiedli, także z różnych miast. Mediany pochodzą z aktów notarialnych, nie z ogłoszeń.</p>
+    </div>
+  </div>
+</section>
+
+<main class="wrap calc-main cmp">
+  <section class="card cmp-in" aria-labelledby="wybor-h">
+    <h2 id="wybor-h" class="h3">{% if is_example %}Przykład – wpisz swoje okolice{% else %}Porównujesz{% endif %}</h2>
+    {% if res %}<ul class="cmp-chips">{% for i in res.items %}
+      <li><i style="background:{{ i.color }}" aria-hidden="true"></i><span><b>{{ i.name }}</b><small>{{ i.sub }}</small></span>
+        {% if not is_example %}<a href="{{ i.remove }}" rel="nofollow" aria-label="Usuń: {{ i.name }}">×</a>{% endif %}</li>{% endfor %}
+    </ul>{% endif %}
+    {% if is_example or not res.full %}<form class="home-search cmp-add" action="/porownaj/" method="get" data-search data-src="/szukaj/podpowiedzi?typ=obszar&amp;q=" data-param="o">
+      {% for k in keys %}<input type="hidden" name="o" value="{{ k }}">{% endfor %}
+      {% if m2 != 50 %}<input type="hidden" name="metraz" value="{{ m2 }}">{% endif %}
+      <label for="cmp-q">{% if is_example or not res %}Pierwsza okolica{% else %}Dodaj okolicę{% endif %}</label>
+      <div class="cmp-row"><input id="cmp-q" name="dodaj" type="search" autocomplete="off" placeholder="Miasto, dzielnica lub osiedle" role="combobox" aria-expanded="false" aria-controls="cmp-sugg" aria-autocomplete="list">
+        <button type="submit" class="btn">Dodaj</button></div>
+      <ul class="sugg" id="cmp-sugg" role="listbox" hidden></ul>
+    </form>{% else %}<p class="cap-13">To maksimum: cztery okolice. Usuń jedną, żeby dodać inną.</p>{% endif %}
+    {% if notice %}<p class="cmp-note" role="status">{{ notice }}</p>{% endif %}
+    {% if suggestions %}<div class="cmp-sug"><span>Dodaj jednym kliknięciem:</span>{% for s in suggestions %}<a href="{{ s.href }}" rel="nofollow">{{ s.name }}</a>{% endfor %}</div>{% endif %}
+  </section>
+
+  {% if res %}<div class="af-res">
+    <section id="wynik" class="card" aria-labelledby="wynik-h" style="gap:18px">
+      <div class="sec-h"><div class="label">Ceny</div>
+        <h2 id="wynik-h" class="h2">{% if res.gap is None %}{{ res.cheap.name }}: {{ res.cheap.stat.median|pl_int }} zł/m²{% elif res.gap < 1 %}Ceny są prawie takie same{% else %}{{ res.dear.name }}: o {{ res.gap|pl_share_txt }} drożej niż {{ res.cheap.name }}{% endif %}</h2></div>
+      {% if res.gap is not None and res.gap >= 1 %}<p class="af-lead">Mediana {{ res.dear.loc }} to <strong>{{ res.dear.stat.median|pl_int }} zł/m²</strong>, a {{ res.cheap.loc }} <strong>{{ res.cheap.stat.median|pl_int }} zł/m²</strong>.{% if res.est_gap >= 1000 %} Przy mieszkaniu {{ res.m2 }} m² to ok. {{ res.est_gap|pl_amount_txt }} różnicy.{% endif %}</p>
+      {% elif res.gap is None %}<p class="af-lead">Dodaj drugą okolicę, żeby zobaczyć różnicę w cenie.</p>{% endif %}
+      <div class="tbl-wrap"><table class="rtab cmp-t">
+        <thead><tr><td></td>{% for i in res.items %}<th scope="col" class="r"><i style="background:{{ i.color }}" aria-hidden="true"></i>{% if i.url %}<a href="{{ i.url }}">{{ i.name }}</a>{% else %}{{ i.name }}{% endif %}<small>{{ i.sub }}</small></th>{% endfor %}</tr></thead>
+        <tbody>
+          <tr class="main"><th scope="row">Mediana <small>zł/m²</small></th>{% for i in res.items %}<td class="r"><b>{{ i.stat.median|pl_int }}</b>{% if i.diff is not None %}<small class="nline">{{ i.diff|pl_pct }} vs {{ res.items.0.name }}</small>{% endif %}</td>{% endfor %}</tr>
+          <tr><th scope="row">Połowa mieszkań <small>zł/m², od–do</small></th>{% for i in res.items %}<td class="r">{{ i.stat.q1|pl_int }}–{{ i.stat.q3|pl_int }}</td>{% endfor %}</tr>
+          <tr><th scope="row">Mieszkanie {{ res.m2 }} m²</th>{% for i in res.items %}<td class="r">ok. {{ i.est|pl_amount_txt }}</td>{% endfor %}</tr>
+          <tr><th scope="row">Za 500 tys. zł kupisz</th>{% for i in res.items %}<td class="r">ok. {{ i.m2_500|pl_int }} m²</td>{% endfor %}</tr>
+          <tr><th scope="row">Rynek wtórny <small>zł/m²</small></th>{% for i in res.items %}<td class="r">{% if i.sec %}{{ i.sec.median|pl_int }}{% else %}–{% endif %}</td>{% endfor %}</tr>
+          <tr><th scope="row">Zmiana r/r <small>rynek wtórny</small></th>{% for i in res.items %}<td class="r{% if i.yoy is not None and i.yoy < 0 %} down{% endif %}">{{ i.yoy|pl_pct }}</td>{% endfor %}</tr>
+          <tr><th scope="row">Rynek pierwotny <small>zł/m²</small></th>{% for i in res.items %}<td class="r">{% if i.prim %}{{ i.prim.median|pl_int }}{% else %}–{% endif %}</td>{% endfor %}</tr>
+          <tr><th scope="row">Udział rynku pierwotnego</th>{% for i in res.items %}<td class="r">{% if i.new_share is not None %}{{ i.new_share|pl_share }}{% else %}–{% endif %}</td>{% endfor %}</tr>
+          <tr><th scope="row">Transakcje <small>12 mies.</small></th>{% for i in res.items %}<td class="r">{{ i.stat.n|pl_int }}{% if i.conc %}<small class="nline conc-m">{{ i.conc|pl_share }} spod jednego adresu</small>{% endif %}</td>{% endfor %}</tr>
+          {% for row in res.sizes %}<tr{% if forloop.first %} class="grp"{% endif %}><th scope="row">{{ row.label }} <small>zł/m²</small></th>{% for b in row.cells %}<td class="r">{% if b %}{{ b.stat.median|pl_int }}{% else %}–{% endif %}</td>{% endfor %}</tr>{% endfor %}
+          <tr class="grp"><th scope="row">Dane do</th>{% for i in res.items %}<td class="r">{{ i.until|pl_date }}</td>{% endfor %}</tr>
+        </tbody>
+      </table></div>
+      <p class="cap-13">Mediany z 12 miesięcy. „–” oznacza za mało transakcji: mniej niż 10 dla mediany, a przy zmianie r/r mniej niż {{ yoy_min_n }} na rynku wtórnym w którymś z lat.{% if res.any_conc %} Gdy ponad połowa transakcji pochodzi spod jednego adresu, mediana opisuje głównie jedną inwestycję.{% endif %}{% if not res.same_until %} Dane kończą się w różnych miesiącach, więc porównanie jest orientacyjne.{% endif %}</p>
+      <form class="cmp-m2" action="/porownaj/" method="get">{% for k in keys_all %}<input type="hidden" name="o" value="{{ k }}">{% endfor %}
+        <label for="cmp-m2">Metraż do wyliczenia ceny</label><div class="num sm"><input id="cmp-m2" name="metraz" type="text" inputmode="numeric" autocomplete="off" value="{{ res.m2 }}"><span>m²</span></div><button type="submit" class="btn-o">Przelicz</button></form>
+      {% if not is_example %}<button type="button" class="btn-o cmp-copy" data-copy="{{ share }}" hidden>Skopiuj link do porównania</button>{% endif %}
+    </section>
+
+    <section id="wykres" class="card" aria-labelledby="wykres-h"{% if res.trend %} data-mchart{% endif %}>
+      <div class="sec-h"><div class="label">Trend</div><h2 id="wykres-h" class="h2">Jak zmieniały się ceny</h2></div>
+      <div class="cmp-ctl">
+        <div role="group" aria-label="Rynek" class="seg light">{% for l in market_links %}<a href="{{ l.href }}#wykres" rel="nofollow"{% if l.on %} class="on" aria-current="true"{% endif %}>{{ l.t }}</a>{% endfor %}</div>
+        {% if period_links %}<div role="group" aria-label="Okres" class="seg light">{% for l in period_links %}<a href="{{ l.href }}#wykres" rel="nofollow"{% if l.on %} class="on" aria-current="true"{% endif %}>{{ l.t }}</a>{% endfor %}</div>{% endif %}
+        {% if res.trend %}<div role="group" aria-label="Jednostka wykresu" class="seg light" data-modes hidden>
+          <button type="button" aria-pressed="true" data-mode="ppm">Cena zł/m²</button><button type="button" aria-pressed="false" data-mode="pct">Zmiana w %</button></div>{% endif %}
+      </div>
+      {% if res.trend %}
+      {% include "site/inc/city_pick.html" with cities=res.items pick_label="Pokaż okolice" %}
+      {{ res.trend.chart.data|json_script }}
+      {% include "site/inc/mchart.html" with chart=res.trend.chart unit="Mediany zł/m²" %}
+      <details class="data"><summary>Pokaż dane w tabeli</summary>
+        <div class="tbl-wrap"><table><thead><tr><th>Okolica</th>{% for h in res.trend.heads %}<th class="r">{{ h }}</th>{% endfor %}</tr></thead><tbody>
+        {% for row in res.trend.table %}<tr data-city="{{ row.slug }}"><td>{{ row.name }}</td>{% for v in row.cells %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}
+        </tbody></table></div></details>
+      <p class="cap-13">{% if not res.quarterly %}Dla osiedli liczymy mediany roczne, bo w pojedynczym kwartale bywa za mało transakcji. {% endif %}Tylko pełne okresy z co najmniej 10 transakcjami. Przy „wszystkich” na medianę mocno wpływa udział nowych mieszkań.</p>
+      {% else %}<p class="cap-13">Za mało transakcji na tym rynku, żeby pokazać wykres.</p>{% endif %}
+    </section>
+  </div>{% endif %}
+
+  {% if examples %}<section class="sec" aria-labelledby="ex-h" style="margin-top:32px">
+    <div class="sec-h"><div class="label">Przykłady</div><h2 id="ex-h" class="h2 sm">Zacznij od gotowego zestawienia</h2></div>
+    <div class="cards">{% for e in examples %}<a class="scard" href="{{ e.href }}" rel="nofollow"><span class="t">{{ e.t }}</span><span class="v"><small>{{ e.sub }}</small></span></a>{% endfor %}</div>
+  </section>{% endif %}
+  <div style="margin:32px 0 64px">{% include "site/inc/faq.html" with num="FAQ" %}</div>
+</main>
+{% endblock %}

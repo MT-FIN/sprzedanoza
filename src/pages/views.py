@@ -5,6 +5,7 @@ Dla pozostałych – tylko zatwierdzone strony i dopiero po starcie publicznym (
 """
 import json
 import unicodedata
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core.cache import cache
@@ -14,7 +15,7 @@ from django.utils.html import escape
 from django.views.decorators.http import require_safe
 
 from geo.models import Area, Street
-from pages import afford, checker, costs, data, rankings
+from pages import afford, checker, compare, costs, data, rankings
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -550,12 +551,13 @@ def index_for(request):
     return entries
 
 
-def search(request, q, limit):
+def search(request, q, limit, streets=True):
     q = norm(q.strip())
     if len(q) < 2:
         return []
-    starts = [e for e in index_for(request) if e["_k"].startswith(q)]
-    words = [e for e in index_for(request) if e not in starts and any(w.startswith(q) for w in e["_k"].split())]
+    index = [e for e in index_for(request) if streets or e["type"] != "ulica"]
+    starts = [e for e in index if e["_k"].startswith(q)]
+    words = [e for e in index if e not in starts and any(w.startswith(q) for w in e["_k"].split())]
     rank = {"miasto": 0, "dzielnica": 1, "osiedle": 2, "ulica": 3}
     hits = sorted(starts, key=lambda e: (rank.get(e["type"], 9), -e["n"])) + sorted(words, key=lambda e: -e["n"])
     return [{k: v for k, v in e.items() if k != "_k"} for e in hits[:limit]]
@@ -565,7 +567,8 @@ def search(request, q, limit):
 def suggest(request):
     if not site_open(request):
         raise Http404
-    return JsonResponse({"results": search(request, request.GET.get("q", ""), 8)})
+    return JsonResponse({"results": search(request, request.GET.get("q", ""), 8,
+                                           streets=request.GET.get("typ") != "obszar")})
 
 
 @require_safe
@@ -588,7 +591,7 @@ def sitemap(request):
         if settings.SITE_PUBLIC else Page.objects.none()
     urls = [absolute(p) for p in ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/",
                                   "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/",
-                                  "/sprawdz-cene/", "/gdzie-mnie-stac/")
+                                  "/sprawdz-cene/", "/gdzie-mnie-stac/", "/porownaj/")
                     + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())] \
         if settings.SITE_PUBLIC else []
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
@@ -779,6 +782,82 @@ def afford_page(request):
         "res": res, "city": city, "cities": cities, "markets": afford.MARKETS, "faq": AFFORD_FAQ, "meta": meta_,
         "budget": int_param(request, "budzet", afford.BUDGET), "m2": int_param(request, "metraz", afford.M2),
         "market": market if market in dict(afford.MARKETS) else "all"})
+
+
+COMPARE_FAQ = [
+    {"q": "Co można porównać?",
+     "a": "Miasta, dzielnice i osiedla, najwyżej cztery naraz i także z różnych miast. Na liście są miejsca, "
+          "w których w ostatnich 12 miesiącach było co najmniej 20 transakcji."},
+    {"q": "Dlaczego dwie okolice różnią się ceną?",
+     "a": "Oprócz położenia liczy się to, co się tam sprzedaje. Dużo nowych albo małych mieszkań podnosi medianę. "
+          "Dlatego obok niej pokazujemy osobno rynek wtórny, udział rynku pierwotnego i ceny według metrażu."},
+    {"q": "Czy mogę wysłać komuś porównanie?",
+     "a": "Tak. Wybrane okolice są zapisane w adresie strony, więc wystarczy skopiować link. Liczby zmieniają się "
+          "po aktualizacji danych."},
+]
+
+
+def compare_url(keys, **extra):
+    q = [("o", k) for k in keys] + [(k, v) for k, v in extra.items() if v]
+    return "/porownaj/" + ("?" + urlencode(q, safe="/") if q else "")
+
+
+@require_safe
+def compare_page(request):
+    if not site_open(request):
+        raise Http404
+    places = compare.Places(is_preview(request))
+    if not places.cities:
+        raise Http404
+    m2 = int_param(request, "metraz", afford.M2)
+    market = request.GET.get("rynek") if request.GET.get("rynek") in dict(compare.MARKETS) else "all"
+    period = request.GET.get("okres") if request.GET.get("okres") == "rok" else ""
+    areas, skipped = compare.resolve(places, request.GET.getlist("o"))
+    notice = "Pominęliśmy miejsce, którego nie znamy albo które ma za mało transakcji." if skipped else ""
+    q = request.GET.get("dodaj", "").strip()
+    if q:  # wpis bez wybrania podpowiedzi: bierzemy najlepsze trafienie
+        hit = next(iter(search(request, q, 1, streets=False)), None)
+        area = places.find(hit["url"]) if hit else None
+        if area is None:
+            notice = f"Nie znaleźliśmy „{q[:60]}”. Wpisz nazwę miasta, dzielnicy albo osiedla."
+        elif area not in areas and len(areas) < compare.MAX:
+            areas.append(area)
+    keys = [compare.key_of(a) for a in areas]
+    extra = {"metraz": m2 if m2 != afford.M2[1] else "", "rynek": market if market != "all" else "", "okres": period}
+    if q and not notice:
+        return redirect(compare_url(keys, **extra))
+    is_example = not areas
+    default = default_price()[2]
+    shown = areas or compare.example(places, places.cities.get(default.slug) if default else None
+                                     or next(iter(places.cities.values())))
+    res = compare.compare(shown, places, m2, market, period)
+    shown_keys = [i["slug"] for i in res["items"]] if res else []
+    for i in res["items"] if res else []:
+        i["remove"] = compare_url([k for k in shown_keys if k != i["slug"]], **extra)
+    examples = []
+    if is_example:
+        pairs = [compare.example(places, c) for c in places.cities.values()]
+        cities = list(places.cities.values())[:compare.MAX]
+        for p in [cities] * (len(cities) > 1) + pairs:
+            examples.append({"t": " i ".join(a.label for a in p) if len(p) == 2 else ", ".join(a.label for a in p),
+                             "sub": "miasta" if p[0].kind == Area.Kind.CITY else p[0].city.label,
+                             "href": compare_url([compare.key_of(a) for a in p])})
+    meta_ = calc_meta("/porownaj/", "Porównaj ceny mieszkań: dzielnice, osiedla i miasta",
+                      "Zestaw do czterech okolic i sprawdź, gdzie mieszkania są tańsze: mediany z aktów notarialnych, "
+                      "zmiana rok do roku, ceny według metrażu i wykres.", COMPARE_FAQ)
+    if request.GET:  # nieskończenie wiele zestawień – do indeksu tylko strona narzędzia
+        meta_["robots"] = "noindex, follow"
+    return render(request, "site/compare.html", {
+        "res": res, "keys": keys, "keys_all": shown_keys, "is_example": is_example, "m2": m2, "notice": notice,
+        "suggestions": [{"name": a.label, "href": compare_url(keys + [compare.key_of(a)], **extra)}
+                        for a in compare.suggestions(places, areas)],
+        "market_links": [{"t": t, "on": k == market, "href": compare_url(
+            shown_keys, **{**extra, "rynek": k if k != "all" else ""})} for k, t in compare.MARKETS],
+        "period_links": [{"t": t, "on": res["period"] == k, "href": compare_url(
+            shown_keys, **{**extra, "okres": v if v == "rok" else ""})} for k, t, v in compare.PERIODS]
+        if res and res["quarterly"] else [],
+        "share": absolute(compare_url(shown_keys, **extra)), "examples": examples, "faq": COMPARE_FAQ,
+        "yoy_min_n": rankings.YOY_MIN_N, "meta": meta_})
 
 
 @require_safe

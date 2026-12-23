@@ -213,6 +213,36 @@ class SitePagesTests(TestCase):
     def test_afford_hidden_before_launch(self):
         self.assertEqual(self.client.get("/gdzie-mnie-stac/").status_code, 404)
 
+    def test_compare(self):
+        self.client.force_login(self.staff)
+        base = "/porownaj/?o=krakow/dzielnica/podgorze&o=krakow"
+        r = self.client.get(base)
+        self.assertContains(r, 'content="noindex, follow"')
+        res = r.context["res"]
+        self.assertEqual([i["name"] for i in res["items"]], ["Podgórze", "Kraków"])
+        self.assertContains(r, "Podgórze: o 6% drożej niż Kraków")  # 15 892 wobec 14 983
+        self.assertEqual(res["period"], "Q")
+        # osiedle nie ma kwartałów – wykres roczny; powtórzenia i nieznane miejsca pomijamy
+        r = self.client.get(base + "&o=krakow/osiedle/zablocie&o=krakow&o=krakow/dzielnica/nie-ma&o=../x")
+        self.assertEqual((len(r.context["res"]["items"]), r.context["res"]["period"]), (3, "Y"))
+        self.assertContains(r, "Pominęliśmy miejsce")
+        # wpis bez podpowiedzi przekierowuje na adres z wybraną okolicą
+        r = self.client.get("/porownaj/?o=krakow&dodaj=zabł")
+        self.assertRedirects(r, "/porownaj/?o=krakow&o=krakow/osiedle/zablocie")
+        self.assertContains(self.client.get("/porownaj/?o=krakow&dodaj=<b>xx"), "Nie znaleźliśmy „&lt;b&gt;xx”")
+        self.assertContains(self.client.get("/porownaj/"), "Przykład – wpisz swoje okolice")
+        self.assertNotContains(self.client.get("/szukaj/podpowiedzi?typ=obszar&q=mysl"), "ulica")
+        self.assertContains(self.client.get("/krakow/osiedle/zablocie/"), 'href="/porownaj/?o=krakow/osiedle/zablocie"')
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_compare_only_public_places(self):
+        self.assertEqual(self.client.get("/porownaj/").status_code, 404)
+        Page.objects.filter(path="/krakow/").update(status="approved")
+        r = self.client.get("/porownaj/?o=krakow&o=krakow/dzielnica/podgorze")
+        self.assertEqual([i["name"] for i in r.context["res"]["items"]], ["Kraków"])
+        self.assertNotContains(r, "Podgórze")
+        self.assertContains(self.client.get("/porownaj/"), 'content="index, follow"')
+
     @override_settings(SITE_PUBLIC=True)
     def test_afford_public_links_only_approved(self):
         self.assertEqual(self.client.get("/gdzie-mnie-stac/?metraz=40").status_code, 404)  # żadne miasto nie jest zatwierdzone
