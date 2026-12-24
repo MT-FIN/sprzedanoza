@@ -154,4 +154,5 @@ LOGGING = {
 
 # --- ceny ofertowe deweloperów (offers) ---
 OFFERS_CITIES = ["krakow"]
+OFFERS_HISTORY_FROM = "2026-11-11"  # początek wspólnego formatu; starsze pliki mają inną numerację lokali
 OFFERS_RAW_DIR = os.environ.get("OFFERS_RAW_DIR", "")  # oryginały plików; puste = nie zapisujemy

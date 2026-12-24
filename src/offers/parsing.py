@@ -209,6 +209,39 @@ def _coords(r, bbox):
     return None, None
 
 
+UUID = re.compile(r" [0-9a-f]{8} [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{4} [0-9a-f]{12}$")
+
+
+def base(key):
+    """Numer lokalu z klucza, bez dopisanego identyfikatora UUID (część firm dodała go przy zmianie formatu)."""
+    return UUID.sub("", key.rsplit("|", 1)[-1])
+
+
+def drop_twins(units):
+    """To samo mieszkanie zapisane w plikach z jednego dnia w dwóch formatach: ten sam numer i ceny, ale raz bez
+    adresu albo bez UUID. Zostaje pełniejszy zapis."""
+    best = {}
+    for key, u in units.items():
+        street, number_, _ = key.split("|", 2)
+        best.setdefault((base(key), u["price_m2"], u["price_total"]), []).append((bool(street) + bool(number_), len(key), key))
+    drop = set()
+    for group in best.values():
+        full, _, top = max(group)
+        for filled, _, key in group:
+            other_street, other_number, _ = key.split("|", 2)
+            street, number_, _ = top.split("|", 2)
+            same = other_street in ("", street) and other_number in ("", number_)
+            if key != top and same and (filled < full or key.rsplit("|", 1)[-1] != top.rsplit("|", 1)[-1]):
+                drop.add(key)
+    units = {k: u for k, u in units.items() if k not in drop}
+    # ten sam UUID pod dwoma adresami inwestycji to też jedno mieszkanie
+    by_uuid = {}
+    for key in units:
+        if m := UUID.search(key):
+            by_uuid[m[0]] = max(by_uuid.get(m[0], ""), key, key=lambda k: (len(k), k))
+    return {k: u for k, u in units.items() if not (m := UUID.search(k)) or by_uuid[m[0]] == k}
+
+
 NOT_HOME = re.compile(r"garaz|komork|postoj|uzytkow|uslug|piwnic|rower|magazyn|schowek")
 
 
@@ -218,7 +251,7 @@ def units(raw_rows, cities, bboxes):
     for r in raw_rows:
         area = city_of(r, cities)
         m2, total = number(r.get("m2")), number(r.get("total"))
-        if area is None or m2 is None or not 2000 <= m2 <= 200_000 or NOT_HOME.search(norm(r.get("kind"))):
+        if area is None or m2 is None or not 5000 <= m2 <= 200_000 or NOT_HOME.search(norm(r.get("kind"))):
             continue
         if total is not None and not 50_000 <= total <= 100_000_000:
             total = None

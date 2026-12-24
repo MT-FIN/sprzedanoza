@@ -1,7 +1,7 @@
-"""Codzienne pobieranie cen ofertowych (timer sprzedanoza-offers).
+"""Codzienne pobieranie cen ofertowych (scripts/offers/daily.sh, a po odblokowaniu serwera timer sprzedanoza-offers).
 
-1. raz w tygodniu odświeża listę deweloperów, 2. wczytuje najnowszy cennik każdego zbioru z ofertami w naszych
-miastach, 3. sprawdza porcję zbiorów jeszcze nieznanych (najpierw firmy z siedzibą na miejscu) – tak znajdujemy
+1. raz w tygodniu odświeża listę deweloperów, 2. wczytuje cenniki każdego zbioru z ofertami w naszych miastach: wszystkie
+dni od ostatniego wczytania, a przy pierwszym razie od settings.OFFERS_HISTORY_FROM, 3. sprawdza porcję zbiorów jeszcze nieznanych (najpierw firmy z siedzibą na miejscu) – tak znajdujemy
 inwestycje firm z innych miast bez obciążania portalu.
 """
 import gzip
@@ -15,13 +15,14 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models import Case, IntegerField, Max, Q, Value, When
 from django.utils import timezone
 
 from geo.models import Area
 from offers import ingest, parsing, portal
 from offers.models import Source
 
+MAX_DAYS = 60  # najwyżej tyle zaległych dni jednego zbioru naraz
 STALE = 60  # dni: starszych zbiorów (zakończone inwestycje) nie sprawdzamy, wykluczone sprawdzamy ponownie
 
 
@@ -44,7 +45,8 @@ class Command(BaseCommand):
         self.bboxes = {a.pk: a.geom.transform(4326, clone=True).extent for a in areas if a.geom}
         now = timezone.now()
 
-        if not o["no_discover"] and (date.today().weekday() == 6 or not Source.objects.exists()):
+        listed = Source.objects.aggregate(x=Max("listed_at"))["x"]
+        if not o["no_discover"] and (listed is None or listed < now - timedelta(days=7)):
             try:
                 call_command("discover_offers", stdout=self.stdout)
             except portal.PortalError as e:  # stara lista wystarczy
@@ -63,22 +65,24 @@ class Command(BaseCommand):
 
         t0, n, res = time.time(), Counter(), Counter()
         with ThreadPoolExecutor(o["workers"]) as pool:
-            jobs = {pool.submit(self.download, s.dataset_id, s.files_key): s for s in known + probe}
+            jobs = {pool.submit(self.download, s.dataset_id, s.files_key, s.file_date): s for s in known + probe}
             for f in as_completed(jobs):
                 s = jobs[f]
                 group = "znane" if s.scope == Source.Scope.YES else "sprawdzane"
                 s.checked_at = timezone.now()
                 try:
-                    result = f.result()
+                    days = f.result()
                 except Exception as e:  # noqa: BLE001 – jeden zepsuty plik nie zatrzymuje reszty
                     s.error = f"{type(e).__name__}: {e}"[:300]
                     res[group, "błąd"] += 1
                     s.save()
                     continue
                 res[group, "ok"] += 1
-                s.error, s.ok_at = result["error"], s.checked_at
-                if result["units"] is not None:
-                    units = result["units"]
+                s.error, s.ok_at = "", s.checked_at
+                if not days:
+                    n["same_file"] += 1
+                for result in days:
+                    units, s.error = result["units"], result["error"]
                     s.n_no_id = result["no_id"]
                     if units or s.scope == Source.Scope.YES:
                         s.scope = Source.Scope.YES
@@ -86,8 +90,7 @@ class Command(BaseCommand):
                     elif not result["error"]:
                         s.scope = Source.Scope.YES if result["no_id"] else Source.Scope.NO
                     s.file_date, s.files_key = result["day"], result["key"]
-                else:
-                    n["same_file"] += 1
+                    n["files"] += 1
                 s.save()
 
         self.stdout.write("Zbiory: " + ", ".join(f"{a} {b} {v}" for (a, b), v in sorted(res.items())))
@@ -97,16 +100,28 @@ class Command(BaseCommand):
         if all_ >= 10 and bad > all_ * 0.4 or known + probe and not sum(v for (_, b), v in res.items() if b == "ok"):
             raise CommandError(f"Nie wczytano {bad} z {all_} znanych zbiorów – sprawdź dane.gov.pl")
 
-    def download(self, dataset_id, last_key):
-        """W wątku: bez dostępu do bazy."""
-        files = portal.latest_files(dataset_id)
+    def download(self, dataset_id, last_key, last_day):
+        """W wątku: bez dostępu do bazy. Zwraca cenniki od najstarszego dnia; pusta lista = nic nowego."""
+        days = [(date.fromisoformat(d), files) for d, files in portal.files_by_day(dataset_id)]
+        newest = self.read_day(dataset_id, *days[-1], last_key)
+        if newest is None:
+            return []
+        out = []
+        if last_day or newest["units"]:
+            start = last_day + timedelta(days=1) if last_day else date.fromisoformat(settings.OFFERS_HISTORY_FROM)
+            for day, files in [d for d in days[:-1] if d[0] >= start][-MAX_DAYS:]:
+                try:
+                    out.append(self.read_day(dataset_id, day, files))
+                except parsing.Unreadable:  # starszych plików często już nie ma – luka w historii, nie błąd
+                    continue
+        return [*out, newest]
+
+    def read_day(self, dataset_id, day, files, last_key=None):
         key = ",".join(str(f[0]) for f in files)[:300]
-        day = date.fromisoformat(files[0][1])
-        out = {"units": None, "no_id": 0, "error": "", "key": key, "day": day}
         if key == last_key:
-            return out
+            return None
         units, no_id, errors = {}, 0, []
-        for rid, _, url in files:
+        for rid, url in files:
             try:
                 data = portal.fetch(url)
                 got, skipped = parsing.units(parsing.rows(data), self.cities, self.bboxes)
@@ -121,7 +136,8 @@ class Command(BaseCommand):
                 self.keep(dataset_id, rid, day, data)
         if len(errors) == len(files):
             raise parsing.Unreadable("; ".join(errors))
-        return {**out, "units": units, "no_id": no_id, "error": "; ".join(errors)[:300]}
+        units = parsing.drop_twins(units)
+        return {"units": units, "no_id": no_id, "error": "; ".join(errors)[:300], "key": key, "day": day}
 
     def keep(self, dataset_id, rid, day, data):
         """Oryginał pliku na dysku – po poprawce odczytu można przeliczyć historię od nowa."""

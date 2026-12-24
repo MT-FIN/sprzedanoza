@@ -1,6 +1,8 @@
+import tempfile
 from datetime import date
 from decimal import Decimal
 from io import StringIO
+from pathlib import Path
 from unittest import mock
 
 from django.contrib.gis.geos import MultiPolygon, Polygon
@@ -12,6 +14,7 @@ from django.utils import timezone
 from geo.models import SRID, Area, Dataset
 
 from . import ingest, parsing, portal
+from .management.commands.update_offers import Command
 from .models import Offer, OfferPrice, Source
 
 HEAD = ("Firma;Miejscowość adresu siedziby;Gmina lokalizacji przedsięwzięcia deweloperskiego lub zadania inwestycyjnego;"
@@ -74,6 +77,14 @@ class ParsingTests(SimpleTestCase):
         data = f'{{"2026.12.22": {day(16000)}, "2026.12.23": {day(15500)}}}'.encode()
         self.assertEqual([u["price_m2"] for u in read(data)[0].values()], [15500])
 
+    def test_same_flat_in_two_formats(self):
+        u = lambda total=500000: {"price_m2": 15000, "price_total": total}  # noqa: E731
+        uid = " 53d4b1b6 7d13 4fbb 8a97 5c3d55f89921"
+        self.assertEqual(list(parsing.drop_twins({"dluga|5|d3": u(), "dluga|5|d3" + uid: u(), "dluga||d3": u()})),
+                         ["dluga|5|d3" + uid])
+        self.assertEqual(len(parsing.drop_twins({"dluga|5|d3" + uid: u(), "dluga|7 9|d3" + uid: u()})), 1)
+        self.assertEqual(len(parsing.drop_twins({"dluga|5|1": u(), "dluga|7|1": u(), "dluga|5|2": u()})), 3)
+
     def test_unreadable(self):
         for data in (b"", b"<!doctype html><html></html>", b"%PDF-1.7", b"a;b\n1;2",
                      b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><x/>'):
@@ -95,7 +106,7 @@ class IngestTests(TestCase):
             Polygon.from_bbox((555000, 233000, 585000, 255000)), srid=SRID))
 
     def setUp(self):
-        self.src = Source.objects.create(dataset_id=1, title="Ceny", modified=timezone.now())
+        self.src = Source.objects.create(dataset_id=1, title="Ceny", modified=timezone.now().replace(microsecond=0))
 
     def units(self, prices, prefix="u"):
         return {f"dluga|5|{prefix}{i}": {"city": self.city, "street": "Długa", "number": "5", "unit": f"{prefix}{i}",
@@ -128,6 +139,25 @@ class IngestTests(TestCase):
         self.assertEqual((n["renamed"], n["new"], Offer.objects.count()), (2, 0, 2))
         self.assertEqual(Offer.objects.get(unit="nowy-1").first_seen, date(2026, 12, 1))
 
+    def test_changed_address_keeps_history_even_when_price_changes(self):
+        self.apply(1, {1: 15000, 2: 15000})
+        new = {k.replace("dluga|5", "dluga|5 7"): u for k, u in self.units({1: 14000, 2: 15000}).items()}
+        n = ingest.apply(self.src, new, date(2026, 12, 2))
+        self.assertEqual((n["renamed"], n["price_down"], Offer.objects.count()), (2, 1, 2))
+
+    def test_unmatched_renumbering_is_not_counted_as_gone(self):
+        self.apply(1, {i: 15000 for i in range(8)})
+        n = self.apply(2, {i: 15000 for i in range(8)}, prefix="nowy-")
+        self.assertEqual((n["renumbered"], n["gone"]), (8, 0))
+        self.assertEqual(Offer.objects.filter(gone_on=None).count(), 8)
+
+    def test_missing_total_is_not_a_price_change(self):
+        self.apply(1, {1: 15000})
+        units = self.units({1: 15000})
+        units["dluga|5|u1"]["price_total"] = None
+        ingest.apply(self.src, units, date(2026, 12, 2))
+        self.assertEqual((OfferPrice.objects.count(), Offer.objects.get().price_total), (1, 750000))
+
     def test_incomplete_file_does_not_remove_offers(self):
         full = {i: 15000 + i for i in range(20)}
         self.apply(1, full)
@@ -144,7 +174,7 @@ class IngestTests(TestCase):
         broken = Source.objects.create(dataset_id=3, title="Ceny", modified=timezone.now())
         files = {1: csv_file(flat()), 2: csv_file(flat(city="Katowice")), 3: b"%PDF"}
         run = lambda: call_command("update_offers", "--no-discover", "--workers", "1", stdout=StringIO(), stderr=StringIO())  # noqa: E731
-        with mock.patch.object(portal, "latest_files", lambda i: [(i, "2026-12-24", str(i))]), \
+        with mock.patch.object(portal, "files_by_day", lambda i: [("2026-12-24", [(i, str(i))])]), \
                 mock.patch.object(portal, "fetch", lambda url: files[int(url)]):
             run()
             run()
@@ -155,6 +185,53 @@ class IngestTests(TestCase):
         self.assertEqual((Offer.objects.count(), OfferPrice.objects.count(), self.src.file_date),
                          (1, 1, date(2026, 12, 24)))
 
+    @override_settings(OFFERS_CITIES=["krakow"], OFFERS_RAW_DIR="", OFFERS_HISTORY_FROM="2026-12-01")
+    def test_history_is_filled_in_and_gaps_are_caught_up(self):
+        files = {"a": csv_file(flat(m2="16000")), "b": csv_file(flat(m2="15000")), "c": csv_file(flat(m2="14000"))}
+        days = [("2026-11-30", [(1, "a")]), ("2026-12-01", [(2, "a")]), ("2026-12-02", [(3, "brak")]),
+                ("2026-12-03", [(4, "b")]), ("2026-12-04", [(5, "b")])]
+
+        def fetch(url):
+            if url == "brak":
+                raise portal.PortalError("HTTP 404")
+            return files[url]
+        run = lambda: call_command("update_offers", "--no-discover", "--workers", "1", stdout=StringIO(), stderr=StringIO())  # noqa: E731
+        hist = lambda: [(p.date.day, int(p.price_m2)) for p in OfferPrice.objects.order_by("date")]  # noqa: E731
+        with mock.patch.object(portal, "files_by_day", lambda i: days), mock.patch.object(portal, "fetch", fetch):
+            run()
+            self.assertEqual(hist(), [(1, 16000), (3, 15000)])
+            days += [("2026-12-05", [(6, "c")]), ("2026-12-06", [(7, "b")])]
+            run()
+        self.assertEqual(hist(), [(1, 16000), (3, 15000), (5, 14000), (6, 15000)])
+        o = Offer.objects.get()
+        self.assertEqual((o.first_seen, o.last_seen), (date(2026, 12, 1), date(2026, 12, 6)))
+
+    def test_rebuild_from_saved_files(self):
+        with tempfile.TemporaryDirectory() as d, \
+                override_settings(OFFERS_CITIES=["krakow"], OFFERS_RAW_DIR=d):
+            for day, m2 in ((1, "15000"), (2, "15000"), (3, "14000")):
+                Command().keep(1, day, date(2026, 12, day), csv_file(flat(m2=m2)))
+            self.apply(1, {7: 9000})
+            call_command("rebuild_offers", stdout=StringIO())
+        self.assertEqual([(p.date.day, int(p.price_m2)) for p in OfferPrice.objects.order_by("date")], [(1, 15000), (3, 14000)])
+
+    def test_export_and_import(self):
+        self.apply(1, {i: 15000 + i for i in range(6)})
+        self.apply(2, {i: 14000 + i for i in range(6)})
+        state = lambda: (list(Source.objects.values()), list(Offer.objects.order_by("pk").values()),  # noqa: E731
+                         list(OfferPrice.objects.order_by("pk").values()))
+        before = state()
+        with tempfile.TemporaryDirectory() as d:
+            path = str(Path(d) / "o.gz")
+            call_command("export_offers", path, stdout=StringIO())
+            Offer.objects.filter(unit="u1").delete()
+            call_command("import_offers", path, stdout=StringIO())
+            self.assertEqual(state(), before)
+            self.apply(3, {i: 14000 + i for i in range(20)})  # po imporcie numeracja musi iść dalej
+            with self.assertRaises(CommandError):
+                call_command("import_offers", path, stdout=StringIO())
+            self.assertEqual(Offer.objects.count(), 20)
+
     @override_settings(OFFERS_CITIES=["krakow"])
     def test_command_fails_without_developer_list(self):
         Source.objects.all().delete()
@@ -164,6 +241,6 @@ class IngestTests(TestCase):
 
     @override_settings(OFFERS_CITIES=["krakow"])
     def test_command_fails_when_portal_is_down(self):
-        with mock.patch.object(portal, "latest_files", side_effect=portal.PortalError("HTTP 503")), \
+        with mock.patch.object(portal, "files_by_day", side_effect=portal.PortalError("HTTP 503")), \
                 self.assertRaises(CommandError):
             call_command("update_offers", "--no-discover", "--workers", "1", stdout=StringIO(), stderr=StringIO())

@@ -1,5 +1,6 @@
 """Lista zbiorów z cenami deweloperów w dane.gov.pl (cały kraj; ok. 8 tys. firm, kilka minut)."""
 from django.core.management.base import BaseCommand
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from offers import portal
@@ -33,7 +34,13 @@ class Command(BaseCommand):
                     dataset_id=int(x["id"]), title=title[:300], institution=name, hq_city=city,
                     license=(a.get("license_name") or "")[:60],
                     modified=parse_datetime(a.get("resource_modified") or a.get("modified") or ""))
+        fields = ["title", "institution", "hq_city", "license", "modified"]
+        if not o["hq"]:
+            now = timezone.now()
+            fields.append("listed_at")
+            for s in found.values():
+                s.listed_at = now
         before = Source.objects.count()
         Source.objects.bulk_create(found.values(), batch_size=1000, update_conflicts=True, unique_fields=["dataset_id"],
-                                   update_fields=["title", "institution", "hq_city", "license", "modified"])
+                                   update_fields=fields)
         self.stdout.write(f"Deweloperów: {len(firms)}, zbiorów: {len(found)}, nowych: {Source.objects.count() - before}")

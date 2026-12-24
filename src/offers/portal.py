@@ -87,17 +87,16 @@ def _first(v, key="@value"):
     return str(v.get(key, "") if isinstance(v, dict) else v or "")
 
 
-def latest_files(dataset_id, max_files=12):
-    """Pliki z ostatniego dnia: [(numer zasobu, data udostępnienia 'RRRR-MM-DD', adres)]."""
+def files_by_day(dataset_id, max_files=12):
+    """Pliki zbioru od najstarszego dnia: [('RRRR-MM-DD', [(numer zasobu, adres), …])]."""
     graph = json.loads(fetch(f"{API}catalog/dataset/{int(dataset_id)}.jsonld", timeout=90)).get("@graph", [])
-    found = []
+    found = {}
     for x in graph:
         m = re.search(r"/resource/(\d+)", str(x.get("@id", "")))
         url = _first(x.get("dcat:downloadURL"), "@id")
         day = _first(x.get("dct:issued"))[:10]
         if m and url and re.fullmatch(r"\d{4}-\d\d-\d\d", day):
-            found.append((int(m[1]), day, url))
+            found.setdefault(day, []).append((int(m[1]), url))
     if not found:
         raise PortalError("zbiór bez plików")
-    newest = max(d for _, d, _ in found)
-    return sorted((f for f in found if f[1] == newest), reverse=True)[:max_files]
+    return [(day, sorted(found[day], reverse=True)[:max_files]) for day in sorted(found)]

@@ -23,6 +23,7 @@ class Source(models.Model):
     modified = models.DateTimeField(null=True, blank=True)  # ostatni plik według portalu (bywa opóźnione)
     scope = models.CharField(max_length=10, choices=Scope.choices, default=Scope.UNKNOWN, db_index=True)
     checked_at = models.DateTimeField(null=True, blank=True)  # ostatnia próba, także nieudana
+    listed_at = models.DateTimeField(null=True, blank=True)  # ostatnie odświeżenie listy z całego kraju
     ok_at = models.DateTimeField(null=True, blank=True)
     file_date = models.DateField(null=True, blank=True)  # dzień udostępnienia ostatnio wczytanego pliku
     files_key = models.CharField(max_length=300, blank=True)  # numery ostatnio wczytanych plików
@@ -51,6 +52,8 @@ class Offer(models.Model):
     last_seen = models.DateField()
     missing = models.PositiveSmallIntegerField(default=0)  # kolejne pliki bez tego mieszkania
     gone_on = models.DateField(null=True, blank=True)
+    # deweloper zmienił numerację całego cennika i nie wiadomo, który nowy wpis to to mieszkanie – nie liczyć jako zniknięcia
+    renumbered = models.BooleanField(default=False)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["source", "key"], name="offer_source_key")]
