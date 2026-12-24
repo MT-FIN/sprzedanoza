@@ -49,6 +49,8 @@ class Command(BaseCommand):
                 call_command("discover_offers", stdout=self.stdout)
             except portal.PortalError as e:  # stara lista wystarczy
                 self.stderr.write(f"Lista deweloperów: {e}")
+                if not Source.objects.exists():
+                    raise CommandError("Brak listy deweloperów – nie ma czego pobierać") from e
 
         known = list(Source.objects.filter(scope=Source.Scope.YES).order_by("checked_at")[:o["limit"]])
         cut = now - timedelta(days=STALE)

@@ -1,6 +1,11 @@
 # Ceny ofertowe deweloperów (aplikacja `offers`)
 
-Od 24.12.2026 zbieramy codziennie cenniki deweloperów dla Krakowa, żeby zbudować historię cen. **Na stronie nic z tego jeszcze nie pokazujemy.**
+Zbieranie cenników deweloperów dla Krakowa, żeby zbudować historię cen. **Na stronie nic z tego jeszcze nie pokazujemy.**
+
+## Stan (24.12.2026): zbieranie nie działa na serwerze
+VPS (85.214.12.197) nie może połączyć się z dane.gov.pl ani www.gov.pl (timeout; geoportal.gov.pl działa), z komputera lokalnego portal działa.
+Timer `sprzedanoza-offers` jest wyłączony. Do decyzji: pobieranie z komputera użytkownika i wysyłanie wyników na serwer albo prośba do portalu o dostęp.
+Portal trzyma pliki z poprzednich dni, więc część historii da się uzupełnić wstecz.
 
 ## Źródło
 - [dane.gov.pl](https://dane.gov.pl): deweloperzy muszą codziennie publikować ceny oferowanych mieszkań. Licencja prawie zawsze CC0 1.0 (pole `Source.license`; część zbiorów ma CC BY 4.0 – przy publikacji podać autora).

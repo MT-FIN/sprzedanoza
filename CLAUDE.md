@@ -35,7 +35,7 @@ Szczegóły są w folderze `docs/`.
      Narzędzie „Sprawdź cenę mieszkania” (`/sprawdz-cene/`, opis w `docs/strony.md`).
      **Start publiczny Krakowa: 14.12.2026** (SITE_PUBLIC=1, ADS_MODE=off do akceptacji AdSense, HSTS 1 rok; kopia `.env` sprzed startu na serwerze).
      Warszawa publiczna (15.12.2026), Wrocław publiczny (15.12.2026), Poznań publiczny (16.12.2026, `docs/przeglad-stron-poznan.md`). Gdańsk publiczny (16.12.2026, `docs/przeglad-stron-gdansk.md`; 35 dzielnic bez osiedli, krajowy WFS ma Gdańsk tylko do 28.02.2026, dlatego Gdańsk zasila co tydzień plik GML RCN z Otwartych Danych Gdańsk – `import_rcn_gml`, `Feed.gml_dataset`; lokalnie dane do 30.09.2026); AdSense zweryfikowany, czeka na sprawdzenie.
-     Ceny ofertowe deweloperów dla Krakowa: zbierane codziennie z dane.gov.pl od 24.12.2026 (aplikacja `offers`, `docs/ceny-ofertowe.md`); na stronie jeszcze niepokazywane.
+     Ceny ofertowe deweloperów dla Krakowa: moduł gotowy (aplikacja `offers`, `docs/ceny-ofertowe.md`), ale gov.pl nie przyjmuje połączeń z serwera – timer wyłączony, do decyzji sposób pobierania.
   4. Rozszerzanie o kolejne powiaty.
   5. Materiały dla mediów do raportu cen (zaplanowane 23.12.2026, wstrzymane do decyzji użytkownika; wysyłka najlepiej 4–8.01.2027, wysyła użytkownik):
      informacja prasowa (ok. 1 strony), 5 wersji lokalnych, krótki e-mail do redakcji, wykres i tabela jako grafiki ze źródłem, lista redakcji z 5 miast.

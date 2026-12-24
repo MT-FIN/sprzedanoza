@@ -156,6 +156,13 @@ class IngestTests(TestCase):
                          (1, 1, date(2026, 12, 24)))
 
     @override_settings(OFFERS_CITIES=["krakow"])
+    def test_command_fails_without_developer_list(self):
+        Source.objects.all().delete()
+        with mock.patch.object(portal, "fetch", side_effect=portal.PortalError("timeout")), \
+                self.assertRaises(CommandError):
+            call_command("update_offers", stdout=StringIO(), stderr=StringIO())
+
+    @override_settings(OFFERS_CITIES=["krakow"])
     def test_command_fails_when_portal_is_down(self):
         with mock.patch.object(portal, "latest_files", side_effect=portal.PortalError("HTTP 503")), \
                 self.assertRaises(CommandError):

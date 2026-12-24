@@ -41,8 +41,9 @@ ln -sf /etc/nginx/sites-available/sprzedanoza /etc/nginx/sites-enabled/sprzedano
 install -m 644 deploy/systemd/*.service deploy/systemd/*.timer /etc/systemd/system/
 systemctl daemon-reload
 install -d -o $U -g $U -m 750 $APP/offers   # oryginały cenników deweloperów (update_offers.sh)
-systemctl enable --quiet sprzedanoza.service sprzedanoza-offers.timer sprzedanoza-update.timer sprzedanoza-backup.timer sprzedanoza-restore-test.timer
-systemctl start --quiet sprzedanoza-offers.timer sprzedanoza-update.timer sprzedanoza-backup.timer sprzedanoza-restore-test.timer
+# sprzedanoza-offers.timer celowo wyłączony: gov.pl nie przyjmuje połączeń z tego serwera (docs/ceny-ofertowe.md)
+systemctl enable --quiet sprzedanoza.service sprzedanoza-update.timer sprzedanoza-backup.timer sprzedanoza-restore-test.timer
+systemctl start --quiet sprzedanoza-update.timer sprzedanoza-backup.timer sprzedanoza-restore-test.timer
 nginx -t -q   # osobno: przy błędzie set -e przerywa (w „a && b” by nie przerwał)
 systemctl reload nginx
 
