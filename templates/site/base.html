@@ -13,6 +13,10 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pl_PL">
   <meta property="og:site_name" content="SprzedanoZa.pl">
+  {% if meta.image %}<meta property="og:image" content="{{ meta.image }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">{% endif %}
   <meta name="theme-color" content="#0B1626">
   <link rel="icon" href="{% static 'site/img/favicon.svg' %}" type="image/svg+xml">
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" type="image/x-icon">
@@ -60,6 +64,7 @@
       <a href="/gdzie-mnie-stac/">Gdzie mnie stać?</a>
       <a href="/porownaj/">Porównaj</a>
       <a href="/sprawdz-cene/">Sprawdź cenę</a>
+      <a href="/zgadnij-cene/">Quiz: zgadnij cenę</a>
       <a href="/kalkulatory/">Kalkulatory</a>
       <a href="/metodologia/">Skąd dane</a>
     </nav>
@@ -82,6 +87,7 @@
           <a href="/gdzie-mnie-stac/">Gdzie mnie stać na mieszkanie?</a>
           <a href="/porownaj/">Porównaj okolice</a>
           <a href="/moje-okolice/">Moje okolice</a>
+          <a href="/zgadnij-cene/">Quiz: zgadnij cenę</a>
           <a href="/sprawdz-cene/">Sprawdź cenę z ogłoszenia</a>
           <a href="/kalkulatory/zdolnosc-kredytowa/">Zdolność kredytowa</a>
           <a href="/kalkulatory/koszty-zakupu/">Koszty zakupu</a>

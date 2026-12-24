@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Nagłówek serwisu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Schibsted+Grotesk:wght@500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="container-type: inline-size; width: 100%; background: #0B1626; border-bottom: 1px solid rgba(255,255,255,0.08); font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #FFFFFF">
+  <div style="max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 12px 20px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 28px; row-gap: 10px">
+    <a href="#" style="order: 0; display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; min-height: 44px">
+      <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 9a4 4 0 0 1 4-4h15.3a4 4 0 0 1 2.9 1.2l15.6 15.6a4 4 0 0 1 0 5.6L27.4 42.8a4 4 0 0 1-5.6 0L6.2 27.2A4 4 0 0 1 5 24.3Z" fill="#8FB0FF"></path><circle cx="13.5" cy="13.5" r="3.2" fill="#0B1626"></circle><text x="25" y="30.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-weight="800" font-size="12" fill="#0B1626" transform="rotate(-45 25 26)">m²</text></svg>
+      <span style="font-family: 'Schibsted Grotesk', sans-serif; font-size: 21px; font-weight: 800; letter-spacing: -0.035em">SprzedanoZa<span style="color: #FF5A5F">.pl</span></span>
+    </a>
+    <button type="button" aria-label="Menu" style="order: 1; margin-left: auto; max-width: clamp(0px, calc((760px - 100cqi) * 1000), 48px); max-height: clamp(0px, calc((760px - 100cqi) * 1000), 48px); overflow: hidden; width: 44px; height: 44px; padding: 0; border-style: solid; border-color: rgba(255,255,255,0.18); border-width: clamp(0px, calc((760px - 100cqi) * 1000), 1px); border-radius: 10px; background: rgba(255,255,255,0.06); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"></path></svg>
+    </button>
+    <form role="search" style="order: 2; flex: 1 1 380px; max-width: 520px; margin: 0; position: relative" onSubmit="{{ noSubmit }}">
+      <label for="hdr-q" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Szukaj miasta, dzielnicy, osiedla lub ulicy</label>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A9B6C8" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 14px; top: 13px"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input id="hdr-q" type="search" placeholder="Wpisz miasto, dzielnicę, osiedle lub ulicę" style="width: 100%; box-sizing: border-box; height: 44px; padding: 0 56px 0 42px; border: 1px solid rgba(255,255,255,0.18); border-radius: 10px; font: inherit; font-size: 15px; color: #FFFFFF; background: rgba(255,255,255,0.07)">
+      <span aria-hidden="true" style="position: absolute; right: 10px; top: 11px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #A9B6C8; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; padding: 2px 6px">/</span>
+    </form>
+    <nav aria-label="Główna" style="order: 3; margin-left: auto; max-width: clamp(0px, calc((100cqi - 760px) * 1000), 640px); max-height: clamp(0px, calc((100cqi - 760px) * 1000), 60px); overflow: hidden; display: flex; gap: 2px">
+      <a href="#" style="padding: 12px 12px; font-size: 15px; font-weight: 500; color: #E6ECF5; text-decoration: none; white-space: nowrap">Miasta</a>
+      <a href="Kalkulator-raty.dc.html" style="padding: 12px 12px; font-size: 15px; font-weight: 500; color: #E6ECF5; text-decoration: none; white-space: nowrap">Kalkulatory</a>
+      <a href="#" style="padding: 12px 12px; font-size: 15px; font-weight: 500; color: #E6ECF5; text-decoration: none; white-space: nowrap">Skąd dane</a>
+    </nav>
+  </div>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":72}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { noSubmit: function (e) { e.preventDefault(); } };
+  }
+}
+</script>
+</body>
+</html>

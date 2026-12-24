@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Quiz – zgadnij cenę mieszkania</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Schibsted+Grotesk:wght@500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="container-type: inline-size; width: 100%; background: #F3F5F8; color: #0F1B2D; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-variant-numeric: tabular-nums">
+  <dc-import name="Naglowek" hint-size="100%,69px"></dc-import>
+
+  <section aria-labelledby="h1" style="background-color: #0B1626; background-image: linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px); background-size: 40px 40px; color: #FFFFFF">
+    <div style="max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: clamp(24px, 4cqi, 40px) 20px 96px; display: flex; flex-direction: column; gap: 12px">
+      <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #8FB0FF">Quiz · Kraków</div>
+      <h1 id="h1" style="margin: 0; font-family: 'Schibsted Grotesk', sans-serif; font-size: clamp(32px, 8cqi, 56px); line-height: 1.02; font-weight: 800; letter-spacing: -0.03em">Zgadnij cenę mieszkania</h1>
+      <sc-if value="{{ isStart }}" hint-placeholder-val="{{ true }}">
+        <p style="margin: 0; font-size: 17px; line-height: 1.55; color: #C9D6EA; max-width: 680px">Pokażemy Ci okolicę na mapie, a Ty zgadujesz, ile płaci się tam za m². 5 rund, do 100 punktów w każdej. Odpowiedzi pochodzą z aktów notarialnych, nie z ogłoszeń.</p>
+      </sc-if>
+    </div>
+  </section>
+
+  <main style="max-width: 1200px; margin: -68px auto 0; box-sizing: border-box; padding: 0 20px 64px; display: flex; flex-direction: column; gap: 28px">
+
+    <section aria-label="Quiz" style="background: #FFFFFF; border: 1px solid #E1E6EE; border-radius: 20px; box-shadow: 0 12px 32px rgba(11,22,38,0.10); overflow: hidden">
+
+      <sc-if value="{{ showBar }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; padding: 18px clamp(18px, 4cqi, 32px); border-bottom: 1px solid #EDF0F4">
+          <div style="display: flex; align-items: center; gap: 14px">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #1F4FD1">{{ roundLabel }}</span>
+            <div aria-hidden="true" style="display: flex; gap: 5px">
+              <sc-for list="{{ segs }}" as="sg" hint-placeholder-count="5">
+                <div style="width: clamp(22px, 6cqi, 40px); height: 6px; border-radius: 3px; background: {{ sg.bg }}"></div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 6px"><span style="font-family: 'Schibsted Grotesk', sans-serif; font-size: 24px; font-weight: 800">{{ total }}</span><span style="font-size: 14px; color: #5A6474">pkt</span></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isStart }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 32px 48px; padding: clamp(22px, 5cqi, 44px); align-items: center">
+          <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+            <h2 style="margin: 0; font-family: 'Schibsted Grotesk', sans-serif; font-size: clamp(26px, 6cqi, 36px); line-height: 1.1; font-weight: 800; letter-spacing: -0.02em">Myślisz, że znasz ceny w Krakowie?</h2>
+            <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px">
+              <li style="display: flex; gap: 14px; align-items: flex-start"><span aria-hidden="true" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: #EEF3FE; color: #1F4FD1; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px">1</span><span style="font-size: 16px; line-height: 1.5; padding-top: 4px">Na mapie podświetlimy dzielnicę albo osiedle.</span></li>
+              <li style="display: flex; gap: 14px; align-items: flex-start"><span aria-hidden="true" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: #EEF3FE; color: #1F4FD1; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px">2</span><span style="font-size: 16px; line-height: 1.5; padding-top: 4px">Podaj, ile według Ciebie płaci się tam za m².</span></li>
+              <li style="display: flex; gap: 14px; align-items: flex-start"><span aria-hidden="true" style="flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: #EEF3FE; color: #1F4FD1; display: flex; align-items: center; justify-content: center; font-family: 'IBM Plex Mono', monospace; font-size: 13px">3</span><span style="font-size: 16px; line-height: 1.5; padding-top: 4px">Im bliżej mediany z aktów notarialnych, tym więcej punktów – trafienie co do złotówki to 100.</span></li>
+            </ol>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px">
+              <button type="button" onClick="{{ startGame }}" style="min-height: 54px; padding: 0 28px; border: 0; border-radius: 999px; background: #1F4FD1; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 10px">Zaczynamy
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+              </button>
+              <span style="font-size: 14px; color: #5A6474">5 rund · ok. 2 minuty · bez logowania</span>
+            </div>
+          </div>
+          <div style="flex: 1 1 300px; max-width: 440px; display: flex; flex-direction: column; gap: 10px">
+            <div role="img" aria-label="Mapa dzielnic Krakowa z zaznaczonymi pięcioma okolicami do zgadywania" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px">
+              <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="30">
+                <div style="aspect-ratio: 1 / 1; box-sizing: border-box; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: {{ t.bg }}; color: {{ t.fg }}; border: {{ t.border }}; box-shadow: {{ t.ring }}">
+                  <span style="font-size: clamp(9px, 2.6cqi, 12px); font-weight: 600">{{ t.code }}</span>
+                  <span style="font-size: clamp(12px, 3.4cqi, 17px); font-weight: 700">{{ t.val }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="font-size: 12px; color: #5A6474">5 okolic czeka na Twoją wycenę · Granice: © OpenStreetMap contributors</div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isPlay }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: clamp(20px, 4cqi, 32px) clamp(18px, 4cqi, 32px) 0; display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0; font-family: 'Schibsted Grotesk', sans-serif; font-size: clamp(24px, 5.6cqi, 34px); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em">Ile kosztuje m²: {{ q.name }}?</h2>
+          <div style="font-size: 14px; color: #5A6474">{{ q.type }} · Kraków</div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 28px 44px; padding: clamp(18px, 4cqi, 28px) clamp(18px, 4cqi, 32px) clamp(22px, 4cqi, 32px); align-items: flex-start">
+          <div style="flex: 1 1 320px; min-width: 0; max-width: 520px; display: flex; flex-direction: column; gap: 10px">
+            <div role="img" aria-label="{{ mapAria }}" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px">
+              <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="30">
+                <div style="aspect-ratio: 1 / 1; box-sizing: border-box; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: {{ t.bg }}; color: {{ t.fg }}; border: {{ t.border }}; box-shadow: {{ t.ring }}">
+                  <span style="font-size: clamp(9px, 2.6cqi, 12px); font-weight: 600">{{ t.code }}</span>
+                  <span style="font-size: clamp(12px, 3.4cqi, 17px); font-weight: 700">{{ t.val }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ isReveal }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; gap: 3px">
+                <sc-for list="{{ legend }}" as="l" hint-placeholder-count="5">
+                  <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 4px"><div aria-hidden="true" style="height: 8px; border-radius: 2px; background: {{ l.bg }}"></div><span style="font-size: 11px; color: #3B4659; text-align: center">{{ l.label }}</span></div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <div style="font-size: 12px; color: #5A6474">{{ q.mapNote }}</div>
+          </div>
+
+          <sc-if value="{{ isQuestion }}" hint-placeholder-val="{{ true }}">
+            <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+              <label for="q-guess" style="font-size: 15px; font-weight: 600">Mediana ceny za m² z 12 miesięcy</label>
+              <div style="position: relative">
+                <input id="q-guess" type="text" inputmode="numeric" autocomplete="off" value="{{ guessTxt }}" onChange="{{ setGuessTxt }}" style="width: 100%; box-sizing: border-box; height: 76px; padding: 0 76px 0 20px; border: 2px solid #1F4FD1; border-radius: 14px; font: inherit; font-family: 'Schibsted Grotesk', sans-serif; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; color: #0F1B2D; background: #FFFFFF">
+                <span style="position: absolute; right: 20px; top: 27px; font-size: 16px; color: #5A6474">zł/m²</span>
+              </div>
+              <div role="group" aria-label="Zmień o" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+                <sc-for list="{{ steps }}" as="st" hint-placeholder-count="4">
+                  <button type="button" onClick="{{ st.pick }}" aria-label="{{ st.aria }}" style="min-height: 44px; border: 1px solid #C5CED9; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; color: #0F1B2D; cursor: pointer">{{ st.label }}</button>
+                </sc-for>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <input type="range" aria-label="Twoja odpowiedź – suwak" min="8000" max="24000" step="100" value="{{ guess }}" onChange="{{ setGuess }}" style="width: 100%; height: 36px; accent-color: #1F4FD1; margin: 0">
+                <div style="display: flex; justify-content: space-between; font-size: 12px; color: #5A6474"><span>8 000</span><span>24 000 zł/m²</span></div>
+              </div>
+              <div style="display: flex; gap: 10px; align-items: center; font-size: 14px; color: #3B4659; background: #F3F5F8; border-radius: 10px; padding: 10px 14px">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F4FD1" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3Z"></path></svg>
+                <span>Podpowiedź: mediana w całym Krakowie to 14 983 zł/m².</span>
+              </div>
+              <button type="button" onClick="{{ check }}" style="align-self: flex-start; min-height: 54px; padding: 0 32px; border: 0; border-radius: 999px; background: #1F4FD1; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer">Sprawdź</button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isReveal }}" hint-placeholder-val="{{ false }}">
+            <div aria-live="polite" style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+              <div style="display: flex; align-items: center; gap: 14px">
+                <div style="font-family: 'Schibsted Grotesk', sans-serif; font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; color: #1F4FD1">+{{ res.pts }}</div>
+                <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 700">{{ res.verdict }}</span><span style="font-size: 13px; color: #5A6474">punktów na 100</span></div>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #E1E6EE; border-radius: 14px; overflow: hidden">
+                <div style="padding: 14px 16px; background: #0B1626; color: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
+                  <span style="font-size: 13px; color: #A9B6C8">Prawdziwa mediana</span>
+                  <span style="font-family: 'Schibsted Grotesk', sans-serif; font-size: clamp(24px, 5.4cqi, 32px); font-weight: 800; letter-spacing: -0.02em">{{ res.actual }}</span>
+                  <span style="font-size: 12px; color: #A9B6C8">zł/m²</span>
+                </div>
+                <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+                  <span style="font-size: 13px; color: #5A6474">Twoja odpowiedź</span>
+                  <span style="font-family: 'Schibsted Grotesk', sans-serif; font-size: clamp(24px, 5.4cqi, 32px); font-weight: 800; letter-spacing: -0.02em; color: #B45309">{{ res.guess }}</span>
+                  <span style="font-size: 12px; font-weight: 600; color: #A3520C">{{ res.diff }}</span>
+                </div>
+              </div>
+              <div aria-hidden="true" style="position: relative; height: 84px; margin: 4px 0 0">
+                <div style="position: absolute; left: 0; right: 0; top: 40px; height: 6px; border-radius: 3px; background: #EDF0F4"></div>
+                <div style="position: absolute; top: 37px; height: 12px; border-radius: 6px; background: #DCE6FB; left: {{ res.zoneL }}; width: {{ res.zoneW }}"></div>
+                <div style="position: absolute; top: 0; left: {{ res.aL }}; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px">
+                  <span style="font-size: 11px; font-weight: 700; color: #FFFFFF; background: #0B1626; border-radius: 4px; padding: 2px 6px; white-space: nowrap">prawda</span>
+                  <span style="width: 4px; height: 26px; border-radius: 2px; background: #0B1626"></span>
+                </div>
+                <div style="position: absolute; top: 36px; left: {{ res.gL }}; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px">
+                  <span style="width: 14px; height: 14px; border-radius: 50%; background: #F0A35E; border: 3px solid #FFFFFF; box-shadow: 0 0 0 1px #B45309"></span>
+                  <span style="font-size: 11px; font-weight: 700; color: #A3520C; white-space: nowrap">Ty</span>
+                </div>
+              </div>
+              <div style="display: flex; justify-content: space-between; margin-top: -10px; font-size: 11px; color: #5A6474"><span>8 000</span><span>24 000 zł/m²</span></div>
+              <div style="font-size: 12px; color: #5A6474">Jasne pole = odpowiedzi, które dają punkty (do ±25% od mediany).</div>
+              <div style="display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #3B4659; border: 1px solid #C5CED9; border-radius: 999px; padding: 4px 12px">{{ res.source }}</div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+                <button type="button" onClick="{{ next }}" style="min-height: 54px; padding: 0 28px; border: 0; border-radius: 999px; background: #1F4FD1; color: #FFFFFF; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 10px">{{ nextLabel }}
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+                </button>
+                <a href="{{ q.href }}" style="display: inline-flex; align-items: center; min-height: 44px; color: #1F4FD1; font-size: 15px; font-weight: 600; text-decoration: none">{{ q.linkLabel }}</a>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isEnd }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 28px 40px; padding: clamp(20px, 4cqi, 36px); align-items: flex-start">
+          <div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+            <div style="position: relative; overflow: hidden; border-radius: 18px; padding: clamp(20px, 4cqi, 28px); color: #FFFFFF; background-color: #0B1626; background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 32px 32px; display: flex; flex-direction: column; gap: 14px">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 9a4 4 0 0 1 4-4h15.3a4 4 0 0 1 2.9 1.2l15.6 15.6a4 4 0 0 1 0 5.6L27.4 42.8a4 4 0 0 1-5.6 0L6.2 27.2A4 4 0 0 1 5 24.3Z" fill="#8FB0FF"></path><circle cx="13.5" cy="13.5" r="3.2" fill="#0B1626"></circle></svg>
+                <span style="font-family: 'Schibsted Grotesk', sans-serif; font-size: 16px; font-weight: 800; letter-spacing: -0.03em">SprzedanoZa<span style="color: #FF5A5F">.pl</span></span>
+                <span style="margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8FB0FF">Quiz · Kraków</span>
+              </div>
+              <div style="font-size: 14px; color: #C9D6EA">Mój wynik</div>
+              <div style="font-family: 'Schibsted Grotesk', sans-serif; font-size: clamp(64px, 16cqi, 96px); line-height: 0.95; font-weight: 800; letter-spacing: -0.04em">{{ total }}<span style="font-size: clamp(24px, 6cqi, 34px); color: #8FB0FF">/500</span></div>
+              <div style="font-family: 'Schibsted Grotesk', sans-serif; font-size: 24px; font-weight: 800">{{ rank.title }}</div>
+              <div aria-hidden="true" style="height: 8px; border-radius: 4px; background: rgba(255,255,255,0.14)"><div style="height: 100%; border-radius: 4px; background: #8FB0FF; width: {{ rank.w }}"></div></div>
+              <div style="font-size: 14px; line-height: 1.5; color: #C9D6EA">{{ rank.next }}</div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px">
+              <a href="#" style="display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 22px; border-radius: 999px; background: #1F4FD1; color: #FFFFFF; font-size: 16px; font-weight: 700; text-decoration: none">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"></path></svg>
+                Udostępnij wynik</a>
+              <button type="button" onClick="{{ restart }}" style="min-height: 50px; padding: 0 22px; border: 1px solid #1F4FD1; border-radius: 999px; background: #FFFFFF; color: #1F4FD1; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer">Zagraj jeszcze raz</button>
+            </div>
+          </div>
+
+          <div style="flex: 1.2 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+            <h2 style="margin: 0; font-family: 'Schibsted Grotesk', sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.015em">Twoje odpowiedzi</h2>
+            <div style="overflow-x: auto">
+              <table style="width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; font-size: 15px">
+                <thead>
+                  <tr>
+                    <th scope="col" style="width: 40%; text-align: left; padding: 0 8px 10px 0; font-size: 12px; font-weight: 600; color: #5A6474; border-bottom: 2px solid #0F1B2D">Okolica</th>
+                    <th scope="col" style="width: 20%; text-align: right; padding: 0 8px 10px; font-size: 12px; font-weight: 600; color: #5A6474; border-bottom: 2px solid #0F1B2D">Ty</th>
+                    <th scope="col" style="width: 20%; text-align: right; padding: 0 8px 10px; font-size: 12px; font-weight: 600; color: #5A6474; border-bottom: 2px solid #0F1B2D">Prawda</th>
+                    <th scope="col" style="width: 20%; text-align: right; padding: 0 0 10px 8px; font-size: 12px; font-weight: 600; color: #5A6474; border-bottom: 2px solid #0F1B2D">Punkty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+                    <tr>
+                      <th scope="row" style="text-align: left; padding: 12px 8px 12px 0; font-weight: 600; border-bottom: 1px solid #EDF0F4"><div style="display: flex; flex-direction: column; gap: 2px"><span>{{ r.name }}</span><span style="font-size: 12px; font-weight: 400; color: #5A6474">{{ r.diff }}</span></div></th>
+                      <td style="text-align: right; padding: 12px 8px; color: #A3520C; font-weight: 600; border-bottom: 1px solid #EDF0F4; white-space: nowrap">{{ r.guess }}</td>
+                      <td style="text-align: right; padding: 12px 8px; font-weight: 700; border-bottom: 1px solid #EDF0F4; white-space: nowrap">{{ r.actual }}</td>
+                      <td style="text-align: right; padding: 12px 0 12px 8px; border-bottom: 1px solid #EDF0F4"><div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px"><span style="font-weight: 800; color: #1F4FD1">{{ r.pts }}</span><span aria-hidden="true" style="width: 56px; height: 5px; border-radius: 3px; background: #EDF0F4; display: block"><span style="display: block; height: 100%; border-radius: 3px; background: #1F4FD1; width: {{ r.w }}"></span></span></div></td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+            <div style="font-size: 12px; color: #5A6474">zł/m² · mediany z 12 miesięcy do 30.09.2026 · Rejestr Cen Nieruchomości</div>
+          </div>
+        </div>
+        <div style="border-top: 1px solid #EDF0F4; padding: clamp(18px, 4cqi, 26px) clamp(20px, 4cqi, 36px); display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; background: #FAFBFC">
+          <a href="Miasto.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; background: #FFFFFF; border: 1px solid #E1E6EE; border-radius: 14px; text-decoration: none; color: #0F1B2D"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700">Ceny we wszystkich dzielnicach</span><span style="font-size: 13px; color: #5A6474">Kraków · 13 732 transakcje</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F4FD1" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+          <a href="Kalkulator-raty.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 18px; background: #FFFFFF; border: 1px solid #E1E6EE; border-radius: 14px; text-decoration: none; color: #0F1B2D"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700">Policz ratę kredytu</span><span style="font-size: 13px; color: #5A6474">Na mieszkanie z Twojej okolicy</span></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1F4FD1" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </div>
+      </sc-if>
+    </section>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #5A6474">Reklama</div>
+      <div style="height: clamp(110px, calc((900px - 100cqi) * 1000), 280px); background: repeating-linear-gradient(135deg, #EDF0F4 0 12px, #E8ECF1 12px 24px); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #5A6474">Miejsce reklamowe · stała wysokość</div>
+    </div>
+
+    <section aria-labelledby="pkt-h" style="display: flex; flex-wrap: wrap; gap: 16px 40px">
+      <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #1F4FD1">Zasady</div>
+        <h2 id="pkt-h" style="margin: 0; font-family: 'Schibsted Grotesk', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: -0.015em">Jak liczymy punkty</h2>
+        <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #3B4659">Trafienie w medianę daje 100 punktów. Za każdy 1% różnicy tracisz 4 punkty, więc pomyłka o 25% lub więcej to 0. Mediana pochodzi z transakcji z ostatnich 12 miesięcy.</p>
+      </div>
+      <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 8px">
+        <div style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #1F4FD1">Tytuły</div>
+        <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #3B4659">
+          <sc-for list="{{ ranks }}" as="rk" hint-placeholder-count="5">
+            <div style="display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #E1E6EE; padding-bottom: 6px"><span style="font-weight: 600; color: #0F1B2D">{{ rk.title }}</span><span>{{ rk.range }}</span></div>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dc-import name="Stopka" hint-size="100%,300px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ekran":{"editor":"enum","options":["start","pytanie","wynik","podsumowanie"],"default":"start"},"$preview":{"width":1440,"height":1450}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.initial(props.ekran);
+    this.shown = props.ekran;
+  }
+  initial(e) {
+    if (e === 'pytanie') return { phase: 'q', round: 0, guess: 15000, guesses: [] };
+    if (e === 'wynik') return { phase: 'reveal', round: 0, guess: 15000, guesses: [15000] };
+    if (e === 'podsumowanie') return { phase: 'end', round: 4, guess: 15000, guesses: [15000, 13500, 18000, 17000, 14500] };
+    return { phase: 'start', round: 0, guess: 15000, guesses: [] };
+  }
+  componentDidUpdate() {
+    if (this.props.ekran !== this.shown) { this.shown = this.props.ekran; this.setState(this.initial(this.props.ekran)); }
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    function fmt(n) { return Math.round(n).toLocaleString('pl-PL'); }
+    var R = [
+      { name: 'Łagiewniki-Borek Fałęcki', type: 'dzielnica', val: 16416, n: 235, tile: 'ŁAG', href: '#', linkLabel: 'Ceny w dzielnicy Łagiewniki-Borek Fałęcki', note: '' },
+      { name: 'Nowa Huta', type: 'dzielnica', val: 12481, n: 501, tile: 'NH', href: '#', linkLabel: 'Ceny w dzielnicy Nowa Huta', note: '' },
+      { name: 'Stare Miasto', type: 'dzielnica', val: 19759, n: 635, tile: 'SM', href: '#', linkLabel: 'Ceny w dzielnicy Stare Miasto', note: '' },
+      { name: 'Zabłocie', type: 'osiedle w dzielnicy Podgórze', val: 19142, n: 433, tile: 'POD', href: 'Osiedle.dc.html', linkLabel: 'Ceny na Zabłociu', note: 'Zabłocie leży w Podgórzu (podświetlony kafelek). ' },
+      { name: 'Prądnik Biały', type: 'dzielnica', val: 14700, n: 2228, tile: 'PBI', href: '#', linkLabel: 'Ceny w dzielnicy Prądnik Biały', note: '' }
+    ];
+    function pts(g, a) { return Math.max(0, Math.round(100 * (1 - Math.abs(g / a - 1) * 100 / 25))); }
+    function diffTxt(g, a) {
+      var d = (g / a - 1) * 100;
+      if (Math.abs(d) < 0.05) return 'co do złotówki!';
+      return (d > 0 ? 'za wysoko o ' : 'za nisko o ') + Math.abs(d).toFixed(1).replace('.', ',') + '%';
+    }
+    function verdict(p) { return p >= 95 ? 'Strzał w dziesiątkę!' : p >= 75 ? 'Bardzo blisko' : p >= 50 ? 'Nieźle' : p > 0 ? 'Daleko, ale punktuje' : 'Pudło'; }
+    var D = [
+      ['BRO', 16050, 0, 1], ['PBI', 14700, 0, 2], ['PCZ', 15525, 0, 3], ['MIS', 14299, 0, 4],
+      ['ZWI', 17744, 1, 0], ['KRO', 17199, 1, 1], ['SM', 19759, 1, 2], ['GRZ', 18281, 1, 3], ['BIE', 13246, 1, 4], ['WZK', 11404, 1, 5],
+      ['DĘB', 14976, 2, 1], ['POD', 15892, 2, 2], ['CZY', 14099, 2, 3], ['NH', 12481, 2, 4],
+      ['ŁAG', 16416, 3, 1], ['PDU', 14816, 3, 2], ['BPR', 13507, 3, 3],
+      ['SWO', 12995, 4, 2]
+    ];
+    var ramp = [['#E4EBFA', '#0F1B2D', '<12,5'], ['#BACBF2', '#0F1B2D', '12,5–14'], ['#7F9EE5', '#0F1B2D', '14–15,5'], ['#3D66D2', '#FFFFFF', '15,5–17'], ['#1B3A93', '#FFFFFF', '17+']];
+    function cls(v) { return v < 12500 ? 0 : v < 14000 ? 1 : v < 15500 ? 2 : v < 17000 ? 3 : 4; }
+    var q = R[s.round], roundTiles = R.map(function (r) { return r.tile; });
+    var tiles = [];
+    for (var r = 0; r < 5; r++) for (var c = 0; c < 6; c++) {
+      var d = D.filter(function (x) { return x[2] === r && x[3] === c; })[0];
+      var t = { code: '', val: '', bg: 'transparent', fg: 'transparent', border: '0', ring: 'none' };
+      if (d) {
+        var isTarget = d[0] === q.tile;
+        t.code = d[0];
+        if (s.phase === 'start') {
+          var pick = roundTiles.indexOf(d[0]) >= 0;
+          t.bg = pick ? '#EEF3FE' : '#EDF0F4'; t.fg = pick ? '#1F4FD1' : '#5A6474';
+          t.border = pick ? '2px dashed #1F4FD1' : '0'; t.val = pick ? '?' : '';
+        } else if (s.phase === 'q') {
+          t.bg = isTarget ? '#1F4FD1' : '#EDF0F4'; t.fg = isTarget ? '#FFFFFF' : '#5A6474';
+          t.val = isTarget ? '?' : ''; t.ring = isTarget ? '0 0 0 3px #FFFFFF, 0 0 0 6px #0B1626' : 'none';
+        } else {
+          var k = ramp[cls(d[1])];
+          t.bg = k[0]; t.fg = k[1]; t.val = (d[1] / 1000).toFixed(1).replace('.', ',');
+          t.ring = isTarget ? '0 0 0 3px #FFFFFF, 0 0 0 6px #0B1626' : 'none';
+        }
+      }
+      tiles.push(t);
+    }
+    var done = s.guesses.map(function (g, i) { return pts(g, R[i].val); });
+    var total = done.reduce(function (a, b) { return a + b; }, 0);
+    var segs = R.map(function (x, i) {
+      var bg = i < s.guesses.length ? '#1F4FD1' : (i === s.round && s.phase === 'q' ? '#0B1626' : '#E1E6EE');
+      return { bg: bg };
+    });
+    var g = s.guesses[s.round] ?? s.guess;
+    function pos(v) { return Math.max(0, Math.min(100, (v - 8000) / 16000 * 100)); }
+    var res = {
+      pts: done[s.round] ?? 0, verdict: verdict(done[s.round] ?? 0), actual: fmt(q.val), guess: fmt(g), diff: diffTxt(g, q.val),
+      aL: pos(q.val).toFixed(1) + '%', gL: pos(g).toFixed(1) + '%',
+      zoneL: pos(q.val * 0.75).toFixed(1) + '%', zoneW: (pos(q.val * 1.25) - pos(q.val * 0.75)).toFixed(1) + '%',
+      source: fmt(q.n) + ' transakcji · Dane do 30.09.2026'
+    };
+    var RANKS = [[450, 'Rzeczoznawca'], [350, 'Notariusz by się nie powstydził'], [250, 'Bystry kupujący'], [150, 'Czytelnik ogłoszeń'], [0, 'Turysta']];
+    var ri = RANKS.findIndex(function (x) { return total >= x[0]; });
+    var rank = { title: RANKS[ri][1], w: (total / 5).toFixed(1) + '%', next: ri > 0 ? 'Brakuje ' + (RANKS[ri - 1][0] - total) + ' pkt do tytułu „' + RANKS[ri - 1][1] + '”. Zagrasz jeszcze raz?' : 'Najwyższy tytuł. Znasz rynek lepiej niż ogłoszenia.' };
+    var rows = s.guesses.map(function (gg, i) {
+      var p = pts(gg, R[i].val);
+      return { name: R[i].name, guess: fmt(gg), actual: fmt(R[i].val), diff: diffTxt(gg, R[i].val), pts: p, w: p + '%' };
+    });
+    function set(v) { var n = Math.round(Number(v)); if (!isNaN(n)) self.setState({ guess: Math.max(5000, Math.min(30000, n)) }); }
+    var last = s.round === R.length - 1;
+    return {
+      isStart: s.phase === 'start', isPlay: s.phase === 'q' || s.phase === 'reveal', isQuestion: s.phase === 'q', isReveal: s.phase === 'reveal', isEnd: s.phase === 'end',
+      showBar: s.phase !== 'start',
+      roundLabel: s.phase === 'end' ? 'Koniec · 5 z 5' : 'Runda ' + (s.round + 1) + ' z 5',
+      segs: segs, total: total, tiles: tiles,
+      legend: ramp.map(function (k) { return { bg: k[0], label: k[2] }; }),
+      q: { name: q.name, type: q.type, href: q.href, linkLabel: q.linkLabel, mapNote: (s.phase === 'reveal' ? q.note + 'Mediany dzielnic, tys. zł/m². ' : q.note) + 'Granice: © OpenStreetMap contributors' },
+      mapAria: 'Mapa dzielnic Krakowa, podświetlona: ' + (q.tile === 'POD' ? 'Podgórze (osiedle Zabłocie)' : q.name),
+      guess: s.guess, guessTxt: fmt(s.guess),
+      setGuessTxt: function (e) { var digits = String(e.target.value).replace(/[^0-9]/g, ''); self.setState({ guess: digits ? Math.min(99999, Number(digits)) : 0 }); },
+      setGuess: function (e) { set(e.target.value); },
+      steps: [[-1000, '−1000'], [-100, '−100'], [100, '+100'], [1000, '+1000']].map(function (x) { return { label: x[1], aria: (x[0] > 0 ? 'Więcej o ' : 'Mniej o ') + Math.abs(x[0]) + ' zł', pick: function () { set(self.state.guess + x[0]); } }; }),
+      res: res, nextLabel: last ? 'Zobacz wynik' : 'Następna runda',
+      rank: rank, rows: rows,
+      ranks: [['Rzeczoznawca', '450–500 pkt'], ['Notariusz by się nie powstydził', '350–449'], ['Bystry kupujący', '250–349'], ['Czytelnik ogłoszeń', '150–249'], ['Turysta', '0–149']].map(function (x) { return { title: x[0], range: x[1] }; }),
+      startGame: function () { self.setState({ phase: 'q', round: 0, guess: 15000, guesses: [] }); },
+      check: function () { var g = Math.max(5000, Math.min(30000, self.state.guess || 15000)); self.setState({ phase: 'reveal', guess: g, guesses: self.state.guesses.concat([g]) }); },
+      next: function () { if (last) self.setState({ phase: 'end' }); else self.setState({ phase: 'q', round: self.state.round + 1, guess: 15000 }); },
+      restart: function () { self.setState({ phase: 'start', round: 0, guess: 15000, guesses: [] }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

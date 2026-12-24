@@ -1,0 +1,108 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero qz-hero" aria-labelledby="h1">
+  <div class="wrap">
+    <div class="eyebrow" data-eyebrow>Quiz · {{ mode_name }}</div>
+    <h1 id="h1" class="h1">Zgadnij cenę mieszkania</h1>
+    <p data-lead>Pokażemy Ci okolicę na mapie, a Ty zgadujesz, ile płaci się tam za m². {{ rounds }} rund, do 100 punktów w każdej. Odpowiedzi pochodzą z aktów notarialnych, nie z ogłoszeń.</p>
+  </div>
+</section>
+<main class="wrap qz" data-quiz data-rounds="{{ rounds }}" data-url="{{ meta.canonical }}">
+  {{ ranks_js|json_script:"qz-ranks" }}
+  <section class="qz-card" data-card>
+    <div class="qz-bar" data-bar hidden>
+      <div><span class="label" data-round></span><span class="qz-segs" aria-hidden="true" data-segs></span></div>
+      <div class="qz-total"><b data-total>0</b> pkt</div>
+    </div>
+
+    <div class="qz-start" data-start>
+      <div class="qz-intro">
+        <p class="qz-friend" data-friend hidden></p>
+        <h2 tabindex="-1" data-start-h>Myślisz, że znasz ceny {{ mode_loc }}?</h2>
+        <fieldset class="qz-city"><legend class="sr-only">Wybierz miasto</legend><div class="opts">{% for c in cities %}
+          <label><input type="radio" name="qz-miasto" value="{{ c.slug }}" data-name="{{ c.label }}" data-loc="{{ c.locative }}"{% if c.slug == mode %} checked{% endif %}><span>{{ c.label }}</span></label>{% endfor %}{% if mix %}
+          <label><input type="radio" name="qz-miasto" value="{{ mix }}" data-name="5 miast" data-loc="w 5 miastach"{% if mix == mode %} checked{% endif %}><span>5 miast</span></label>{% endif %}
+        </div></fieldset>
+        <ol class="qz-steps">
+          <li><span aria-hidden="true">1</span>Na mapie podświetlimy dzielnicę albo osiedle.</li>
+          <li><span aria-hidden="true">2</span>Podaj, ile według Ciebie płaci się tam za m².</li>
+          <li><span aria-hidden="true">3</span>Im bliżej mediany z aktów notarialnych, tym więcej punktów – trafienie w medianę to 100.</li>
+        </ol>
+        <div class="qz-act"><button type="button" class="qz-btn" data-go disabled>Zaczynamy {% include "site/inc/arrow.svg" %}</button><span class="qz-meta">{{ rounds }} rund · ok. 2 minuty · bez logowania</span></div>
+        <p class="cmp-note" role="alert" data-err hidden></p>
+        <noscript><p>Quiz wymaga JavaScriptu. Ceny okolic znajdziesz też na <a href="/#miasta">stronach miast</a>.</p></noscript>
+      </div>
+      <div class="qz-teaser"><div data-teaser></div><div class="cap" data-teaser-cap></div></div>
+    </div>
+
+    <div data-play hidden>
+      <div class="qz-q"><h2 tabindex="-1" data-q></h2><div data-q-sub></div></div>
+      <div class="qz-row">
+        <div class="qz-map"><div data-map></div><div class="ramp" data-legend hidden></div><div class="cap" data-map-cap></div></div>
+        <form class="qz-ans" data-form novalidate>
+          <label for="qz-n">Mediana ceny za m² z 12 miesięcy</label>
+          <div class="qz-num"><input id="qz-n" type="text" inputmode="numeric" autocomplete="off" maxlength="7"><span>zł/m²</span></div>
+          <div role="group" aria-label="Zmień o" class="qz-by">
+            <button type="button" data-by="-1000" aria-label="Mniej o 1000 zł">−1000</button><button type="button" data-by="-100" aria-label="Mniej o 100 zł">−100</button><button type="button" data-by="100" aria-label="Więcej o 100 zł">+100</button><button type="button" data-by="1000" aria-label="Więcej o 1000 zł">+1000</button>
+          </div>
+          <div><input type="range" step="100" aria-label="Twoja odpowiedź – suwak" data-range><div class="range-ends"><span data-lo></span><span data-hi></span></div></div>
+          <div class="qz-hint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F4FD1" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3Z"/></svg><span data-hint></span></div>
+          <button type="submit" class="qz-btn">Sprawdź</button>
+        </form>
+        <div class="qz-res" aria-live="polite" data-res>
+          <div data-res-in hidden>
+            <div class="qz-pts"><b data-pts></b><div><strong data-verdict></strong><small>punktów na 100</small></div></div>
+            <div class="qz-two"><div><span>Prawdziwa mediana</span><b data-real></b><small>zł/m²</small></div><div><span>Twoja odpowiedź</span><b data-mine></b><small data-diff></small></div></div>
+            <div class="qz-scale" aria-hidden="true"><i class="ln"></i><i class="zone" data-zone></i><div class="tru" data-tru><span>prawda</span><i></i></div><div class="me" data-me><i></i><span>Ty</span></div></div>
+            <div class="range-ends qz-ends" aria-hidden="true"><span data-lo></span><span data-hi></span></div>
+            <div class="cap">Jasne pole = odpowiedzi, które dają punkty (do ±25% od mediany).</div>
+            <div class="qz-src" data-src></div>
+            <div class="qz-act"><button type="button" class="qz-btn" data-next><span data-next-t></span> {% include "site/inc/arrow.svg" %}</button><a class="more-link" target="_blank" rel="noopener" data-link></a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div data-end hidden>
+      <div class="qz-end">
+        <div class="qz-end-l">
+          <div class="qz-score">
+            <div class="qz-brand">{% include "site/inc/logo.svg" with size=26 %}<span class="logo-word">SprzedanoZa<span>.pl</span></span><span class="eyebrow" data-eyebrow></span></div>
+            <h2 tabindex="-1" data-end-h><span class="s">Mój wynik</span><span class="v"><span data-score></span><small>/{{ full }}</small></span><span class="t" data-title></span></h2>
+            <div class="pr" aria-hidden="true"><i data-score-w></i></div>
+            <p data-more></p>
+          </div>
+          <p class="qz-friend" data-duel hidden></p>
+          <div class="qz-act">
+            <div class="qz-share"><button type="button" class="qz-btn sm" aria-expanded="false" aria-controls="qz-menu" data-share><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Udostępnij wynik</button>
+              <div class="qz-menu" id="qz-menu" hidden><button type="button" data-copy-res>Kopiuj link</button><a target="_blank" rel="noopener noreferrer" data-to="fb">Facebook</a><a target="_blank" rel="noopener noreferrer" data-to="x">X</a><a target="_blank" rel="noopener noreferrer" data-to="wa">WhatsApp</a></div></div>
+            <button type="button" class="qz-btn sm o" data-again>Zagraj jeszcze raz</button>
+          </div>
+          <p class="sr-only" role="status" data-copied></p>
+          <div data-manual hidden><label for="qz-link">Skopiuj link ręcznie</label><input id="qz-link" class="qz-link" type="text" readonly></div>
+          <p class="cap">Kto otworzy link, dostanie te same okolice i zobaczy Twój wynik.</p>
+        </div>
+        <div class="qz-end-r">
+          <h2>Twoje odpowiedzi</h2>
+          <table class="qz-t"><thead><tr><th scope="col">Okolica</th><th scope="col">Ty</th><th scope="col">Prawda</th><th scope="col">Punkty</th></tr></thead><tbody data-rows></tbody></table>
+          <div class="cap" data-end-src></div>
+        </div>
+      </div>
+      <div class="qz-links">
+        <a data-city-link><span><b data-city-t></b><small data-city-d></small></span>{% include "site/inc/arrow.svg" %}</a>
+        <a href="/kalkulatory/rata-kredytu/"><span><b>Policz ratę kredytu</b><small>Na mieszkanie z Twojej okolicy</small></span>{% include "site/inc/arrow.svg" %}</a>
+      </div>
+    </div>
+  </section>
+
+  {% include "site/inc/ad.html" with slot="quiz" %}
+
+  <section class="qz-rules" aria-labelledby="pkt-h">
+    <div><div class="label">Zasady</div><h2 id="pkt-h" class="h2 sm">Jak liczymy punkty</h2>
+      <p>Trafienie w medianę daje 100 punktów. Za każdy 1% różnicy tracisz 4 punkty, więc pomyłka o 25% lub więcej to 0. Mediana pochodzi z transakcji z ostatnich 12 miesięcy. Pytamy tylko o okolice, w których było ich co najmniej {{ min_n }}. <a href="/metodologia/">Skąd mamy dane</a></p></div>
+    <div><h2 class="label">Tytuły</h2><dl>{% for r in ranks %}<div><dt>{{ r.1 }}</dt><dd>{{ r.2 }}</dd></div>{% endfor %}</dl></div>
+  </section>
+  {% include "site/inc/faq.html" with num="FAQ" %}
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/quiz.js' %}" defer></script>{% endblock %}

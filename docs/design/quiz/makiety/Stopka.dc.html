@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Stopka serwisu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Schibsted+Grotesk:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<footer style="width: 100%; background: #0F1B2D; color: #FFFFFF; font-family: 'IBM Plex Sans', system-ui, sans-serif">
+  <div style="max-width: 1200px; margin: 0 auto; box-sizing: border-box; padding: 40px 20px 32px; display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-wrap: wrap; gap: 32px 48px; justify-content: space-between">
+      <div style="flex: 1 1 280px; max-width: 420px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 10px"><svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 9a4 4 0 0 1 4-4h15.3a4 4 0 0 1 2.9 1.2l15.6 15.6a4 4 0 0 1 0 5.6L27.4 42.8a4 4 0 0 1-5.6 0L6.2 27.2A4 4 0 0 1 5 24.3Z" fill="#8FB0FF"></path><circle cx="13.5" cy="13.5" r="3.2" fill="#0B1626"></circle><text x="25" y="30.5" text-anchor="middle" font-family="Schibsted Grotesk, sans-serif" font-weight="800" font-size="12" fill="#0B1626" transform="rotate(-45 25 26)">m²</text></svg><span style="font-family: 'Schibsted Grotesk', sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.035em">SprzedanoZa<span style="color: #FF5A5F">.pl</span></span></div>
+        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #C9D3E0">Rzeczywiste ceny transakcyjne mieszkań z aktów notarialnych. Pokazujemy wyłącznie dane zagregowane: mediany, kwartyle i liczby transakcji.</p>
+      </div>
+      <nav aria-label="Stopka" style="flex: 1 1 280px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; align-content: start">
+        <a href="#" style="color: #FFFFFF; font-size: 14px; padding: 8px 0; text-decoration: none">Skąd dane i metodologia</a>
+        <a href="Kalkulator-raty.dc.html" style="color: #FFFFFF; font-size: 14px; padding: 8px 0; text-decoration: none">Kalkulator raty</a>
+        <a href="#" style="color: #FFFFFF; font-size: 14px; padding: 8px 0; text-decoration: none">Koszty zakupu</a>
+        <a href="#" style="color: #FFFFFF; font-size: 14px; padding: 8px 0; text-decoration: none">Opłacalność najmu</a>
+        <a href="#" style="color: #FFFFFF; font-size: 14px; padding: 8px 0; text-decoration: none">Polityka prywatności</a>
+        <a href="#" style="color: #FFFFFF; font-size: 14px; padding: 8px 0; text-decoration: none">Kontakt</a>
+      </nav>
+    </div>
+    <div style="border-top: 1px solid #2B3A52; padding-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: 13px; line-height: 1.6; color: #C9D3E0">
+      <div>Ceny: Rejestr Cen Nieruchomości (GUGiK) · Adresy: PRG (GUGiK) · Granice: © OpenStreetMap contributors</div>
+      <div>© 2026 SprzedanoZa.pl</div>
+    </div>
+  </div>
+</footer>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

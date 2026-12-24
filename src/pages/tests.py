@@ -1121,3 +1121,86 @@ class FavsTests(TestCase):
     def test_closed_before_launch(self):
         self.assertEqual(self.client.get("/moje-okolice/").status_code, 404)
         self.assertEqual(self.client.get("/moje-okolice/dane").status_code, 404)
+
+
+class QuizTests(TestCase):
+    """Quiz „Zgadnij cenę”: tylko widoczne okolice z dość liczną próbą, bez jednej dominującej inwestycji."""
+
+    @classmethod
+    def setUpTestData(cls):
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        cls.city = Area.objects.create(kind="miasto", name="Kraków", slug="krakow", geom=square(0, 0, 9000), dataset=ds,
+                                       name_locative="w Krakowie")
+        Feed.objects.create(teryt_powiat="1261", name="Kraków", city=cls.city, data_until=date(2026, 9, 30))
+        stat(area=cls.city, med=15000, n=900)
+        Page.objects.create(path="/krakow/", kind="miasto", area=cls.city, eligible=True, status="approved")
+        cls.d = []
+        for i in range(11):  # 0: za mało transakcji, 1: jedna inwestycja, 2: szkic
+            a = Area.objects.create(kind="dzielnica", name=f"D{i}", slug=f"d{i}", parent=cls.city, city=cls.city,
+                                    geom=square(i * 800, 0, 800), dataset=ds)
+            stat(area=a, med=10000 + i * 1000, n=12 if i == 0 else 100)
+            Page.objects.create(path=f"/krakow/dzielnica/d{i}/", kind="dzielnica", area=a, eligible=True,
+                                status="draft" if i == 2 else "approved")
+            cls.d.append(a)
+        Composition.objects.create(area=cls.d[1], period="R12", period_start=date(2025, 10, 1),
+                                   period_end=date(2026, 9, 30), n=100, n_top_address=90, n_primary=90,
+                                   n_secondary=10, n_small=0, n_large=0, median_area_m2=50, rules_version=1)
+
+    def setUp(self):
+        cache.clear()
+        caches["pages"].clear()
+        self.addCleanup(caches["pages"].clear)
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_data(self):
+        j = self.client.get("/zgadnij-cene/dane?miasto=krakow").json()
+        self.assertEqual(sorted(p["name"] for p in j["places"]), sorted(f"D{i}" for i in range(3, 11)))
+        self.assertEqual((j["median"], j["lo"], j["hi"], j["until"]), (15000, 9000, 24000, "2026-09-30"))
+        p = next(p for p in j["places"] if p["name"] == "D5")
+        self.assertEqual((p["median"], p["n"], p["url"]), (15000, 100, "/krakow/dzielnica/d5/"))
+        self.assertIsNone(p["d"])  # dzielnica: obrys jest w tle mapy, razem z obszarami, o które nie pytamy
+        self.assertEqual(len(j["shapes"]), 11)
+        self.assertTrue(all(s["d"].startswith("M") for s in j["shapes"]))
+        for bad in ("?miasto=nie-ma", ""):
+            self.assertEqual(self.client.get("/zgadnij-cene/dane" + bad).status_code, 404)
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_page(self):
+        r = self.client.get("/zgadnij-cene/")
+        self.assertContains(r, 'value="krakow" data-name="Kraków"')
+        self.assertContains(r, "Myślisz, że znasz ceny w Krakowie?")
+        self.assertNotContains(r, "piec-miast")  # tryb 5 miast dopiero od pięciu miast
+        self.assertContains(r, "index, follow")
+        self.assertContains(r, "og-quiz")
+        r = self.client.get("/zgadnij-cene/?miasto=krakow&gra=1-2-3-4-5&wynik=346")
+        self.assertContains(r, "noindex, follow")
+        self.assertContains(r, "Mam 346/500 w quizie")
+        self.assertContains(r, "og-quiz-kupujacy")
+        self.assertContains(self.client.get("/zgadnij-cene/?wynik=9999"), "Mam 500/500")
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_neighbourhoods_have_own_outline(self):
+        d = self.d[5]
+        a = Area.objects.create(kind="osiedle", name="Zabłocie", slug="zablocie", parent=d, city=self.city,
+                                geom=square(4000, 0, 300), dataset=d.dataset, name_locative="na Zabłociu")
+        stat(area=a, med=19000, n=40)
+        Page.objects.create(path="/krakow/osiedle/zablocie/", kind="osiedle", area=a, eligible=True, status="approved")
+        j = self.client.get("/zgadnij-cene/dane?miasto=krakow").json()
+        p = next(p for p in j["places"] if p["name"] == "Zabłocie")
+        self.assertEqual((p["type"], p["loc"]), ("osiedle w dzielnicy D5", "na Zabłociu"))
+        self.assertTrue(p["d"].startswith("M"))
+        self.assertEqual(len(j["shapes"]), 11)
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_sitemap(self):
+        self.assertContains(self.client.get("/sitemap.xml"), "/zgadnij-cene/<")
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_too_few_places(self):
+        Page.objects.filter(area__in=self.d[3:8]).update(status="draft")
+        self.assertEqual(self.client.get("/zgadnij-cene/").status_code, 404)
+
+    @override_settings(SITE_PUBLIC=False)
+    def test_hidden_before_launch(self):
+        self.assertEqual(self.client.get("/zgadnij-cene/").status_code, 404)
+        self.assertEqual(self.client.get("/zgadnij-cene/dane?miasto=krakow").status_code, 404)

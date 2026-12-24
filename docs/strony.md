@@ -167,3 +167,14 @@ Lista do 12 miast, dzielnic, osiedli i ulic oznaczonych gwiazdką. Kod: `src/pag
 - **Co się zmieniło**: przeglądarka pamięta ostatnio widzianą medianę i datę danych; po nowych danych karta pokazuje różnicę i znacznik „Nowe dane” (do pierwszego obejrzenia listy).
 - **Gdzie**: gwiazdka w nagłówku strony miejsca, ikona z licznikiem w menu, blok z 4 kartami na stronie głównej (tylko gdy lista nie jest pusta).
 - Strona listy ma `noindex` i nie ma jej w mapie witryny. Miejsce, które spadło poniżej progu, zostaje na liście z informacją zamiast ceny.
+
+## Quiz „Zgadnij cenę” (`/zgadnij-cene/`, 24.12.2026)
+5 rund: okolica na mapie, gracz zgaduje medianę zł/m² z 12 miesięcy. Wygląd, punkty i tytuły według projektu Claude Design: `docs/design/quiz/HANDOFF-quiz.md`. Kod: `src/pages/quiz.py`, `templates/site/quiz.html`, `static/site/js/quiz.js`.
+
+- **Miasta**: wybór na ekranie startowym, do tego tryb „5 miast” (po jednej okolicy z każdego). Dane miasta: `/zgadnij-cene/dane?miasto=…` (pamięć podręczna 10 minut).
+- **Pula okolic**: dzielnice i osiedla (Wrocław i Poznań: osiedla) z widoczną stroną, od 20 transakcji i bez dominującej jednej inwestycji. Osiedle ma własny obrys.
+- **Punkty**: 100 minus 4 za każdy 1% różnicy, 0 od 25%.
+- **Losowanie** (w przeglądarce): najwyżej jedna okolica z ceną w granicach 8% od mediany miasta (w trybie „5 miast” czasem więcej), bo pole odpowiedzi startuje od tej mediany. Kto nic nie zmienia, dostaje zwykle 194–278 z 500 punktów (symulacja 4000 gier na miasto).
+- **Wyzwanie**: link `?miasto=…&gra=id-id-…&wynik=…` daje te same okolice i wynik znajomego. Adresy z parametrami mają `noindex`. Nic nie zapisujemy w przeglądarce ani na serwerze.
+
+Różnice wobec projektu: mapa w prawdziwych granicach zamiast kafelków; po rundzie okolice z kolejnych rund zostają na mapie jako „?” (projekt pokazywał ceny wszystkich, czyli też przyszłe odpowiedzi); obrazki do udostępniania są gotowe, po jednym na tytuł (`static/site/img/og-quiz-*.png`), a liczba punktów jest w tytule linku; zakres odpowiedzi sięga końca suwaka, bo najdroższe osiedla przekraczają 30 tys. zł/m².

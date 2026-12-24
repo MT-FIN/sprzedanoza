@@ -72,5 +72,6 @@
   </div>
   {% if has_yoy %}<p class="cap-13">Zmiana r/r: mediana na rynku wtórnym, tylko przy co najmniej 100 transakcjach w obu latach.</p>{% endif %}{% endwith %}{% endif %}
   {% if children_kind == "dzielnica" %}<a class="more-link" href="/gdzie-mnie-stac/?miasto={{ area.slug }}"><span>Gdzie Cię stać? Podaj budżet i metraż, a zaznaczymy dzielnice na mapie</span>{% include "site/inc/arrow.svg" %}</a>{% endif %}
+  {% if children_kind == "dzielnica" %}<a class="more-link" href="/zgadnij-cene/?miasto={{ area.slug }}"><span>Quiz: zgadnij ceny {{ area.locative }}</span>{% include "site/inc/arrow.svg" %}</a>{% endif %}
   {% if ranking_url %}<a class="more-link" href="{{ ranking_url }}"><span>Pełny ranking: dzielnice i osiedla, gdzie ceny rosną, ile m² za 500 tys. zł</span>{% include "site/inc/arrow.svg" %}</a>{% endif %}
 </section>

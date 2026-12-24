@@ -11,11 +11,12 @@ from django.conf import settings
 from django.core.cache import cache
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.utils.html import escape
 from django.views.decorators.http import require_safe
 
 from geo.models import Area, Street
-from pages import afford, checker, compare, costs, data, favs, news, rankings
+from pages import afford, checker, compare, costs, data, favs, news, quiz, rankings
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -558,6 +559,69 @@ def favs_data(request):
     return r
 
 
+# --- quiz „Zgadnij cenę” ----------------------------------------------------------------------------
+
+QUIZ_FAQ = [
+    {"q": "Skąd są odpowiedzi w quizie?",
+     "a": "Z Rejestru Cen Nieruchomości, czyli z aktów notarialnych. Odpowiedzią jest mediana ceny za m² ze "
+          "wszystkich mieszkań sprzedanych w okolicy w ostatnich 12 miesiącach."},
+    {"q": "Dlaczego odpowiedź różni się od cen w ogłoszeniach?",
+     "a": "Ogłoszenia pokazują, ile chce sprzedający. W akcie notarialnym jest cena, którą kupujący naprawdę zapłacił."},
+    {"q": "Czy mogę zagrać ze znajomymi?",
+     "a": "Tak. Po ostatniej rundzie wyślij link z wynikiem. Znajomy dostanie te same okolice i zobaczy, czy Cię pobił."},
+]
+
+
+def quiz_cities(request):
+    preview = is_preview(request)
+    return [c for c in data.visible_cities(preview) if quiz.city_data(c, preview)]
+
+
+@require_safe
+def quiz_page(request):
+    if not site_open(request):
+        raise Http404
+    cities = quiz_cities(request)
+    if not cities:
+        raise Http404
+    mix = quiz.MIX if len(cities) >= quiz.ROUNDS else None
+    default = default_price()[2]
+    city = next((c for c in cities if c.slug == request.GET.get("miasto")), None) \
+        or next((c for c in cities if c == default), cities[0])
+    five = mix and request.GET.get("miasto") == mix
+    meta_ = calc_meta("/zgadnij-cene/", "Zgadnij cenę mieszkania – quiz z prawdziwymi cenami",
+                      "Ile kosztuje m² na Mokotowie, a ile we Wrzeszczu? Zobacz okolicę na mapie, zgadnij cenę i porównaj "
+                      "ją z aktami notarialnymi. 5 rund, wynik wyślesz znajomym.", QUIZ_FAQ)
+    image = "og-quiz.png"
+    if request.GET:  # link z wyzwaniem albo z wybranym miastem – nie do indeksu
+        meta_["robots"] = "noindex, follow"
+        if request.GET.get("wynik"):  # udostępniony wynik: własny tytuł i obrazek z tytułem gracza
+            score = int_param(request, "wynik", (0, 0, quiz.FULL))
+            meta_["title"] = f"Mam {score}/{quiz.FULL} w quizie SprzedanoZa.pl – a Ty?"
+            image = f"og-quiz-{quiz.rank_for(score)[3]}.png"
+    meta_["image"] = absolute(static(f"site/img/{image}"))
+    return render(request, "site/quiz.html", {
+        "cities": cities, "mix": mix, "rounds": quiz.ROUNDS, "full": quiz.FULL,
+        "mode": mix if five else city.slug, "mode_name": "5 miast" if five else city.label,
+        "mode_loc": "w 5 miastach" if five else city.locative,
+        "ranks": quiz.RANKS, "ranks_js": [r[:2] for r in quiz.RANKS],
+        "min_n": settings.MIN_TRANSACTIONS_PER_PAGE, "faq": QUIZ_FAQ, "meta": meta_})
+
+
+@require_safe
+def quiz_data(request):
+    if not site_open(request):
+        raise Http404
+    preview = is_preview(request)
+    city = next((c for c in data.visible_cities(preview) if c.slug == request.GET.get("miasto")), None)
+    out = quiz.city_data(city, preview) if city else None
+    if out is None:
+        raise Http404
+    r = JsonResponse(out)
+    r["Cache-Control"] = "private, max-age=600"
+    return r
+
+
 # --- wyszukiwarka --------------------------------------------------------------------------------
 
 def norm(s):
@@ -617,7 +681,7 @@ def sitemap(request):
         if settings.SITE_PUBLIC else Page.objects.none()
     urls = [absolute(p) for p in ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/",
                                   "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/",
-                                  "/sprawdz-cene/", "/gdzie-mnie-stac/", "/porownaj/")
+                                  "/sprawdz-cene/", "/gdzie-mnie-stac/", "/porownaj/", "/zgadnij-cene/")
                     + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())] \
         if settings.SITE_PUBLIC else []
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
