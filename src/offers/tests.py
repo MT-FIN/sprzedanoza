@@ -1,0 +1,162 @@
+from datetime import date
+from decimal import Decimal
+from io import StringIO
+from unittest import mock
+
+from django.contrib.gis.geos import MultiPolygon, Polygon
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
+
+from geo.models import SRID, Area, Dataset
+
+from . import ingest, parsing, portal
+from .models import Offer, OfferPrice, Source
+
+HEAD = ("Firma;Miejscowość adresu siedziby;Gmina lokalizacji przedsięwzięcia deweloperskiego lub zadania inwestycyjnego;"
+        "Miejscowość lokalizacji przedsięwzięcia deweloperskiego lub zadania inwestycyjnego;"
+        "Ulica lokalizacji przedsięwzięcia deweloperskiego lub zadania inwestycyjnego;"
+        "Numer nieruchomości lokalizacji przedsięwzięcia deweloperskiego lub zadania inwestycyjnego;"
+        "Długość geograficzna punktu;Szerokość geograficzna punktu;Rodzaj nieruchomości;"
+        "Identyfikator lokalu mieszkalnego albo domu jednorodzinnego;"
+        "Cena 1 m² powierzchni użytkowej lokalu mieszkalnego albo domu jednorodzinnego;"
+        "Data i czas, od których obowiązuje cena 1 m² powierzchni użytkowej;"
+        "Cena lokalu mieszkalnego albo domu jednorodzinnego lub ich części będących przedmiotem umowy;"
+        "Cena pomieszczenia przynależnego;"
+        "Identyfikator lokalu mieszkalnego albo domu jednorodzinnego dla pomieszczenia przynależnego")
+
+
+def csv_file(*lines):
+    return ("\ufeff" + "\n".join((HEAD, *lines))).encode()
+
+
+def flat(unit="1A", m2="15 000,50", total="750025,00", since="2026-12-20", city="KRAKÓW", kind="Lokal mieszkalny",
+         xy="20,05;50,06"):
+    return f"Dom sp. z o.o.;Katowice;{city};{city};ul. Długa;5;{xy};{kind};{unit};{m2};{since};{total};X;X"
+
+
+class FakeArea:
+    pk = 1
+
+
+CITY = {"krakow": FakeArea}
+BBOX = {1: (19.79, 49.96, 20.22, 50.13)}
+
+
+def read(data):
+    return parsing.units(parsing.rows(data), CITY, BBOX)
+
+
+class ParsingTests(SimpleTestCase):
+    def test_common_format(self):
+        units, no_id = read(csv_file(flat(), flat("2B", city="Katowice"), flat("X"), flat("G1", kind="Garaż")))
+        self.assertEqual(list(units), ["dluga|5|1a"])
+        u = units["dluga|5|1a"]
+        self.assertEqual((u["price_m2"], u["price_total"]), (Decimal("15000.50"), Decimal("750025.00")))
+        self.assertEqual((u["lat"], u["lon"], no_id), (50.06, 20.05, 1))
+
+    def test_swapped_coordinates_and_outside_city(self):
+        self.assertEqual(read(csv_file(flat(xy="50,06;20,05")))[0]["dluga|5|1a"]["lat"], 50.06)
+        self.assertIsNone(read(csv_file(flat(xy="19,00;52,00")))[0]["dluga|5|1a"]["lat"])
+
+    def test_repeated_unit_keeps_newest_price(self):
+        for lines in ((flat(m2="14000"), flat(m2="13000", since="2026-11-01")),
+                      (flat(m2="13000", since="01.11.2026"), flat(m2="14000"))):
+            self.assertEqual(read(csv_file(*lines))[0]["dluga|5|1a"]["price_m2"], 14000)
+
+    def test_storage_priced_as_flat_is_skipped(self):
+        self.assertEqual(read(csv_file(flat(m2="60000", total="300000")))[0], {})
+
+    def test_json_uses_last_day(self):
+        day = lambda p: ('{"L1": {"lokalizacja_przedsiewziecia_miejscowosc": "Kraków", "dane_lokalu_identyfikator_lokalu":'  # noqa: E731
+                         f' "L1", "dane_lokalu_cena_m2_powierzchni": "{p}", "dane_lokalu_cena_lokalu_lub_czesci": "900000"}}}}')
+        data = f'{{"2026.12.22": {day(16000)}, "2026.12.23": {day(15500)}}}'.encode()
+        self.assertEqual([u["price_m2"] for u in read(data)[0].values()], [15500])
+
+    def test_unreadable(self):
+        for data in (b"", b"<!doctype html><html></html>", b"%PDF-1.7", b"a;b\n1;2",
+                     b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><x/>'):
+            with self.assertRaises(parsing.Unreadable):
+                parsing.rows(data)
+
+    def test_private_addresses_are_refused(self):
+        for url in ("http://127.0.0.1/x", "http://169.254.169.254/latest", "file:///etc/passwd", "http://10.0.0.1/a.csv"):
+            with self.assertRaises(portal.PortalError):
+                portal._check(url)
+
+
+class IngestTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        # kwadrat wokół Krakowa w EPSG:2180
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        cls.city = Area.objects.create(kind="miasto", name="Kraków", slug="krakow", dataset=ds, geom=MultiPolygon(
+            Polygon.from_bbox((555000, 233000, 585000, 255000)), srid=SRID))
+
+    def setUp(self):
+        self.src = Source.objects.create(dataset_id=1, title="Ceny", modified=timezone.now())
+
+    def units(self, prices, prefix="u"):
+        return {f"dluga|5|{prefix}{i}": {"city": self.city, "street": "Długa", "number": "5", "unit": f"{prefix}{i}",
+                                         "kind": "", "lat": None, "lon": None, "since": "", "price_m2": Decimal(p),
+                                         "price_total": Decimal(p) * 50} for i, p in prices.items()}
+
+    def apply(self, day, prices, **kw):
+        return ingest.apply(self.src, self.units(prices, kw.pop("prefix", "u")), date(2026, 12, day), **kw)
+
+    def test_price_history(self):
+        self.apply(1, {1: 15000, 2: 16000})
+        n = self.apply(2, {1: 14500, 2: 16000})
+        self.assertEqual((n["price_down"], n["price_up"], n["new"]), (1, 0, 0))
+        self.assertEqual(list(OfferPrice.objects.filter(offer__unit="u1").order_by("date").values_list("price_m2", flat=True)),
+                         [15000, 14500])
+        self.assertEqual(OfferPrice.objects.count(), 3)
+
+    def test_gone_after_two_files_and_return(self):
+        self.apply(1, {1: 15000, 2: 16000, 3: 17000})
+        self.apply(2, {1: 15000, 2: 16000})
+        self.assertIsNone(Offer.objects.get(unit="u3").gone_on)
+        self.apply(3, {1: 15000, 2: 16000})
+        self.assertEqual(Offer.objects.get(unit="u3").gone_on, date(2026, 12, 3))
+        self.assertEqual(self.apply(4, {1: 15000, 2: 16000, 3: 17000})["returned"], 1)
+        self.assertIsNone(Offer.objects.get(unit="u3").gone_on)
+
+    def test_renumbered_units_keep_history(self):
+        self.apply(1, {1: 15000, 2: 16000})
+        n = self.apply(2, {1: 15000, 2: 16000}, prefix="nowy-")
+        self.assertEqual((n["renamed"], n["new"], Offer.objects.count()), (2, 0, 2))
+        self.assertEqual(Offer.objects.get(unit="nowy-1").first_seen, date(2026, 12, 1))
+
+    def test_incomplete_file_does_not_remove_offers(self):
+        full = {i: 15000 + i for i in range(20)}
+        self.apply(1, full)
+        for day in (2, 3):
+            self.assertEqual(self.apply(day, {0: 15000})["suspicious"], 1)
+        self.assertEqual(Offer.objects.filter(missing=0).count(), 20)
+        for day in (4, 5):  # brak trwa – to jednak prawda
+            self.apply(day, {0: 15000})
+        self.assertEqual(Offer.objects.filter(gone_on=None).count(), 1)
+
+    @override_settings(OFFERS_CITIES=["krakow"], OFFERS_RAW_DIR="")
+    def test_command(self):
+        other = Source.objects.create(dataset_id=2, title="Ceny", modified=timezone.now())
+        broken = Source.objects.create(dataset_id=3, title="Ceny", modified=timezone.now())
+        files = {1: csv_file(flat()), 2: csv_file(flat(city="Katowice")), 3: b"%PDF"}
+        run = lambda: call_command("update_offers", "--no-discover", "--workers", "1", stdout=StringIO(), stderr=StringIO())  # noqa: E731
+        with mock.patch.object(portal, "latest_files", lambda i: [(i, "2026-12-24", str(i))]), \
+                mock.patch.object(portal, "fetch", lambda url: files[int(url)]):
+            run()
+            run()
+        for s in (self.src, other, broken):
+            s.refresh_from_db()
+        self.assertEqual([self.src.scope, other.scope, broken.scope], ["yes", "no", "unknown"])
+        self.assertIn("Unreadable", broken.error)
+        self.assertEqual((Offer.objects.count(), OfferPrice.objects.count(), self.src.file_date),
+                         (1, 1, date(2026, 12, 24)))
+
+    @override_settings(OFFERS_CITIES=["krakow"])
+    def test_command_fails_when_portal_is_down(self):
+        with mock.patch.object(portal, "latest_files", side_effect=portal.PortalError("HTTP 503")), \
+                self.assertRaises(CommandError):
+            call_command("update_offers", "--no-discover", "--workers", "1", stdout=StringIO(), stderr=StringIO())

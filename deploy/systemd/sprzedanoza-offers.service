@@ -1,0 +1,18 @@
+[Unit]
+Description=SprzedanoZa.pl – codzienne pobieranie cen ofertowych deweloperów (dane.gov.pl)
+After=network-online.target postgresql.service
+Wants=network-online.target
+# po błędzie (portal bywa niedostępny) ponowna próba po 2 godzinach, najwyżej 3 uruchomienia na dobę
+StartLimitIntervalSec=20h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+Restart=on-failure
+RestartSec=2h
+User=sprzedanoza
+WorkingDirectory=/srv/sprzedanoza/app
+ExecStart=/srv/sprzedanoza/app/deploy/update_offers.sh
+Nice=10
+MemoryMax=900M
+TimeoutStartSec=4h

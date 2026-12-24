@@ -1,0 +1,10 @@
+[Unit]
+Description=SprzedanoZa.pl – ceny ofertowe deweloperów codziennie o 18:00
+
+[Timer]
+OnCalendar=*-*-* 18:00:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

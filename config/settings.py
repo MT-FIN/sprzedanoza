@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "rcn",
     "stats",
     "pages",
+    "offers",
 ]
 
 MIDDLEWARE = [
@@ -150,3 +151,7 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": "INFO"},
     "loggers": {"django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False}},
 }
+
+# --- ceny ofertowe deweloperów (offers) ---
+OFFERS_CITIES = ["krakow"]
+OFFERS_RAW_DIR = os.environ.get("OFFERS_RAW_DIR", "")  # oryginały plików; puste = nie zapisujemy

@@ -4,3 +4,4 @@ Django==6.1.4
 psycopg[binary]==3.2.10
 gunicorn==27.0.1
 pyproj==3.7.2  # przeliczanie współrzędnych z pliku GML RCN (EPSG:2176–2179 → 2180), import_rcn_gml
+openpyxl==3.1.5  # cenniki deweloperów w XLSX (offers)
