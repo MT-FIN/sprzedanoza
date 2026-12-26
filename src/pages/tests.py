@@ -369,6 +369,27 @@ class SitePagesTests(TestCase):
             self.assertEqual(sum(e["type"] == "ulica" for e in data.search_index(True)), 0)
         self.assertEqual(len(two), len(none))
 
+    def test_street_map_uses_building_addresses(self):
+        from django.contrib.gis.geos import Point
+
+        from geo.models import AddressPoint
+        from pages import streetmap
+        self.assertIsNone(streetmap.street_map(self.street))  # bez adresów nie ma mapki
+        self.client.force_login(self.staff)
+        self.assertNotContains(self.client.get("/krakow/ulica/mysliwska/"), "st-map")
+        ds = Dataset.objects.get(code="t")
+        for i in range(12):
+            AddressPoint.objects.create(prg_id=f"m{i}", street=self.street, simc="1", number=str(i), dataset=ds,
+                                        geom=Point(200 + 50 * i, 500 + 20 * (i % 2), srid=2180))
+        m = streetmap.street_map(self.street)
+        self.assertEqual(m["line"].count("M"), 1)  # jeden ciągły pas, bez osobnych punktów
+        self.assertIn("Zabłocie", [x["name"] for x in m["labels"]])
+        self.assertIsNotNone(m["home"])
+        self.assertContains(self.client.get("/krakow/ulica/mysliwska/"), "nie miejsca transakcji")
+        AddressPoint.objects.create(prg_id="far", street=self.street, simc="1", number="99", dataset=ds,
+                                    geom=Point(3000, 3000, srid=2180))
+        self.assertEqual(streetmap.street_map(self.street)["line"].count("M"), 2)  # odległej części nie łączymy
+
     @override_settings(SITE_PUBLIC=True)
     def test_share_images(self):
         from pages import data, og

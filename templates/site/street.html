@@ -3,6 +3,7 @@
 <section class="hero" aria-labelledby="h1">
   <div class="wrap hero-in stack" style="gap:clamp(18px,3vw,24px)">
     {% include "site/inc/crumbs.html" %}
+    <div class="st-cols"><div class="st-main">
     <div class="stack">
       <div class="eyebrow">Ulica{% if neighbourhood %} · {{ neighbourhood.label }}{% endif %}{% if district %} · {{ district.label }}{% endif %} · {{ city.label }}</div>
       <h1 id="h1" class="h1 street">Ceny mieszkań {{ street.phrase }}</h1>
@@ -41,6 +42,7 @@
       </div>
     </div>
     {% endif %}
+    </div>{% if map %}{% include "site/inc/street_map.html" %}{% endif %}</div>
   </div>
 </section>
 

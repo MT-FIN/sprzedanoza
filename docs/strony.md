@@ -218,3 +218,8 @@ Przycisk na stronie głównej (`data-geo`) i pierwszy wiersz podpowiedzi w pusty
 
 - `inc/hero_map.html`: te same kształty i kolory co duża mapa (`amap`), od 900 px szerokości; kliknięcie otwiera stronę dzielnicy.
 - Tabela obszarów od 13 wierszy pokazuje 5 pierwszych i 5 ostatnich według bieżącego sortowania (`data-short`, `interact.js`). Wszystkie wiersze są w HTML, a filtr tabeli rozwija listę.
+
+## Mapka na stronie ulicy
+
+- `src/pages/streetmap.py`, `inc/street_map.html`. `Street.geom` jest puste (nie mamy osi ulic), więc pas powstaje z punktów adresowych PRG: adresy skupione co 25 m, połączone najkrótszą siecią, otoczone buforem i wygładzone (osiedle pod jedną nazwą to obszar, nie plątanina kresek). Przerw ponad 400 m nie łączymy.
+- To adresy wszystkich budynków, nie miejsca transakcji; podpis mówi to wprost. Bez adresów mapki nie ma.

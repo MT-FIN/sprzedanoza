@@ -1,0 +1,10 @@
+{# Mapka ulicy (pages/streetmap.py): obszar wokół adresów budynków z PRG na tle granic osiedli. #}
+<div class="minimap st-map">
+  <svg viewBox="0 0 {{ map.w }} {{ map.h }}" role="img" aria-label="Mapa poglądowa: {{ street.label }} na tle okolicy{% if neighbourhood %}, {{ neighbourhood.label }}{% endif %}">
+    <g fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-linejoin="round">{% for d in map.others %}<path d="{{ d }}"/>{% endfor %}</g>
+    {% if map.home %}<path d="{{ map.home }}" fill="#8FB0FF" fill-opacity="0.16" stroke="#8FB0FF" stroke-opacity="0.6" stroke-width="1.2" stroke-linejoin="round"/>{% endif %}
+    <path d="{{ map.line }}" fill="#FFFFFF" fill-opacity="0.92"/>
+    {% for l in map.labels %}<text x="{{ l.x }}" y="{{ l.y }}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="11"{% if l.own %} font-weight="700" fill="#FFFFFF"{% else %} fill="#C9D6EA"{% endif %}>{{ l.name }}</text>{% endfor %}
+  </svg>
+  <span class="attr">Biały obszar: adresy budynków przy ulicy (PRG, GUGiK), nie miejsca transakcji · granice: {{ map_source }}</span>
+</div>
