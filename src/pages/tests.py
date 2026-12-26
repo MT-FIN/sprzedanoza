@@ -355,6 +355,19 @@ class SitePagesTests(TestCase):
         self.assertEqual(self.client.get("/szukaj/podpowiedzi?q=mys").json()["results"], [])
 
     @override_settings(SITE_PUBLIC=True)
+    def test_empty_search_suggests_visible_cities(self):
+        Page.objects.filter(path="/krakow/").update(status="draft")
+        self.assertEqual(self.client.get("/szukaj/podpowiedzi?q=").json(), {"results": [], "suggested": []})
+        from django.core.cache import cache
+        cache.clear()
+        Page.objects.filter(path="/krakow/").update(status="approved", needs_review=False)
+        got = self.client.get("/szukaj/podpowiedzi?typ=obszar&q=").json()["suggested"]
+        self.assertEqual([(x["name"], x["url"], x["type"]) for x in got], [("Kraków", "/krakow/", "miasto")])
+        self.assertGreater(got[0]["n"], 0)
+        self.assertContains(self.client.get("/krakow/"), 'data-seen="/krakow/" data-name="Kraków" data-type="miasto"')
+        self.assertNotContains(self.client.get("/szukaj/"), "data-seen=")
+
+    @override_settings(SITE_PUBLIC=True)
     def test_calculator_price_param(self):
         r = self.client.get("/kalkulatory/rata-kredytu/?cena=749000")
         self.assertContains(r, 'value="749000"')

@@ -102,6 +102,7 @@
       </div>
     </div>
   </footer>
+  {% if seen %}<div hidden data-seen="{{ seen.path }}" data-name="{{ seen.name }}" data-type="{{ seen.type }}" data-parent="{{ seen.parent }}"></div>{% endif %}
   <script src="{% static 'site/js/site.js' %}" defer></script>
   <script src="{% static 'site/js/interact.js' %}" defer></script>
   <script src="{% static 'site/js/favs.js' %}" defer></script>

@@ -24,9 +24,32 @@
     menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
 
+  /* „Ostatnio oglądane” – tylko w tej przeglądarce (localStorage): [{url, name, type, parent}], najnowsze na początku */
+  var SEEN = 'sz-ostatnie', SEEN_MAX = 6, SEEN_SHOW = 4;
+  function seenLoad() {
+    try {
+      var v = JSON.parse(localStorage.getItem(SEEN) || '[]');
+      return Array.isArray(v) ? v.filter(function (x) {
+        return x && /^\/[a-z0-9\/-]+\/$/.test(x.url) && typeof x.name === 'string' && x.name;
+      }).slice(0, SEEN_MAX) : [];
+    } catch (e) { return []; }
+  }
+  function seenClear() { try { localStorage.removeItem(SEEN); } catch (e) {} }
+  var place = $('[data-seen]');
+  if (place) {
+    var rest = seenLoad().filter(function (x) { return x.url !== place.dataset.seen; });
+    rest.unshift({ url: place.dataset.seen, name: place.dataset.name, type: place.dataset.type, parent: place.dataset.parent });
+    try { localStorage.setItem(SEEN, JSON.stringify(rest.slice(0, SEEN_MAX))); } catch (e) {}
+  }
+  function trans(n) { var d = n % 10, h = n % 100; return n === 1 ? 'transakcja' : d > 1 && d < 5 && (h < 12 || h > 14) ? 'transakcje' : 'transakcji'; }
+  var ICONS = {
+    seen: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    city: '<path d="M4 20V9l6-3v14M10 20V4l9 4v12M3 20h18M14 11h1M14 15h1"/>'
+  };
+
   /* wyszukiwarka z podpowiedziami */
   $$('[data-search]').forEach(function (form) {
-    var input = $('input[type=search]', form), list = $('.sugg', form), timer, items = [], active = -1, seq = 0;
+    var input = $('input[type=search]', form), list = $('.sugg', form), timer, items = [], active = -1, seq = 0, cities = null;
     /* porównywarka: wybór z listy dopisuje okolicę do adresu zamiast otwierać jej stronę */
     function go(r) {
       if (form.hasAttribute('data-fav-add')) { // Moje okolice: wybór dopisuje miejsce do listy (favs.js)
@@ -66,17 +89,76 @@
       list.hidden = !items.length;
       input.setAttribute('aria-expanded', items.length ? 'true' : 'false');
     }
+    /* puste pole: ostatnio oglądane i proponowane miasta */
+    function head(text, clear) {
+      var li = document.createElement('li'); li.className = 's-head'; li.setAttribute('role', 'presentation');
+      var t = document.createElement('span'); t.textContent = text; li.appendChild(t);
+      if (clear) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Wyczyść';
+        b.setAttribute('aria-label', 'Wyczyść ostatnio oglądane');
+        b.addEventListener('click', function () { seenClear(); input.focus(); hints(); });
+        b.addEventListener('blur', leave);
+        li.appendChild(b);
+      }
+      li.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      list.appendChild(li);
+    }
+    function row(r, icon, meta, val) {
+      var li = document.createElement('li'), i = items.push(r) - 1;
+      li.setAttribute('role', 'option'); li.id = list.id + '-' + i; li.setAttribute('aria-selected', 'false');
+      li.className = 's-hint';
+      li.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[icon] + '</svg><div><div class="s-name"></div><div class="s-meta"></div></div>';
+      $('.s-name', li).textContent = r.name; $('.s-meta', li).textContent = meta;
+      if (val) { var v = document.createElement('div'); v.className = 's-cnt'; v.textContent = val; li.appendChild(v); }
+      li.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      li.addEventListener('click', function () { go(r); });
+      list.appendChild(li);
+    }
+    function hints() {
+      var areas = (form.dataset.src || '').indexOf('typ=obszar') >= 0, used = {};
+      used[location.pathname] = true;
+      var seen = seenLoad().filter(function (r) { return !used[r.url] && !(areas && r.type === 'ulica'); }).slice(0, SEEN_SHOW);
+      list.innerHTML = ''; items = []; active = -1; input.removeAttribute('aria-activedescendant');
+      if (seen.length) {
+        head('Ostatnio oglądane', true);
+        seen.forEach(function (r) { used[r.url] = true; row(r, 'seen', r.type + (r.parent ? ' · ' + r.parent : '')); });
+      }
+      var more = (cities || []).filter(function (r) { return !used[r.url]; });
+      if (more.length) {
+        head('Proponowane · transakcje z 12 mies.');
+        more.forEach(function (r) { row(r, 'city', r.median + ' zł/m²', fmtInt(r.n) + NBSP + trans(r.n)); });
+      }
+      list.hidden = !items.length;
+      input.setAttribute('aria-expanded', items.length ? 'true' : 'false');
+    }
+    function openHints() {
+      if (input.value.trim() || !list.hidden) return;
+      hints();
+      if (cities) return;
+      cities = [];
+      fetch(form.dataset.src || '/szukaj/podpowiedzi?q=', { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (d) {
+          cities = d.suggested || [];
+          if (!input.value.trim() && document.activeElement === input) hints();
+        })
+        .catch(function () { cities = null; });
+    }
+    function leave() {
+      setTimeout(function () { if (document.activeElement !== input && !list.contains(document.activeElement)) close(); }, 100);
+    }
     function setActive(i) {
-      var lis = $$('li', list);
+      var lis = $$('[role=option]', list);
       if (!lis.length) return;
       active = (i + lis.length) % lis.length;
       lis.forEach(function (li, j) { li.setAttribute('aria-selected', j === active ? 'true' : 'false'); });
       input.setAttribute('aria-activedescendant', lis[active].id);
+      lis[active].scrollIntoView({ block: 'nearest' });
     }
     input.addEventListener('input', function () {
       clearTimeout(timer);
       var q = input.value.trim();
-      if (q.length < 2) { items = []; close(); return; }
+      if (q.length < 2) { seq++; items = []; close(); openHints(); return; }
       timer = setTimeout(function () {
         var my = ++seq;
         fetch((form.dataset.src || '/szukaj/podpowiedzi?q=') + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
@@ -91,8 +173,10 @@
       else if (e.key === 'Enter' && active >= 0 && items[active]) { e.preventDefault(); go(items[active]); }
       else if (e.key === 'Escape') close();
     });
-    input.addEventListener('blur', function () { setTimeout(close, 100); });
-    if (form.hasAttribute('data-fav-add')) form.addEventListener('submit', function (e) { e.preventDefault(); go(items[0]); });
+    input.addEventListener('focus', openHints);
+    input.addEventListener('click', openHints);
+    input.addEventListener('blur', leave);
+    if (form.hasAttribute('data-fav-add')) form.addEventListener('submit', function (e) { e.preventDefault(); if (input.value.trim() && items[0]) go(items[0]); });
   });
   document.addEventListener('keydown', function (e) {
     var t = e.target.tagName;

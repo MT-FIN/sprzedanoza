@@ -120,6 +120,8 @@ def area_page(request, city, kind=None, slug=None):
                        ctx.get("faq"))
     ctx["news"] = news.block(area, site)
     ctx["fav_path"] = path  # gwiazdka „Moje okolice”
+    ctx["seen"] = {"path": path, "name": area.label, "type": area.kind,  # „Ostatnio oglądane” w wyszukiwarce
+                   "parent": "" if area.kind == Area.Kind.CITY else city_area.label}
     ctx["sec"] = data.SectionNumbers()
     template = "site/neighbourhood.html" if area.kind == Area.Kind.NEIGHBOURHOOD else "site/area.html"
     return render(request, template, ctx)
@@ -144,6 +146,7 @@ def street_page(request, city, slug):
     ctx["meta"] = meta(request, page, title, desc, ctx["breadcrumbs"])
     ctx["sec"] = data.SectionNumbers()
     ctx["fav_path"] = page.path
+    ctx["seen"] = {"path": page.path, "name": street.label, "type": "ulica", "parent": city_area.label}
     return render(request, "site/street.html", ctx)
 
 
@@ -653,10 +656,18 @@ def search(request, q, limit, streets=True):
     return [{k: v for k, v in e.items() if k != "_k"} for e in hits[:limit]]
 
 
+def suggested(request):
+    """Proponowane miejsca do pustego pola: miasta od największej liczby transakcji."""
+    cities = sorted((e for e in index_for(request) if e["type"] == "miasto"), key=lambda e: -e["n"])
+    return [{k: v for k, v in e.items() if k != "_k"} for e in cities[:6]]
+
+
 @require_safe
 def suggest(request):
     if not site_open(request):
         raise Http404
+    if not request.GET.get("q", "").strip():
+        return JsonResponse({"results": [], "suggested": suggested(request)})
     return JsonResponse({"results": search(request, request.GET.get("q", ""), 8,
                                            streets=request.GET.get("typ") != "obszar")})
 

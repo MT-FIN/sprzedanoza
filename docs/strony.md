@@ -191,3 +191,10 @@ Lista do 12 miast, dzielnic, osiedli i ulic oznaczonych gwiazdką. Kod: `src/pag
 - **Wyzwanie**: link `?miasto=…&gra=id-id-…&wynik=…` daje te same okolice i wynik znajomego. Adresy z parametrami mają `noindex`. Nic nie zapisujemy w przeglądarce ani na serwerze.
 
 Różnice wobec projektu: mapa w prawdziwych granicach zamiast kafelków; po rundzie okolice z kolejnych rund zostają na mapie jako „?” (projekt pokazywał ceny wszystkich, czyli też przyszłe odpowiedzi); obrazki do udostępniania są gotowe, po jednym na tytuł (`static/site/img/og-quiz-*.png`), a liczba punktów jest w tytule linku; zakres odpowiedzi sięga końca suwaka, bo najdroższe osiedla przekraczają 30 tys. zł/m².
+
+## Podpowiedzi w pustej wyszukiwarce
+
+Po kliknięciu w puste pole (`site.js`, `hints()`), we wszystkich formularzach `data-search`:
+- **Ostatnio oglądane**: do 4 miejsc z localStorage (`sz-ostatnie`, zapisujemy 6). Wpis tworzy strona miejsca (`ctx["seen"]` → `data-seen` w `base.html`). Lista nie trafia na serwer, bo strony publiczne są wspólne w pamięci podręcznej; opis w polityce prywatności. Bez ceny, bo zapisana mogłaby być nieaktualna.
+- **Proponowane** (miasta): `/szukaj/podpowiedzi` z pustym `q` zwraca `suggested` – widoczne miasta od największej liczby transakcji z 12 miesięcy.
+- Porównywarka pomija ulice, a bieżącej strony nie podpowiadamy.

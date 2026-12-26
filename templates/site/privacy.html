@@ -32,6 +32,7 @@
     <p>Kalkulatory liczą wynik w przeglądarce i nie wysyłają wpisanych wartości. Serwer widzi tylko cenę podaną w adresie strony (np. po kliknięciu „Sprawdź ratę”).</p>
     <p>Narzędzie „Sprawdź cenę mieszkania” wysyła do serwera w adresie strony miejsce, rynek, cenę, metraż, piętro, stan i kwotę za miejsce postojowe – tylko po to, żeby policzyć wynik. Nie zapisujemy ich nigdzie poza dziennikami opisanymi wyżej. Treść wklejonego ogłoszenia jest analizowana wyłącznie w Twojej przeglądarce i nie trafia na serwer.</p>
     <p>Listę „Moje okolice” zapisujemy w pamięci Twojej przeglądarki (localStorage) dopiero wtedy, gdy oznaczysz miejsce gwiazdką. Żeby pokazać aktualne ceny, przeglądarka wysyła do serwera adresy zapisanych miejsc; nie zapisujemy ich nigdzie poza dziennikami opisanymi wyżej. Listę usuniesz na stronie „Moje okolice” albo czyszcząc dane przeglądarki.</p>
+    <p>Wyszukiwarka podpowiada ostatnio oglądane miejsca. W tym celu zapisujemy w pamięci Twojej przeglądarki (localStorage) nazwy i adresy maksymalnie sześciu ostatnio otwartych stron miast, dzielnic, osiedli i ulic. Tej listy nie wysyłamy na serwer. Usuniesz ją przyciskiem „Wyczyść” w podpowiedziach wyszukiwarki albo czyszcząc dane przeglądarki.</p>
 
     <h2 class="h2">Pliki cookie</h2>
     {% if ads_on %}
