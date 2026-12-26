@@ -15,6 +15,8 @@ Po odblokowaniu serwera: wyłączyć zadanie w Windows i włączyć na serwerze 
 ## Źródło
 - [dane.gov.pl](https://dane.gov.pl): deweloperzy muszą codziennie publikować ceny oferowanych mieszkań. Licencja prawie zawsze CC0 1.0 (pole `Source.license`; część zbiorów ma CC BY 4.0 – przy publikacji podać autora).
 - Od 11.11.2026 obowiązuje wspólny układ (48 kolumn), ale trafiają się jeszcze starsze pliki. Czytamy CSV, XLSX, XML i JSON; nie czytamy starego XLS.
+- Portal chwilami nie wydaje świeżych plików (25.12.2026 12:00–12:30: HTTP 302 dla 94 zbiorów, później poprawnie). Pod koniec przebiegu zbiory z błędem przejściowym pobieramy drugi raz (`Druga próba` w logu); zaległe dni i tak uzupełnia następny przebieg.
+- Uśpienie komputera wstrzymuje pobieranie, po wybudzeniu idzie ono dalej (25.12.2026: 10 h zamiast ok. 45 min). Blokady usypiania nie ma – decyzja użytkownika.
 - Listę plików zbioru bierzemy z `catalog/dataset/{id}.jsonld`. Zwykły adres `/datasets/{id}/resources` w grudniu 2026 zwracał błąd.
 - Pliki bywają przekierowane na serwery deweloperów, dlatego pobieramy tylko z publicznych adresów, z limitem rozmiaru i czasu.
 

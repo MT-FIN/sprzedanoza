@@ -2,7 +2,7 @@
 
 1. raz w tygodniu odświeża listę deweloperów, 2. wczytuje cenniki każdego zbioru z ofertami w naszych miastach: wszystkie
 dni od ostatniego wczytania, a przy pierwszym razie od settings.OFFERS_HISTORY_FROM, 3. sprawdza porcję zbiorów jeszcze nieznanych (najpierw firmy z siedzibą na miejscu) – tak znajdujemy
-inwestycje firm z innych miast bez obciążania portalu.
+inwestycje firm z innych miast bez obciążania portalu, 4. na końcu ponawia zbiory, których portal chwilowo nie wydał.
 """
 import gzip
 import re
@@ -24,6 +24,9 @@ from offers.models import Source
 
 MAX_DAYS = 60  # najwyżej tyle zaległych dni jednego zbioru naraz
 STALE = 60  # dni: starszych zbiorów (zakończone inwestycje) nie sprawdzamy, wykluczone sprawdzamy ponownie
+
+# błędy przejściowe: portal odpowiada błędem 5xx, 429 albo przekierowaniem donikąd (302, 25.12.2026), sieć się zrywa
+TEMPORARY = re.compile(r"PortalError:? (HTTP (3|5|429|408)|nieznany host|pobieranie trwa|\w*(Error|Timeout|timeout|Disconnected|Read)\b)")
 
 
 class Command(BaseCommand):
@@ -64,11 +67,32 @@ class Command(BaseCommand):
                      .order_by(local, "checked_at", "-modified")[:o["probe"]])
 
         t0, n, res = time.time(), Counter(), Counter()
-        with ThreadPoolExecutor(o["workers"]) as pool:
-            jobs = {pool.submit(self.download, s.dataset_id, s.files_key, s.file_date): s for s in known + probe}
+        again = self.load(known + probe, o["workers"], n, res)
+        if again and any(v for (_, b), v in res.items() if b == "ok"):  # cały portal nie działa – nie ma po co
+            for s in again:
+                res[self.group(s), "błąd"] -= 1
+            still = self.load(again, o["workers"], n, res)
+            self.stdout.write(f"Druga próba: {len(again)} zbiorów, nadal z błędem portalu {len(still)}")
+
+        self.stdout.write("Zbiory: " + ", ".join(f"{a} {b} {v}" for (a, b), v in sorted(res.items())))
+        self.stdout.write("Zmiany: " + (", ".join(f"{k} {v}" for k, v in sorted(n.items())) or "brak"))
+        self.stdout.write(f"Czas: {time.time() - t0:.0f}s")
+        bad, all_ = res["znane", "błąd"], len(known)
+        if all_ >= 10 and bad > all_ * 0.4 or known + probe and not sum(v for (_, b), v in res.items() if b == "ok"):
+            raise CommandError(f"Nie wczytano {bad} z {all_} znanych zbiorów – sprawdź dane.gov.pl")
+
+    @staticmethod
+    def group(s):
+        return "znane" if s.scope == Source.Scope.YES else "sprawdzane"
+
+    def load(self, sources, workers, n, res):
+        """Pobiera i zapisuje zbiory. Zwraca te, których nie wydał portal – warto spróbować jeszcze raz."""
+        again = []
+        with ThreadPoolExecutor(workers) as pool:
+            jobs = {pool.submit(self.download, s.dataset_id, s.files_key, s.file_date): s for s in sources}
             for f in as_completed(jobs):
                 s = jobs[f]
-                group = "znane" if s.scope == Source.Scope.YES else "sprawdzane"
+                group = self.group(s)
                 s.checked_at = timezone.now()
                 try:
                     days = f.result()
@@ -76,6 +100,8 @@ class Command(BaseCommand):
                     s.error = f"{type(e).__name__}: {e}"[:300]
                     res[group, "błąd"] += 1
                     s.save()
+                    if TEMPORARY.search(s.error):
+                        again.append(s)
                     continue
                 res[group, "ok"] += 1
                 s.error, s.ok_at = "", s.checked_at
@@ -92,13 +118,7 @@ class Command(BaseCommand):
                     s.file_date, s.files_key = result["day"], result["key"]
                     n["files"] += 1
                 s.save()
-
-        self.stdout.write("Zbiory: " + ", ".join(f"{a} {b} {v}" for (a, b), v in sorted(res.items())))
-        self.stdout.write("Zmiany: " + (", ".join(f"{k} {v}" for k, v in sorted(n.items())) or "brak"))
-        self.stdout.write(f"Czas: {time.time() - t0:.0f}s")
-        bad, all_ = res["znane", "błąd"], len(known)
-        if all_ >= 10 and bad > all_ * 0.4 or known + probe and not sum(v for (_, b), v in res.items() if b == "ok"):
-            raise CommandError(f"Nie wczytano {bad} z {all_} znanych zbiorów – sprawdź dane.gov.pl")
+        return again
 
     def download(self, dataset_id, last_key, last_day):
         """W wątku: bez dostępu do bazy. Zwraca cenniki od najstarszego dnia; pusta lista = nic nowego."""

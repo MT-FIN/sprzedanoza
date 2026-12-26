@@ -1,4 +1,5 @@
 import tempfile
+from collections import Counter
 from datetime import date
 from decimal import Decimal
 from io import StringIO
@@ -14,7 +15,7 @@ from django.utils import timezone
 from geo.models import SRID, Area, Dataset
 
 from . import ingest, parsing, portal
-from .management.commands.update_offers import Command
+from .management.commands.update_offers import TEMPORARY, Command
 from .models import Offer, OfferPrice, Source
 
 HEAD = ("Firma;Miejscowość adresu siedziby;Gmina lokalizacji przedsięwzięcia deweloperskiego lub zadania inwestycyjnego;"
@@ -238,6 +239,34 @@ class IngestTests(TestCase):
         with mock.patch.object(portal, "fetch", side_effect=portal.PortalError("timeout")), \
                 self.assertRaises(CommandError):
             call_command("update_offers", stdout=StringIO(), stderr=StringIO())
+
+    @override_settings(OFFERS_CITIES=["krakow"], OFFERS_RAW_DIR="")
+    def test_second_try_for_temporary_errors(self):
+        """Portal potrafi chwilowo nie wydać świeżych plików (HTTP 302); 404 i zły format powtórki nie dostają."""
+        for i in (1, 2, 3):
+            Source.objects.update_or_create(dataset_id=i, defaults={"scope": Source.Scope.YES, "modified": timezone.now()})
+        good, calls, out = csv_file(flat()), Counter(), StringIO()
+
+        def fetch(url):
+            calls[url] += 1
+            if url == "2":
+                raise portal.PortalError("HTTP 404")
+            if url == "1" and calls[url] == 1:
+                raise portal.PortalError("HTTP 302")
+            return good
+
+        with mock.patch.object(portal, "files_by_day", lambda i: [("2026-12-25", [(i, str(i))])]), \
+                mock.patch.object(portal, "fetch", fetch):
+            call_command("update_offers", "--no-discover", "--workers", "1", stdout=out, stderr=StringIO())
+        self.assertEqual((calls["1"], calls["2"], calls["3"]), (2, 1, 1))
+        self.assertIn("Druga próba: 1 zbiorów, nadal z błędem portalu 0", out.getvalue())
+        self.assertIn("znane błąd 1, znane ok 2", out.getvalue())
+        self.assertEqual(Source.objects.get(dataset_id=1).error, "")
+        for text, retry in (("PortalError: HTTP 503", True), ("PortalError: URLError: <urlopen error timed out>", True),
+                            ("PortalError: TimeoutError: The read", True), ("PortalError: IncompleteRead", True),
+                            ("Unreadable: plik 1: PortalError HTTP 302", True), ("PortalError: zbiór bez plików", False),
+                            ("Unreadable: plik 1: Unreadable stary format XLS", False), ("PortalError: HTTP 404", False)):
+            self.assertEqual(bool(TEMPORARY.search(text)), retry, text)
 
     @override_settings(OFFERS_CITIES=["krakow"])
     def test_command_fails_when_portal_is_down(self):
