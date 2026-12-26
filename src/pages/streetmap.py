@@ -16,10 +16,10 @@ BAND = 22  # m – połowa szerokości pasa
 SMOOTH = 65  # m – przerwy między budynkami do ok. 130 m zalewamy
 
 
-def nodes(points):
+def nodes(points, grid=GRID):
     cells = {}
     for x, y in points:
-        cells.setdefault((round(x / GRID), round(y / GRID)), []).append((x, y))
+        cells.setdefault((round(x / grid), round(y / grid)), []).append((x, y))
     return [(sum(p[0] for p in c) / len(c), sum(p[1] for p in c) / len(c)) for c in cells.values()]
 
 
@@ -59,12 +59,14 @@ def band(pts, radius, smooth):
 
 
 def street_map(street):
-    pts = nodes([(p.x, p.y) for p in AddressPoint.objects.filter(street=street).values_list("geom", flat=True)])
+    pts = [(p.x, p.y) for p in AddressPoint.objects.filter(street=street).values_list("geom", flat=True)]
     if not pts:
         return None
     x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
     y0, y1 = min(p[1] for p in pts), max(p[1] for p in pts)
     scale = min(WIDTH / max((x1 - x0) * 1.35, MIN_SPAN), HEIGHT / max((y1 - y0) * 1.35, MIN_SPAN * HEIGHT / WIDTH))
+    # przy długiej ulicy 25 m to ułamek piksela – grubsza siatka daje ten sam obraz, a links() rośnie z kwadratem punktów
+    pts = nodes(pts, max(GRID, 2 / scale))
     vw, vh = WIDTH / scale, HEIGHT / scale
     minx, maxy = (x0 + x1) / 2 - vw / 2, (y0 + y1) / 2 + vh / 2
     view = Polygon.from_bbox((minx, maxy - vh, minx + vw, maxy))
