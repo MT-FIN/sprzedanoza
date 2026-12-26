@@ -120,6 +120,8 @@ szablon `templates/site/price_check.html`, skrypt `static/site/js/check.js`.
 (na telefonie nazwa po dotknięciu kropki). Nowe miasto włącza się samo po zatwierdzeniu strony. Kod: `src/pages/poland.py`,
 `inc/poland_map.html`; kształty w `src/pages/poland_map.json` z `scripts/boundaries/mapa_polski.py` (PRG, GUGiK).
 
+Pod nagłówkiem cztery kafelki narzędzi (`inc/tools.html`): Gdzie mnie stać?, Porównaj okolice, Sprawdź cenę, quiz. Sekcje numeruje `SectionNumbers`.
+
 ## Gdzie mnie stać? (`/gdzie-mnie-stac/`, 23.12.2026)
 
 Budżet, metraż, miasto i rynek → mapa i lista dzielnic albo osiedli z trzema statusami. Kod: `src/pages/afford.py`, szablon `afford.html`, `static/site/js/afford.js`.

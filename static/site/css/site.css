@@ -597,6 +597,29 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); marg
   .pl-box a .pl-tag small { font-size: 11px; }
 }
 
+/* --- kafelki narzędzi (strona główna) --- */
+.tiles4 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 560px) { .tiles4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1040px) { .tiles4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tool { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: #fff; color: var(--ink); text-decoration: none; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.tool > svg { width: 56px; height: 56px; padding: 13px; border-radius: 16px; background: var(--accent-soft); color: var(--accent); fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tool .t { margin: 0; font-family: var(--display); font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+.tool .d { grid-column: 1 / -1; margin-top: 6px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.tool .go { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 600; color: var(--accent); }
+.tool .arrow { transition: transform .15s; }
+.tool:hover { border-color: var(--accent); box-shadow: 0 14px 32px rgba(11,22,38,.10); transform: translateY(-3px); }
+.tool:hover .arrow { transform: translateX(3px); }
+.tool.quiz { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tool.quiz > svg { background: rgba(143,176,255,.16); color: var(--accent-light); }
+.tool.quiz .d { color: var(--on-dark-3); }
+.tool.quiz .go { color: var(--accent-light); }
+@media (min-width: 1040px) {
+  .tool { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 24px; }
+  .tool .t { margin-top: 10px; }
+  .tool .d { flex: 1; margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .tool, .tool .arrow { transition: none; } .tool:hover { transform: none; } }
+
 .city-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .city-card { display: flex; flex-direction: column; gap: 6px; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 16px; text-decoration: none; color: var(--ink); }
 .city-card:hover { border-color: var(--accent); }

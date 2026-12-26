@@ -966,6 +966,9 @@ class RankingReportTests(TestCase):
         self.assertContains(r, '<a href="/krakow/"><span class="pl-tag"><b>Kraków</b>')
         self.assertContains(r, "<small>w przygotowaniu</small>", count=17)
         self.assertEqual(sum(x["on"] for x in r.context["poland"]["regions"]), 1)
+        self.assertContains(r, 'class="tool', count=4)
+        self.assertContains(r, "01 / Narzędzia")
+        self.assertContains(r, "02 / Miasta")
         page.status = "draft"
         page.save()
         cache.clear()
