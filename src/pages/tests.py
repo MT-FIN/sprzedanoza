@@ -856,7 +856,9 @@ class StreetPhraseTests(SimpleTestCase):
 # --- ranking dzielnic i raport cen --------------------------------------------------------------
 from django.core.management import CommandError, call_command  # noqa: E402
 
+from pages.data import Site  # noqa: E402
 from pages.models import Report  # noqa: E402
+from pages.rankings import city_snapshot  # noqa: E402
 
 
 def comp(area, n=200, top=10, until=date(2026, 9, 30), start=date(2025, 10, 1)):
@@ -879,6 +881,8 @@ class RankingReportTests(TestCase):
         stat(area=cls.city, med=14500, n=5000, **cls.PREV)
         stat(area=cls.city, med=15200, n=3000, market="wtorny")
         stat(area=cls.city, med=15000, n=3000, market="wtorny", **cls.PREV)
+        comp(cls.city, n=5000)
+        comp(cls.city, n=5000, **cls.PREV)
         cls.areas = []
         # (nazwa, mediana, wtórny teraz, wtórny rok wcześniej, n wtórnego, udział jednego adresu)
         spec = [("Inwestycja", 25000, 20000, 20000, 150, 0.7), ("Stare Miasto", 20000, 21000, 20000, 150, 0.1),
@@ -894,6 +898,7 @@ class RankingReportTests(TestCase):
             stat(area=a, med=sec, n=sec_n, market="wtorny")
             stat(area=a, med=sec_prev, n=sec_n, market="wtorny", **cls.PREV)
             comp(a, n=300, top=int(300 * top))
+            comp(a, n=300, **cls.PREV)
         for q, med in enumerate((14000, 14200, 14500, 14800, 15000)):
             m = 1 + 3 * ((q + 2) % 4)
             y = 2025 if q < 3 else 2026
@@ -925,6 +930,18 @@ class RankingReportTests(TestCase):
         self.assertIsNone(next(x for x in rows if x["name"] == "Nowa Huta")["yoy"])
         self.assertContains(r, 'data-yoy="" data-up="0"')  # brak zmiany r/r: pusta wartość, sortowana na koniec
         self.assertContains(r, '"@type": "FAQPage"')
+
+    def test_yoy_hidden_when_market_unknown(self):
+        """Poznań: rok wcześniej rejestr nie podawał rodzaju rynku – mediana z reszty nie nadaje się do porównań."""
+        site = Site(self.city, preview=True)
+        self.assertEqual(city_snapshot(self.city)["sec_yoy"], 1.3)
+        Composition.objects.filter(period_end=self.PREV["until"]).update(n_primary=20, n_secondary=120)
+        self.assertEqual(site.r12_prev(self.areas, market="wtorny"), {})
+        self.assertEqual(len(site.r12_prev(self.areas)), 7)  # wszystkie transakcje razem – bez zmian
+        snap = city_snapshot(self.city)
+        self.assertIsNone(snap["sec_yoy"])
+        self.assertIsNotNone(snap["yoy"])
+        self.assertEqual(snap["movers"], [])
 
     def test_table_filters_match_row_data(self):
         """Filtr bez danych w wierszach ukryłby całą tabelę – każda lista musi mieć swoje data-*."""
@@ -1078,6 +1095,8 @@ class FavsTests(TestCase):
             stat(area=a, med=med, n=300)
             stat(area=a, med=med, n=150, market="wtorny")
         stat(area=cls.d, med=15000, n=150, market="wtorny", **prev)
+        comp(cls.d, n=300)
+        comp(cls.d, n=300, **prev)
         Page.objects.create(path="/krakow/", kind="miasto", area=cls.city, eligible=True, status="approved")
         cls.page = Page.objects.create(path="/krakow/dzielnica/podgorze/", kind="dzielnica", area=cls.d, eligible=True,
                                        status="approved")

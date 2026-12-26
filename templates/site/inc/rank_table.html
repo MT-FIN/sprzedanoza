@@ -1,5 +1,5 @@
 {% load pl %}{# Tabela rankingu: t = rankings.with_bars(...), word = „Dzielnica”/„Osiedle”. #}
-<p class="cap-13" id="{{ sid }}-cap">Mediany z 12 mies. do {{ until|pl_date }}. Kreska na pasku = mediana miasta, {{ stat.median|pl_int }} zł/m². Zmiana r/r – rynek wtórny, przy co najmniej {{ yoy_min_n }} transakcjach w obu latach. Kliknij nagłówek, aby sortować.<span class="mob-only"> Pod nazwą: ile m² kupisz za 500 tys. zł i liczba transakcji.</span></p>
+<p class="cap-13" id="{{ sid }}-cap">Mediany z 12 mies. do {{ until|pl_date }}. Kreska na pasku = mediana miasta, {{ stat.median|pl_int }} zł/m². Zmiana r/r – rynek wtórny, przy co najmniej {{ yoy_min_n }} transakcjach w obu latach i podanym w rejestrze rodzaju rynku. Kliknij nagłówek, aby sortować.<span class="mob-only"> Pod nazwą: ile m² kupisz za 500 tys. zł i liczba transakcji.</span></p>
 {% if t.rows|length >= 8 %}{% with table_id=sid|add:"-t" %}{% if word == "Osiedle" %}{% include "site/inc/table_tools.html" with table_id=table_id word="osiedla" parents=True yoy=True price_ref="miasta" only %}{% else %}{% include "site/inc/table_tools.html" with table_id=table_id word="dzielnicy" parents=False yoy=True price_ref="miasta" only %}{% endif %}{% endwith %}{% endif %}
 <div class="tbl-wrap">
   <table class="rank rank-x" id="{{ sid }}-t" data-sortable aria-labelledby="{{ sid }}-h" aria-describedby="{{ sid }}-cap">
@@ -18,7 +18,7 @@
           <div class="pbar" aria-hidden="true"><i{% if not r.up %} class="down"{% endif %} style="width:{{ r.w }}%"></i><b style="left:{{ t.ref_pos }}%"></b></div>
           <span class="mob">{{ r.m2|pl_int }} m² · {{ r.n|pl_int }} trans.</span></td>
         <td class="md"><b>{{ r.median|pl_int }}</b><small{% if not r.up %} class="down"{% endif %}>{{ r.diff|pl_pct }}</small></td>
-        <td class="yy{% if r.yoy is not None and r.yoy < 0 %} down{% endif %}">{% if r.yoy is not None %}{{ r.yoy|pl_pct }}{% else %}<span class="na" title="Za mało transakcji na rynku wtórnym w jednym z okresów">–</span>{% endif %}</td>
+        <td class="yy{% if r.yoy is not None and r.yoy < 0 %} down{% endif %}">{% if r.yoy is not None %}{{ r.yoy|pl_pct }}{% else %}<span class="na" title="Za mało transakcji na rynku wtórnym albo braki w oznaczeniu rynku w jednym z okresów">–</span>{% endif %}</td>
         <td class="n wide">{{ r.m2|pl_int }} m²</td>
         <td class="n wide">{{ r.n|pl_int }}</td>
       </tr>{% endfor %}

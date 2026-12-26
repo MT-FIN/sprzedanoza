@@ -106,7 +106,7 @@ def item(area, name, color, site, m2):
     s = cur["all"]
     if s is None:
         return None
-    prev = site.r12([area], market="wtorny", end=site.prev_until).get(area.id) if site.prev_until else None
+    prev = site.r12_prev([area], market="wtorny").get(area.id)
     sec = cur["wtorny"]
     yoy = data.diff_pct(sec.median, prev.median) if sec and prev and min(sec.n, prev.n) >= rankings.YOY_MIN_N else None
     comp = Composition.objects.filter(area=area, period="R12", period_end=site.until).first()
@@ -123,10 +123,23 @@ def item(area, name, color, site, m2):
             "new_share": comp.n_primary / comp.n if comp and comp.n and comp.n_primary + comp.n_secondary else None}
 
 
+def market_known(n, ps):
+    """Czy w okresie dość transakcji ma znany rynek. Brak wiersza rynku = mniej niż MIN_N_STAT transakcji."""
+    parts = [n.get((ps.area_id, ps.period_start, m), 9) for m in ("pierwotny", "wtorny")]
+    return sum(parts) >= data.MARKET_KNOWN_YOY * n.get((ps.area_id, ps.period_start, "all"), 0)
+
+
 def series(items, market, period):
     """Dane wykresu: mediany w pełnych kwartałach (miasta, dzielnice) albo latach (także osiedla)."""
     by = {i["area"].id: {} for i in items}
-    for ps in PriceStat.objects.filter(area__in=by, segment="all", market=market, period=period):
+    rows = list(PriceStat.objects.filter(area__in=by, segment="all", period=period))
+    if market != "all":
+        # bez okresów, w których zbyt wiele transakcji nie ma oznaczonego rynku (Poznań do połowy 2025)
+        n = {(ps.area_id, ps.period_start, ps.market): ps.n for ps in rows}
+        rows = [ps for ps in rows if ps.market == market and market_known(n, ps)]
+    for ps in rows:
+        if ps.market != market:
+            continue
         by[ps.area_id][ps.period_start.isoformat()] = (float(ps.median_ppm), ps.n, ps.period_start)
     keys = sorted({k for v in by.values() for k in v})[-POINTS[period]:]
     lab = {}

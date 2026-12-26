@@ -18,13 +18,14 @@ from pages.models import Page
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form, quarter_label
 from rcn.dates import add_months, month_end
 from rcn.models import Feed
-from stats.models import SIZE_BUCKETS, PriceStat
+from stats.models import SIZE_BUCKETS, Composition, PriceStat
 
 MARKETS = (("all", "Wszystkie", "wszystkie transakcje"),
            ("pierwotny", "Pierwotny", "rynek pierwotny"),
            ("wtorny", "Wtórny", "rynek wtórny"))
 ROMAN = ("I", "II", "III", "IV")
 DEFAULT_M2 = 50
+MARKET_KNOWN_YOY = 0.9  # udział transakcji ze znanym rynkiem w obu latach, od którego liczymy zmianę r/r rynku
 
 
 @dataclass
@@ -94,6 +95,20 @@ class Site:
         qs = PriceStat.objects.filter(area__in=areas, period="R12", period_end=end or self.until,
                                       segment="all", market=market)
         return {ps.area_id: Stat.of(ps) for ps in qs}
+
+    def r12_prev(self, areas, market="all"):
+        """Okno sprzed roku. Dla rynku pierwotnego i wtórnego pomija obszary, w których w którymś z okien
+        zbyt wiele transakcji nie ma w rejestrze rodzaju rynku (Poznań do połowy 2025: ok. 80%) – mediana
+        z oznaczonej reszty nie jest reprezentatywna, więc zmiany r/r nie da się policzyć."""
+        if not self.prev_until:
+            return {}
+        out = self.r12(areas, market=market, end=self.prev_until)
+        if market == "all" or not out:
+            return out
+        known = {end: {c.area_id for c in Composition.objects.filter(area__in=list(out), period="R12", period_end=end)
+                       if c.n and (c.n_primary + c.n_secondary) / c.n >= MARKET_KNOWN_YOY}
+                 for end in (self.until, self.prev_until)}
+        return {i: s for i, s in out.items() if all(i in ids for ids in known.values())}
 
     @property
     def breaks(self):
@@ -219,7 +234,7 @@ def map_layers(site, areas, stats, cells, rank):
     """Warstwy mapy i kafelków (cena, zmiana r/r, liczba transakcji) dla site.js; dopisuje zmianę r/r do wierszy tabeli.
     Zmiana r/r jak w rankingu: rynek wtórny, co najmniej YOY_MIN_N transakcji w obu oknach."""
     sec = site.r12(areas, market="wtorny")
-    old = site.r12(areas, market="wtorny", end=site.prev_until) if site.prev_until else {}
+    old = site.r12_prev(areas, market="wtorny")
     yoy = {i: round(diff_pct(sec[i].median, old[i].median), 1) + 0.0 for i in sec  # + 0.0: bez „−0,0”
            if i in old and min(sec[i].n, old[i].n) >= YOY_MIN_N}
     for r in rank["rows"]:
@@ -233,7 +248,7 @@ def map_layers(site, areas, stats, cells, rank):
         c["id"]: (c["bg"], c["fg"], c["val"], f"{c['median_fmt']} zł/m²") for c in cells if c and c["stat"]})]
     if len(yoy) >= LAYER_MIN:
         out.append(layer(
-            "yoy", "Zmiana r/r", f"zmiana mediany w % rok do roku, rynek wtórny, co najmniej {YOY_MIN_N} transakcji w obu latach; bez liczby – za mało danych",
+            "yoy", "Zmiana r/r", f"zmiana mediany w % rok do roku, rynek wtórny, co najmniej {YOY_MIN_N} transakcji w obu latach; bez liczby – za mało danych albo braki w oznaczeniu rynku",
             [{"bg": bg, "label": t} for (bg, _), t in zip(charts.YOY_RAMP, charts.YOY_LABELS)],
             {i: (*charts.YOY_RAMP[charts.ramp_class(v, charts.YOY_BREAKS)], fmt_pct(v).rstrip("%"),
                  f"{fmt_pct(v)} r/r na rynku wtórnym") for i, v in yoy.items()}))
@@ -373,7 +388,8 @@ def area_context(area, site):
     city = site.city
     stats = list(PriceStat.objects.filter(area=area, segment="all", period__in=["R12", "Q", "Y"]))
     cur = {ps.market: Stat.of(ps) for ps in stats if ps.period == "R12" and ps.period_end == site.until}
-    prev = {ps.market: Stat.of(ps) for ps in stats if ps.period == "R12" and ps.period_end == site.prev_until}
+    prev = {m: site.r12_prev([area], market=m).get(area.id) for m, _, _ in MARKETS}
+    prev = {m: p for m, p in prev.items() if p}
     if "all" not in cur:
         return None
     s = cur["all"]

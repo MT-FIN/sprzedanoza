@@ -52,7 +52,7 @@
           <tr class="grp"><th scope="row">Dane do</th>{% for i in res.items %}<td class="r">{{ i.until|pl_date }}</td>{% endfor %}</tr>
         </tbody>
       </table></div>
-      <p class="cap-13">Mediany z 12 miesięcy. „–” oznacza za mało transakcji: mniej niż 10 dla mediany, a przy zmianie r/r mniej niż {{ yoy_min_n }} na rynku wtórnym w którymś z lat.{% if res.any_conc %} Gdy ponad połowa transakcji pochodzi spod jednego adresu, mediana opisuje głównie jedną inwestycję.{% endif %}{% if not res.same_until %} Dane kończą się w różnych miesiącach, więc porównanie jest orientacyjne.{% endif %}</p>
+      <p class="cap-13">Mediany z 12 miesięcy. „–” oznacza za mało transakcji: mniej niż 10 dla mediany, a przy zmianie r/r mniej niż {{ yoy_min_n }} na rynku wtórnym w którymś z lat albo zbyt częsty brak rodzaju rynku w rejestrze (Poznań).{% if res.any_conc %} Gdy ponad połowa transakcji pochodzi spod jednego adresu, mediana opisuje głównie jedną inwestycję.{% endif %}{% if not res.same_until %} Dane kończą się w różnych miesiącach, więc porównanie jest orientacyjne.{% endif %}</p>
       <form class="cmp-m2" action="/porownaj/" method="get">{% for k in keys_all %}<input type="hidden" name="o" value="{{ k }}">{% endfor %}
         <label for="cmp-m2">Metraż do wyliczenia ceny</label><div class="num sm"><input id="cmp-m2" name="metraz" type="text" inputmode="numeric" autocomplete="off" value="{{ res.m2 }}"><span>m²</span></div><button type="submit" class="btn-o">Przelicz</button></form>
       {% if not is_example %}<button type="button" class="btn-o cmp-copy" data-copy="{{ share }}" hidden>Skopiuj link do porównania</button>{% endif %}
@@ -74,7 +74,7 @@
         <div class="tbl-wrap"><table><thead><tr><th>Okolica</th>{% for h in res.trend.heads %}<th class="r">{{ h }}</th>{% endfor %}</tr></thead><tbody>
         {% for row in res.trend.table %}<tr data-city="{{ row.slug }}"><td>{{ row.name }}</td>{% for v in row.cells %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}
         </tbody></table></div></details>
-      <p class="cap-13">{% if not res.quarterly %}Dla osiedli liczymy mediany roczne, bo w pojedynczym kwartale bywa za mało transakcji. {% endif %}Tylko pełne okresy z co najmniej 10 transakcjami. Przy „wszystkich” na medianę mocno wpływa udział nowych mieszkań.</p>
+      <p class="cap-13">{% if not res.quarterly %}Dla osiedli liczymy mediany roczne, bo w pojedynczym kwartale bywa za mało transakcji. {% endif %}Tylko pełne okresy z co najmniej 10 transakcjami{% if res.market != "all" %} i podanym rodzajem rynku{% endif %}. Przy „wszystkich” na medianę mocno wpływa udział nowych mieszkań.</p>
       {% else %}<p class="cap-13">Za mało transakcji na tym rynku, żeby pokazać wykres.</p>{% endif %}
     </section>
   </div>{% endif %}

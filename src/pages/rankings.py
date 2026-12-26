@@ -51,7 +51,7 @@ def area_rows(site, kind, retired=frozenset()):
              .defer("geom", "parent__geom") if area_path(a) not in retired]
     cur = site.r12(areas)
     sec = site.r12(areas, market="wtorny")
-    sec_prev = site.r12(areas, market="wtorny", end=site.prev_until) if site.prev_until else {}
+    sec_prev = site.r12_prev(areas, market="wtorny")
     top_share = {c.area_id: c.n_top_address / c.n for c in Composition.objects.filter(
         area__in=areas, period="R12", period_end=site.until) if c.n}
     rows = []
@@ -139,7 +139,7 @@ def city_ranking(site):
     top, bottom = head[0], head[-1]
     by_m2 = sorted(head, key=lambda r: -r["m2"])
     sec_cur = site.r12([city], market="wtorny").get(city.id)
-    sec_prev = site.r12([city], market="wtorny", end=site.prev_until).get(city.id) if site.prev_until else None
+    sec_prev = site.r12_prev([city], market="wtorny").get(city.id)
     city_sec_yoy = diff_pct(sec_cur.median, sec_prev.median) if sec_cur and sec_prev else None
     ctx = {
         "city": city, "site": site, "until": site.until, "stat": cs, "gen": gen,
@@ -227,7 +227,7 @@ def city_snapshot(city):
     cur = {m: site.r12([city], market=m).get(city.id) for m in ("all", "pierwotny", "wtorny")}
     if cur["all"] is None:
         return None
-    prev = {m: site.r12([city], market=m, end=site.prev_until).get(city.id) for m in ("all", "pierwotny", "wtorny")}
+    prev = {m: site.r12_prev([city], market=m).get(city.id) for m in ("all", "pierwotny", "wtorny")}
     districts, neighbourhoods, main, mv = levels(site)
     qs = sorted(PriceStat.objects.filter(area=city, period="Q", market="all", segment="all"),
                 key=lambda ps: ps.period_start)[-8:]

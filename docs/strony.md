@@ -91,6 +91,9 @@ szablon `templates/site/price_check.html`, skrypt `static/site/js/check.js`.
 - **zmiana r/r tylko z rynku wtórnego** i tylko przy ≥ 100 transakcjach wtórnych w obu oknach (`YOY_MIN_N`).
   Mediana wszystkich transakcji w obszarze zmienia się głównie ze składem (Tonie +44% r/r przy +16 pkt proc.
   rynku pierwotnego; na rynku wtórnym zmiany mieszczą się w ±12%);
+- **znany rodzaj rynku** (26.12.2026): zmianę r/r dla rynku pierwotnego i wtórnego liczymy tylko, gdy w obu oknach
+  ≥ 90% transakcji ma w rejestrze rodzaj rynku (`Site.r12_prev`, `MARKET_KNOWN_YOY`). Poznań w oknie IX 2024 – VIII 2025
+  miał 20%, więc zmian nie pokazuje (wrócą same, gdy okno się przesunie). Tak samo wykres rynku w porównywarce;
 - obszar z ≥ 50% transakcji spod jednego adresu (`Composition.n_top_address`) ma w tabeli dopisek;
 - zdania „najdrożej / najtaniej”, FAQ i zestawienia w raporcie biorą tylko obszary z ≥ 20 transakcjami
   i bez dominującego adresu (`rankings.headline`) – np. Zacisze-Zalesie-Szczytniki (59% spod jednego adresu)

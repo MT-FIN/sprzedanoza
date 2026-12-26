@@ -37,7 +37,7 @@ def entry(site, kind, slug, path):
             return None
         # zmiana r/r jak w rankingach i porównywarce: rynek wtórny, dość transakcji w obu latach
         sec = site.r12([area], market="wtorny").get(area.id)
-        old = site.r12([area], market="wtorny", end=site.prev_until).get(area.id) if site.prev_until else None
+        old = site.r12_prev([area], market="wtorny").get(area.id)
         yoy = data.diff_pct(sec.median, old.median) if sec and old and min(sec.n, old.n) >= rankings.YOY_MIN_N else None
         fresh, name = dg["areas"].get(area.id), area.label
         parent = area.parent.label if kind == "osiedle" and area.parent_id else ""
