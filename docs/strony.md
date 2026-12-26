@@ -122,6 +122,8 @@ szablon `templates/site/price_check.html`, skrypt `static/site/js/check.js`.
 
 Pod nagłówkiem cztery kafelki narzędzi (`inc/tools.html`): Gdzie mnie stać?, Porównaj okolice, Sprawdź cenę, quiz. Sekcje numeruje `SectionNumbers`.
 
+Karty miast (`rankings.home_cards`): mediana, zmiana r/r, 8 kwartałów i skrajne okolice według `headline()`, na poziomie głównym rankingu (dzielnice albo osiedla).
+
 ## Gdzie mnie stać? (`/gdzie-mnie-stac/`, 23.12.2026)
 
 Budżet, metraż, miasto i rynek → mapa i lista dzielnic albo osiedli z trzema statusami. Kod: `src/pages/afford.py`, szablon `afford.html`, `static/site/js/afford.js`.

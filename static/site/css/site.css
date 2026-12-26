@@ -597,6 +597,38 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); marg
   .pl-box a .pl-tag small { font-size: 11px; }
 }
 
+/* --- karty miast (strona główna) --- */
+.cards5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.ccity { position: relative; display: flex; flex-direction: column; padding: 18px; background: #fff; border: 1px solid var(--line); border-radius: 18px; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.ccity p, .ccity dl, .ccity dd, .ccity figure { margin: 0; }
+.ccity .t { margin: 0; font-family: var(--display); font-size: 20px; font-weight: 800; }
+.ccity .t a { color: var(--ink); text-decoration: none; }
+.ccity .t a::after { content: ""; position: absolute; inset: 0; border-radius: 18px; } /* cała karta otwiera miasto */
+.ccity .t a:focus-visible { outline: none; }
+.ccity .t a:focus-visible::after { outline: 3px solid var(--accent-light); }
+.ccity:hover { border-color: var(--accent); box-shadow: 0 14px 32px rgba(11,22,38,.10); transform: translateY(-3px); }
+.ccity .v { margin-top: 8px; font-family: var(--display); font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.ccity .v small { font-size: 14px; font-weight: 700; letter-spacing: 0; color: var(--muted); }
+.ccity .y { margin-top: 4px; font-size: 13px; color: var(--muted); }
+.ccity .up { color: var(--accent); }
+.ccity .down { color: var(--negative); }
+.ccity figure { margin-top: 14px; }
+.ccity figure svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cards5 .city-card { padding: 18px; }
+.cards5 .city-card .v { font-size: 30px; }
+.cards5 .city-card .t { font-size: 20px; }
+.ccity polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.ccity circle { fill: var(--accent); }
+.ccity figcaption { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 11px; color: var(--muted); }
+.ccity dl { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.ccity dt { font-size: 12px; color: var(--muted); }
+.ccity dd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+.ccity dd a { position: relative; z-index: 1; padding: 4px 0; margin: -4px 0; color: var(--accent); text-decoration: none; }
+.ccity dd a:hover { text-decoration: underline; }
+.ccity dd b { font-weight: 600; white-space: nowrap; }
+.ccity .m { margin-top: auto; padding-top: 14px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .ccity { transition: none; } .ccity:hover { transform: none; } }
+
 /* --- kafelki narzędzi (strona główna) --- */
 .tiles4 { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 560px) { .tiles4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }

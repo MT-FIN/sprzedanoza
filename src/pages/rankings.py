@@ -116,6 +116,25 @@ def levels(site):
     return districts, neighbourhoods, main, mv
 
 
+def home_cards(cards, preview):
+    """Karty miast na stronie głównej: do danych z data.city_cards dokłada wykres kwartałów i skrajne okolice.
+    Najdrożej / najtaniej jak w rankingu: tylko obszary z headline()."""
+    out = []
+    for c in cards:
+        city, extra = c["city"], {}
+        qs = sorted(PriceStat.objects.filter(area=city, period="Q", market="all", segment="all"),
+                    key=lambda ps: ps.period_start)[-CHART_QUARTERS:]
+        if len(qs) >= 3:
+            points = charts.sparkline([float(q.median_ppm) for q in qs], w=200, h=48)
+            extra["trend"] = {"points": points, "last": points.split()[-1].split(","),
+                              "from": quarter_label(qs[0].period_start), "to": quarter_label(qs[-1].period_start)}
+        main = headline(levels(Site(city, preview))[2])
+        if len(main) >= 2:
+            extra["extremes"] = [("Najdrożej", main[0]), ("Najtaniej", main[-1])]
+        out.append({**c, **extra})
+    return out
+
+
 def kind_words(kind):
     return ("dzielnice", "dzielnic", "dzielnica") if kind == Area.Kind.DISTRICT else ("osiedla", "osiedli", "osiedle")
 

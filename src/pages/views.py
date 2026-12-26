@@ -528,7 +528,7 @@ def home(request):
         return render(request, "coming_soon.html")
     cities = data.city_cards(is_preview(request))
     return render(request, "site/home.html", {
-        "sec": data.SectionNumbers(), "cities": cities, "poland": poland.home_map(cities), "news": news.home_cards(is_preview(request), cities),
+        "sec": data.SectionNumbers(), "cities": rankings.home_cards(cities, is_preview(request)), "poland": poland.home_map(cities), "news": news.home_cards(is_preview(request), cities),
         "report_url": latest_report_url(request),
         "meta": {"title": "SprzedanoZa.pl – ceny mieszkań z aktów notarialnych, nie z ogłoszeń",
                  "description": "Ile naprawdę płaci się za m² na Twoim osiedlu. Mediany cen transakcyjnych dla miast, "

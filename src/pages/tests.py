@@ -969,6 +969,10 @@ class RankingReportTests(TestCase):
         self.assertContains(r, 'class="tool', count=4)
         self.assertContains(r, "01 / Narzędzia")
         self.assertContains(r, "02 / Miasta")
+        # karta miasta: wykres kwartałów i skrajne okolice bez obszaru zdominowanego przez jeden adres
+        card = r.context["cities"][0]
+        self.assertEqual([x["name"] for _, x in card["extremes"]], ["Stare Miasto", "Nowa Huta"])
+        self.assertContains(r, "<polyline", count=1)
         page.status = "draft"
         page.save()
         cache.clear()
