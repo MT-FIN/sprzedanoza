@@ -354,6 +354,19 @@ class SitePagesTests(TestCase):
         self.assertEqual(names, ["Zabłocie"])
         self.assertEqual(self.client.get("/szukaj/podpowiedzi?q=mys").json()["results"], [])
 
+    def test_search_index_queries_do_not_grow_with_places(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from pages import data
+        stat(street=self.quiet, period="R24", n=40, med=13000, start=date(2024, 10, 1))
+        with CaptureQueriesContext(connection) as two:
+            self.assertEqual(sum(e["type"] == "ulica" for e in data.search_index(True)), 2)
+        Page.objects.filter(kind__in=["ulica", "osiedle"]).delete()
+        with CaptureQueriesContext(connection) as none:
+            self.assertEqual(sum(e["type"] == "ulica" for e in data.search_index(True)), 0)
+        self.assertEqual(len(two), len(none))
+
     @override_settings(SITE_PUBLIC=True)
     def test_nearby_place(self):
         from django.contrib.gis.geos import Point

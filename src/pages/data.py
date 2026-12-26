@@ -697,13 +697,17 @@ def search_index(preview):
         areas = list(Area.objects.filter(city=city).select_related("parent").defer("geom", "parent__geom")) + [city]
         stats = site.r12(areas)
         for a in areas:
+            if a is not city:
+                a.city = city  # bez osobnego zapytania o miasto (z granicami) dla każdego obszaru
             url = site.link(area_path(a))
             if url and a.id in stats:
                 parent = a.parent.label if a.parent and a.parent.kind != Area.Kind.CITY else ""
                 entries.append({"name": a.label, "type": a.kind, "parent": ", ".join(
                     x for x in (parent, city.label) if x and x != a.label), "url": url,
                     "median": fmt_int(stats[a.id].median), "n": stats[a.id].n})
-        for ps in streets_qs(site).select_related("street", "street__main_neighbourhood"):
+        for ps in streets_qs(site).select_related("street", "street__main_neighbourhood").defer(
+                "street__geom", "street__main_neighbourhood__geom"):
+            ps.street.city = city  # jw. – ulic jest ponad 2 tys.
             url = site.link(street_path(ps.street))
             if url:
                 nb = ps.street.main_neighbourhood
