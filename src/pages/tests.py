@@ -1346,3 +1346,50 @@ class QuizTests(TestCase):
     def test_hidden_before_launch(self):
         self.assertEqual(self.client.get("/zgadnij-cene/").status_code, 404)
         self.assertEqual(self.client.get("/zgadnij-cene/dane?miasto=krakow").status_code, 404)
+
+
+@override_settings(SITE_PUBLIC=True)
+class StreetBuildingsTests(TestCase):
+    """Tabela budynków: od 10 transakcji, numer z rejestru potwierdzony w PRG, na produkcji wyłączona."""
+    def setUp(self):
+        from django.contrib.gis.geos import Point
+        from django.core.cache import caches
+        from geo.models import AddressPoint
+        caches["pages"].clear()
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        city = Area.objects.create(kind="miasto", name="Kraków", slug="krakow", geom=square(0, 0, 4000), dataset=ds,
+                                   name_locative="w Krakowie")
+        Feed.objects.create(teryt_powiat="1261", name="Kraków", city=city, data_until=date(2026, 6, 30))
+        self.st = Street.objects.create(city=city, simc="1", ulic="1", name="ulica Testowa", prefix="ul.",
+                                        slug="testowa", dataset=ds)
+        for i, number in enumerate(["2", "10a", "12"]):
+            AddressPoint.objects.create(prg_id=f"b{i}", street=self.st, simc="1", number=number,
+                                        geom=Point(10 * i, 0, srid=2180), dataset=ds)
+        plan = [("10A", "Testowa", 10, 13000), ("2", "Testowa", 11, 12000), ("12", "Testowa", 9, 77001),
+                ("99", "Testowa", 10, 77002), ("12", "Inna", 10, 77003)]
+        for number, name, n, ppm in plan:
+            for _ in range(n):
+                u = unit(city, None, None, self.st, ppm)
+                Unit.objects.filter(pk=u.pk).update(address_raw=f"MSC:Kraków;UL:{name};NR_PORZ:{number};NR_LOK:7654")
+        PriceStat.objects.create(street=self.st, period="R24", period_start=date(2024, 7, 1),
+                                 period_end=date(2026, 6, 30), n=50, median_ppm=13000, p25_ppm=12000, p75_ppm=14000,
+                                 mean_ppm=13000, median_price=650000, median_area_m2=50, rules_version=1)
+        Page.objects.create(path="/krakow/", kind="miasto", area=city, status="approved", eligible=True)
+        Page.objects.create(path="/krakow/ulica/testowa/", kind="ulica", street=self.st, status="approved", eligible=True)
+
+    def test_rows(self):
+        from .buildings import street_buildings
+        b = street_buildings(self.st, date(2026, 6, 30))
+        self.assertEqual([(r["number"], r["n"], r["median"]) for r in b["rows"]], [("2", 11, 12000), ("10A", 10, 13000)])
+        self.assertAlmostEqual(b["rows"][0]["diff"], -7.69, places=2)  # procenty, nie ułamek
+
+    def test_visible_only_when_enabled(self):
+        from django.core.cache import caches
+        with override_settings(BUILDINGS_ENABLED=False):
+            self.assertNotContains(self.client.get("/krakow/ulica/testowa/"), "Ceny według budynków")
+        caches["pages"].clear()
+        with override_settings(BUILDINGS_ENABLED=True):
+            r = self.client.get("/krakow/ulica/testowa/")
+        self.assertContains(r, "Ceny według budynków")
+        for hidden in ("7654", "NR_PORZ", "77001", "77\xa0001"):
+            self.assertNotContains(r, hidden)

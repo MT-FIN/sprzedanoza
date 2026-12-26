@@ -75,6 +75,8 @@
 
       {% if factors %}{% include "site/inc/factors.html" with num="03" small=True place=street.phrase here_label=street.label %}{% endif %}
 
+      {% if buildings %}{% include "site/inc/buildings.html" %}{% endif %}
+
       {% include "site/inc/ad.html" with slot="street-mid" %}
 
       {% if estimate %}<section class="estbar" aria-label="Szacunek i rata">

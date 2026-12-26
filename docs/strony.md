@@ -223,3 +223,11 @@ Przycisk na stronie głównej (`data-geo`) i pierwszy wiersz podpowiedzi w pusty
 
 - `src/pages/streetmap.py`, `inc/street_map.html`. `Street.geom` jest puste (nie mamy osi ulic), więc pas powstaje z punktów adresowych PRG: adresy skupione co 25 m, połączone najkrótszą siecią, otoczone buforem i wygładzone (osiedle pod jedną nazwą to obszar, nie plątanina kresek). Przerw ponad 400 m nie łączymy.
 - To adresy wszystkich budynków, nie miejsca transakcji; podpis mówi to wprost. Bez adresów mapki nie ma.
+
+## Ceny według budynków (tylko podgląd lokalny)
+
+Kod: `src/pages/buildings.py`, tabela na stronie ulicy. Włącza ją `BUILDINGS_ENABLED` (= `DEBUG`), więc na produkcji jest wyłączona do czasu decyzji użytkownika i opinii prawnej. Przed publikacją trzeba zmienić metodologię.
+- Tylko mediana, typowy metraż i liczba transakcji; budynek od 10 transakcji w 24 miesiącach. Bez numerów lokali i pojedynczych cen.
+- Numer z `NR_PORZ` w rejestrze, potwierdzony w PRG na tej samej ulicy. Najbliższy adres PRG się nie nadaje: we Wrocławiu numer zgadza się w ok. 50% transakcji, w Krakowie, Warszawie i Gdańsku w ok. 90%.
+- Poznań nie podaje adresów w rejestrze, więc nie ma tam tabeli.
+- Zasięg (26.12.2026): 1614 budynków przy 653 ulicach (Warszawa 662, Wrocław 369, Gdańsk 296, Kraków 287).

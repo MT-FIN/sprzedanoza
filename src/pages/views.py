@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from config.middleware import page_cache
 from geo.models import Area, Street
-from pages import afford, checker, compare, costs, data, favs, nearby, news, og, poland, quiz, rankings, streetmap
+from pages import buildings, afford, checker, compare, costs, data, favs, nearby, news, og, poland, quiz, rankings, streetmap
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -184,6 +184,8 @@ def street_page(request, city, slug):
     ctx["map"] = streetmap.street_map(street)
     if ctx["map"]:
         ctx["map_source"] = data.boundary_source(ctx["map"]["source"])
+    if settings.BUILDINGS_ENABLED:
+        ctx["buildings"] = buildings.street_buildings(street, site.until)
     ctx["fav_path"] = page.path
     ctx["seen"] = {"path": page.path, "name": street.label, "type": "ulica", "parent": city_area.label}
     return render(request, "site/street.html", ctx)

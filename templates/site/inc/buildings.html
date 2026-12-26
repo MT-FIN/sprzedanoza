@@ -1,0 +1,11 @@
+{% load pl %}<section class="sec" aria-labelledby="bud-h">
+  <div class="sec-h"><div class="label">Podgląd / Budynki</div><h2 id="bud-h" class="h2 sm">Ceny według budynków</h2></div>
+  <div class="tbl-wrap"><table class="rank bld">
+    <caption>Mediana z ostatnich 24 miesięcy. Tylko budynki, w których było co najmniej {{ buildings.min_n }} transakcji.{% if buildings.all_primary %} Wszystkie to głównie sprzedaż od deweloperów.{% endif %}</caption>
+    <thead><tr><th scope="col">Numer</th><th scope="col">Mediana zł/m²</th><th scope="col">Typowy metraż</th><th scope="col">Transakcje</th></tr></thead>
+    <tbody>{% for b in buildings.rows %}
+      <tr><th scope="row">{{ b.number }}{% if b.primary and not buildings.all_primary %}<small>głównie pierwotny</small>{% endif %}</th>
+        <td><b>{{ b.median|pl_int }}</b><small>{{ b.diff|pl_pct }} wobec ulicy</small></td><td>{{ b.m2 }} m²</td><td>{{ b.n|pl_int }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  <p class="cap-13">Tabela obejmuje {{ buildings.n|pl_int }} z {{ buildings.total|pl_int }} transakcji {{ street.phrase }}. Reszta przypada na budynki z mniejszą liczbą transakcji albo z niepewnym numerem. Numery pochodzą z rejestru i są sprawdzone z państwową listą adresów.</p>
+</section>

@@ -67,6 +67,9 @@ ROOT_URLCONF = "config.urls"
 
 # „pages”: gotowe strony dla niezalogowanych (config.middleware.PublicPageCacheMiddleware) – na produkcji w plikach,
 # wspólne dla wszystkich procesów gunicorna; czyszczone po imporcie, wdrożeniu i zmianie strony w panelu.
+# Tabela cen według budynków na stronie ulicy: tylko lokalny podgląd, na produkcji wyłączona (decyzja po opinii prawnej).
+BUILDINGS_ENABLED = DEBUG
+
 PAGE_CACHE_DIR = os.environ.get("DJANGO_PAGE_CACHE_DIR", "" if DEBUG else str(BASE_DIR.parent / "cache" / "pages"))
 CACHES = {
     "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
