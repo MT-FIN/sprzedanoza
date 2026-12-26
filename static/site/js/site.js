@@ -42,16 +42,47 @@
     try { localStorage.setItem(SEEN, JSON.stringify(rest.slice(0, SEEN_MAX))); } catch (e) {}
   }
   function trans(n) { var d = n % 10, h = n % 100; return n === 1 ? 'transakcja' : d > 1 && d < 5 && (h < 12 || h > 14) ? 'transakcje' : 'transakcji'; }
+  /* „Ceny w mojej okolicy”: pytamy o lokalizację dopiero po kliknięciu; na serwer idzie punkt zaokrąglony do ok. 100 m */
+  var GEO = 'geolocation' in navigator && window.isSecureContext;
+  function locate(done, fail) {
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var c = pos.coords;
+      fetch('/szukaj/w-poblizu', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        lat: +c.latitude.toFixed(3), lon: +c.longitude.toFixed(3), acc: Math.round(c.accuracy || 0) }) })
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (d) {
+          if (d.result) done(d.result);
+          else if (d.nearest) fail('Nie mamy jeszcze danych dla tego miejsca. Najbliżej: ' + d.nearest.name + ' (' + fmtInt(d.nearest.km) + NBSP + 'km).');
+          else fail('Wygląda na to, że jesteś poza Polską. Wpisz miejsce ręcznie.');
+        })
+        .catch(function () { fail('Nie udało się znaleźć okolicy. Spróbuj ponownie albo wpisz miejsce.'); });
+    }, function (e) {
+      fail(e.code === 1 ? 'Brak zgody na lokalizację. Możesz ją włączyć w ustawieniach przeglądarki albo wpisać miejsce.'
+        : 'Nie udało się ustalić lokalizacji. Wpisz miejsce ręcznie.');
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 });
+  }
+  var BUSY = 'Sprawdzam lokalizację…';
+  if (GEO) $$('[data-geo]').forEach(function (b) {
+    var note = $('[data-geo-note]', b.parentNode);
+    b.hidden = false;
+    b.addEventListener('click', function () {
+      b.disabled = true; note.textContent = BUSY;
+      locate(function (r) { location.href = r.url; }, function (msg) { b.disabled = false; note.textContent = msg; });
+    });
+    window.addEventListener('pageshow', function () { b.disabled = false; note.textContent = ''; }); // powrót przyciskiem „wstecz”
+  });
   var ICONS = {
+    geo: '<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
     seen: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     city: '<path d="M4 20V9l6-3v14M10 20V4l9 4v12M3 20h18M14 11h1M14 15h1"/>'
   };
 
   /* wyszukiwarka z podpowiedziami */
   $$('[data-search]').forEach(function (form) {
-    var input = $('input[type=search]', form), list = $('.sugg', form), timer, items = [], active = -1, seq = 0, cities = null;
+    var input = $('input[type=search]', form), list = $('.sugg', form), timer, items = [], active = -1, seq = 0, cities = null, busy = false;
     /* porównywarka: wybór z listy dopisuje okolicę do adresu zamiast otwierać jej stronę */
     function go(r) {
+      if (r.geo) { near(); return; }
       if (form.hasAttribute('data-fav-add')) { // Moje okolice: wybór dopisuje miejsce do listy (favs.js)
         input.value = ''; items = []; close();
         form.dispatchEvent(new CustomEvent('sz:pick', { detail: r }));
@@ -114,11 +145,24 @@
       li.addEventListener('click', function () { go(r); });
       list.appendChild(li);
     }
+    function near() {
+      if (busy) return;
+      var meta = $('.s-geo .s-meta', list);
+      busy = true; meta.textContent = BUSY; // panel zostaje otwarty, także gdy okienko zgody zabierze fokus
+      locate(function (r) { busy = false; go(r); }, function (msg) {
+        busy = false;
+        if (input.value.trim()) return;
+        hints(); $('.s-geo .s-meta', list).textContent = msg;
+        input.focus();
+      });
+    }
     function hints() {
+      if (busy) return;
       var areas = (form.dataset.src || '').indexOf('typ=obszar') >= 0, used = {};
       used[location.pathname] = true;
       var seen = seenLoad().filter(function (r) { return !used[r.url] && !(areas && r.type === 'ulica'); }).slice(0, SEEN_SHOW);
       list.innerHTML = ''; items = []; active = -1; input.removeAttribute('aria-activedescendant');
+      if (GEO) { row({ geo: true, name: 'Ceny w mojej okolicy' }, 'geo', 'Zapytamy o zgodę na lokalizację'); list.lastChild.classList.add('s-geo'); }
       if (seen.length) {
         head('Ostatnio oglądane', true);
         seen.forEach(function (r) { used[r.url] = true; row(r, 'seen', r.type + (r.parent ? ' · ' + r.parent : '')); });
@@ -145,7 +189,7 @@
         .catch(function () { cities = null; });
     }
     function leave() {
-      setTimeout(function () { if (document.activeElement !== input && !list.contains(document.activeElement)) close(); }, 100);
+      setTimeout(function () { if (!busy && document.activeElement !== input && !list.contains(document.activeElement)) close(); }, 100);
     }
     function setActive(i) {
       var lis = $$('[role=option]', list);

@@ -198,3 +198,11 @@ Po kliknięciu w puste pole (`site.js`, `hints()`), we wszystkich formularzach `
 - **Ostatnio oglądane**: do 4 miejsc z localStorage (`sz-ostatnie`, zapisujemy 6). Wpis tworzy strona miejsca (`ctx["seen"]` → `data-seen` w `base.html`). Lista nie trafia na serwer, bo strony publiczne są wspólne w pamięci podręcznej; opis w polityce prywatności. Bez ceny, bo zapisana mogłaby być nieaktualna.
 - **Proponowane** (miasta): `/szukaj/podpowiedzi` z pustym `q` zwraca `suggested` – widoczne miasta od największej liczby transakcji z 12 miesięcy.
 - Porównywarka pomija ulice, a bieżącej strony nie podpowiadamy.
+
+## Ceny w mojej okolicy
+
+Przycisk na stronie głównej (`data-geo`) i pierwszy wiersz podpowiedzi w pustym polu. Kod: `locate()` w `site.js`, `src/pages/nearby.py`, adres `POST /szukaj/w-poblizu`.
+- O lokalizację pytamy dopiero po kliknięciu. Punkt jest zaokrąglany w przeglądarce do 3 miejsc po przecinku (ok. 100 m) i idzie w treści POST, nie w adresie, więc nie trafia do dzienników. Nie zapisujemy go.
+- Wynik to najmniejszy obszar z widoczną stroną: osiedle, dzielnica, miasto. Przy dokładności gorszej niż 2 km od razu miasto.
+- Poza naszymi miastami podajemy najbliższe miasto z danymi i odległość do jego granicy.
+- W porównywarce wybór dopisuje okolicę do porównania, w „Moich okolicach” do listy.

@@ -13,10 +13,11 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.templatetags.static import static
 from django.utils.html import escape
-from django.views.decorators.http import require_safe
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST, require_safe
 
 from geo.models import Area, Street
-from pages import afford, checker, compare, costs, data, favs, news, poland, quiz, rankings
+from pages import afford, checker, compare, costs, data, favs, nearby, news, poland, quiz, rankings
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -670,6 +671,26 @@ def suggest(request):
         return JsonResponse({"results": [], "suggested": suggested(request)})
     return JsonResponse({"results": search(request, request.GET.get("q", ""), 8,
                                            streets=request.GET.get("typ") != "obszar")})
+
+
+@csrf_exempt  # tylko odczyt; strony są wspólne w pamięci podręcznej, więc nie mają tokenu
+@require_POST
+def nearby_place(request):
+    """„Ceny w mojej okolicy” – współrzędne w treści zapytania, nie w adresie (opis w pages/nearby.py)."""
+    if not site_open(request):
+        raise Http404
+    try:
+        where = nearby.parse(json.loads(request.body[:500]))
+    except ValueError:
+        where = None
+    if where is None:
+        return JsonResponse({"error": "bad-position"}, status=400)
+    found = nearby.find(*where, index_for(request))
+    if found["result"]:
+        found["result"] = {k: v for k, v in found["result"].items() if k != "_k"}
+    r = JsonResponse(found)
+    r["Cache-Control"] = "private, no-store"
+    return r
 
 
 @require_safe

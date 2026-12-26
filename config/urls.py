@@ -39,6 +39,7 @@ urlpatterns = [
     path("kontakt/", site.contact, name="contact"),
     path("szukaj/", site.search_page, name="search"),
     path("szukaj/podpowiedzi", site.suggest, name="suggest"),
+    path("szukaj/w-poblizu", site.nearby_place, name="nearby"),
     path("raporty/<slug:slug>/", site.report_page, name="report"),
     re_path(r"^(?P<city>[a-z0-9-]+)/$", site.area_page, name="city"),
     re_path(r"^(?P<city>[a-z0-9-]+)/ranking/$", site.ranking_page, name="ranking"),

@@ -355,6 +355,36 @@ class SitePagesTests(TestCase):
         self.assertEqual(self.client.get("/szukaj/podpowiedzi?q=mys").json()["results"], [])
 
     @override_settings(SITE_PUBLIC=True)
+    def test_nearby_place(self):
+        from django.contrib.gis.geos import Point
+        for a, size in ((self.city, 4000), (self.district, 2000), (self.nb, 1000)):  # fikstura leży poza Polską
+            Area.objects.filter(pk=a.pk).update(geom=square(567000, 243000, size))
+        Page.objects.filter(path__in=["/krakow/", "/krakow/dzielnica/podgorze/"]).update(
+            status="approved", needs_review=False)
+
+        def ask(x, y, acc=20):
+            p = Point(x, y, srid=2180)
+            p.transform(4326)
+            r = self.client.post("/szukaj/w-poblizu", {"lat": p.y, "lon": p.x, "acc": acc}, "application/json")
+            self.assertEqual(r["Cache-Control"], "private, no-store")
+            return r.json()
+        self.assertEqual(ask(567500, 243500)["result"]["url"], "/krakow/dzielnica/podgorze/")  # osiedle to szkic
+        Page.objects.filter(path="/krakow/osiedle/zablocie/").update(status="approved", needs_review=False)
+        cache.clear()
+        hit = ask(567500, 243500)["result"]
+        self.assertEqual(hit["name"], "Zabłocie")
+        self.assertNotIn("_k", hit)
+        self.assertEqual(ask(567500, 243500, acc=5000)["result"]["url"], "/krakow/")  # słaba dokładność
+        self.assertEqual(ask(570500, 246500)["result"]["url"], "/krakow/")
+        self.assertEqual(ask(581000, 245000), {"result": None, "nearest": {
+            "name": "Kraków", "url": "/krakow/", "km": 10}})
+        out = self.client.post("/szukaj/w-poblizu", {"lat": 51.5, "lon": -0.1}, "application/json").json()
+        self.assertEqual(out, {"result": None, "nearest": None})
+        for bad in ("", "[]", "{", '{"lat": "x", "lon": 1}', '{"lat": NaN, "lon": 19}'):
+            self.assertEqual(self.client.post("/szukaj/w-poblizu", bad, "application/json").status_code, 400, bad)
+        self.assertEqual(self.client.get("/szukaj/w-poblizu").status_code, 405)
+
+    @override_settings(SITE_PUBLIC=True)
     def test_empty_search_suggests_visible_cities(self):
         Page.objects.filter(path="/krakow/").update(status="draft")
         self.assertEqual(self.client.get("/szukaj/podpowiedzi?q=").json(), {"results": [], "suggested": []})

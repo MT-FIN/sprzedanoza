@@ -70,6 +70,13 @@ button { font: inherit; }
 .sugg li.s-hint { justify-content: flex-start; padding: 8px 12px; }
 .sugg .s-hint svg { flex: none; color: var(--accent); }
 .sugg .s-hint > div:nth-child(2) { flex: 1; min-width: 0; }
+.sugg .s-geo .s-name { color: var(--accent); }
+.geo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 12px; }
+.geo-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: rgba(255,255,255,.06); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.geo-btn[hidden] { display: none; }
+.geo-btn:hover { background: rgba(255,255,255,.12); }
+.geo-btn:disabled { opacity: .6; cursor: default; }
+.geo-row p { margin: 0; font-size: 14px; color: var(--on-dark-4); }
 .sugg .s-cnt { font-size: 13px; color: var(--muted); white-space: nowrap; }
 
 /* --- nagłówek strony obszaru (hero) --- */
