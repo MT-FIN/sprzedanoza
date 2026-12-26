@@ -409,6 +409,14 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); marg
 /* --- panel boczny --- */
 .side-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
 .side-card .lab { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.side-now { gap: 6px; } .side-now .nm { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.side-now .pr { font-family: var(--display); font-weight: 800; font-size: 32px; line-height: 1.1; letter-spacing: -.02em; } .side-now .pr small { font-size: 16px; color: var(--accent); letter-spacing: 0; }
+.side-now .cap b { color: var(--accent); } .side-now .cap b.down { color: var(--negative); }
+.side-now .acts { display: flex; flex-direction: column; margin-top: 8px; }
+.side-now .acts a { display: flex; align-items: center; min-height: 44px; border-top: 1px solid var(--line-soft); font-size: 15px; font-weight: 600; text-decoration: none; }
+.side-now .acts a:hover { text-decoration: underline; }
+.side-now .fav-btn { align-self: stretch; margin-bottom: 10px; border-color: var(--accent); background: #fff; color: var(--accent); font-size: 14px; }
+.side-now .fav-btn:hover { background: var(--accent-soft); border-color: var(--accent); } .side-now .fav-btn svg { color: var(--accent); } .side-now .fav-btn[aria-pressed="true"] svg { fill: var(--accent); }
 .side-card .r { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
 .side-card .r a { color: var(--ink); text-decoration: none; }
 

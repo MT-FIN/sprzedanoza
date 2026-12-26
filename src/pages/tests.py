@@ -368,6 +368,28 @@ class SitePagesTests(TestCase):
         self.assertEqual(len(two), len(none))
 
     @override_settings(SITE_PUBLIC=True)
+    def test_share_images(self):
+        from pages import data, og
+        site = data.Site(self.city, True)
+        area = og.for_page(Page.objects.get(path="/krakow/osiedle/zablocie/"), site)
+        self.assertEqual(area["title"], "Ceny mieszkań na Zabłociu")
+        self.assertEqual([r["name"] for r in area["bars"]["rows"]], ["Zabłocie", "Podgórze", "Kraków"])
+        street = og.for_page(Page.objects.get(path="/krakow/ulica/mysliwska/"), site)
+        self.assertIn("24 miesięcy", street["note"])
+        self.assertIsNone(og.for_page(Page.objects.get(path="/krakow/ulica/cicha/"), site))  # za mało transakcji
+        self.assertEqual(self.client.get("/obraz/krakow.png").status_code, 404)  # szkic
+        Page.objects.filter(path="/krakow/").update(status="approved", needs_review=False)
+        page = self.client.get("/krakow/")
+        self.assertContains(page, 'og:image" content="https://sprzedanoza.pl/obraz/krakow.png?v=260930-14983-')
+        self.assertContains(page, "side-now")
+        self.assertContains(self.client.get("/metodologia/"), "/obraz/start.png?v=")
+        for url in ("/obraz/krakow.png", "/obraz/start.png"):
+            r = self.client.get(url)
+            self.assertEqual((r.status_code, r["Content-Type"]), (200, "image/png"))
+            self.assertEqual(r.content[:8], b"\x89PNG\r\n\x1a\n")
+            self.assertEqual((int.from_bytes(r.content[16:20]), int.from_bytes(r.content[20:24])), (1200, 630))
+
+    @override_settings(SITE_PUBLIC=True)
     def test_nearby_place(self):
         from django.contrib.gis.geos import Point
         for a, size in ((self.city, 4000), (self.district, 2000), (self.nb, 1000)):  # fikstura leży poza Polską

@@ -1,0 +1,13 @@
+{% load pl %}{# Panel w prawej kolumnie: cena miejsca i trzy następne kroki. Przykleja się razem z .aside. #}
+{% if fav_stat %}<div class="side-card side-now">
+  <div class="lab">{{ kind_label }}</div>
+  <div class="nm">{{ fav_name }}</div>
+  <div class="pr">{{ fav_stat.median|pl_int }} <small>zł/m²</small></div>
+  <div class="cap">mediana z {{ months }} miesięcy · {{ fav_stat.n|pl_int }} {{ fav_stat.n|plural:"transakcja" }}{% if versus %}<br><b{% if versus.diff < 0 %} class="down"{% endif %}>{{ versus.diff|pl_pct }}</b> vs {{ versus.name }}{% elif yearly and yoy is not None %}<br><b{% if yoy < 0 %} class="down"{% endif %}>{{ yoy|pl_pct }}</b> rok do roku{% endif %}</div>
+  <div class="acts">
+    {% include "site/inc/fav_btn.html" %}
+    {% if can_compare %}<a href="/porownaj/?o={{ meta.page.path|cut_slash }}" rel="nofollow">Porównaj z inną okolicą</a>{% endif %}
+    <a href="/sprawdz-cene/?gdzie={{ meta.page.path|urlencode }}" rel="nofollow">Sprawdź cenę z ogłoszenia</a>
+    {% if estimate %}<a href="/kalkulatory/rata-kredytu/?cena={{ estimate.price }}">Policz ratę za {{ estimate.m2 }} m²</a>{% endif %}
+  </div>
+</div>{% endif %}

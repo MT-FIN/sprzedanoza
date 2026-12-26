@@ -16,8 +16,9 @@ from django.utils.html import escape
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST, require_safe
 
+from config.middleware import page_cache
 from geo.models import Area, Street
-from pages import afford, checker, compare, costs, data, favs, nearby, news, poland, quiz, rankings
+from pages import afford, checker, compare, costs, data, favs, nearby, news, og, poland, quiz, rankings
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -74,6 +75,39 @@ def meta(request, page, title, description, crumbs, faq=None):
     }
 
 
+def with_image(m, stat, until):
+    """Obrazek przy udostępnianiu linku; bez statystyki zostaje ogólny z base.html."""
+    if stat:
+        m["image"] = absolute(og.path_for(m["page"].path, stat, until))
+    return m
+
+
+@require_safe
+def share_image(request, path=None):
+    """PNG 1200 × 630 do udostępniania linków (og:image). Widoczny tylko dla widocznych stron."""
+    if not site_open(request):
+        raise Http404
+    preview = is_preview(request)
+    key = f"og:{int(preview)}:{path or ''}"
+    png = None if preview else page_cache().get(key)
+    if png is None:
+        if path is None:
+            card = og.start(preview)
+        else:
+            page = get_page(request, f"/{path}/")
+            city = get_object_or_404(Area.objects.defer("geom"), kind=Area.Kind.CITY, slug=path.split("/")[0])
+            card = og.for_page(page, data.Site(city, preview))
+        if card is None:
+            raise Http404
+        from pages import og_draw  # Pillow wczytujemy dopiero tutaj – reszta strony go nie potrzebuje
+        png = og_draw.render(card)
+        if not preview:
+            page_cache().set(key, png)
+    r = HttpResponse(png, content_type="image/png")
+    r["Cache-Control"] = "public, max-age=86400"
+    return r
+
+
 def describe(stat, window=12, until=None):
     return (f"Mediana {fmt_int(stat.median)} zł/m² z {fmt_int(stat.n)} {plural_form(stat.n, 'transakcja')} "
             f"({window} mies. do {fmt_date(until)}). Ceny z aktów notarialnych, nie z ogłoszeń: "
@@ -119,6 +153,7 @@ def area_page(request, city, kind=None, slug=None):
         title = f"Ceny mieszkań {area.label}, {city_area.label} – transakcje"
     ctx["meta"] = meta(request, page, title, describe(ctx["stat"], until=site.until), ctx["breadcrumbs"],
                        ctx.get("faq"))
+    with_image(ctx["meta"], ctx["stat"], site.until)
     ctx["news"] = news.block(area, site)
     ctx["fav_path"] = path  # gwiazdka „Moje okolice”
     ctx["seen"] = {"path": path, "name": area.label, "type": area.kind,  # „Ostatnio oglądane” w wyszukiwarce
@@ -144,7 +179,7 @@ def street_page(request, city, slug):
     title = f"Ceny mieszkań {street.label}{where}, {city_area.label} – transakcje"
     desc = describe(ctx["stat"], 24, site.until) if ctx["stat"] else (
         f"Ceny transakcyjne mieszkań w okolicy {street.label} ({city_area.label}) z aktów notarialnych.")
-    ctx["meta"] = meta(request, page, title, desc, ctx["breadcrumbs"])
+    ctx["meta"] = with_image(meta(request, page, title, desc, ctx["breadcrumbs"]), ctx["stat"], site.until)
     ctx["sec"] = data.SectionNumbers()
     ctx["fav_path"] = page.path
     ctx["seen"] = {"path": page.path, "name": street.label, "type": "ulica", "parent": city_area.label}
@@ -165,7 +200,7 @@ def ranking_page(request, city):
     desc = (f"Ranking {ctx['plural_gen']}{of_city} według mediany ceny za m² z aktów notarialnych "
             f"(12 mies. do {fmt_date(site.until)}): gdzie najdrożej, gdzie najtaniej, gdzie ceny rosną "
             f"i ile metrów kupisz za 500 tys. zł.")
-    ctx["meta"] = meta(request, page, title, desc, ctx["breadcrumbs"], ctx["faq"])
+    ctx["meta"] = with_image(meta(request, page, title, desc, ctx["breadcrumbs"], ctx["faq"]), ctx["stat"], site.until)
     ctx["report_url"] = latest_report_url(request)
     ctx["sec"] = data.SectionNumbers()
     return render(request, "site/ranking.html", ctx)

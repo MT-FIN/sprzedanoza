@@ -93,7 +93,9 @@
         <div class="cards">{% for s in others %}<a class="scard" href="{{ s.url }}"><span class="t">{{ s.name }}</span><span class="v">{{ s.median }} <small>zł/m² · {{ s.n|pl_int }} {{ s.n|plural:"transakcja" }}</small></span></a>{% endfor %}</div>
       </section>{% endif %}
     </div>
-    <aside class="aside" aria-label="Panel boczny">{% include "site/inc/ad.html" with slot="street-side" tall=True %}</aside>
+    <aside class="aside" aria-label="Panel boczny">
+      {% include "site/inc/side_panel.html" with fav_name=street.label fav_stat=stat kind_label="ulica" months=24 versus=vs.0 %}
+      {% include "site/inc/ad.html" with slot="street-side" tall=True %}</aside>
   </div>
 </main>
 {% endblock %}

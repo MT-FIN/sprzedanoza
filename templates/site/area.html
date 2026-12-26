@@ -64,6 +64,7 @@
       {% include "site/inc/faq.html" with num="09" %}
     </div>
     <aside class="aside" aria-label="Panel boczny">
+      {% include "site/inc/side_panel.html" with fav_name=area.label fav_stat=stat kind_label=kind months=12 yearly=True can_compare=True %}
       {% if extremes %}<div class="side-card">
         <div class="lab">Najdrożej · najtaniej</div>
         {% for r in extremes %}<div class="r">{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}<span>{{ r.name }}</span>{% endif %}<strong>{{ r.median_fmt }}</strong></div>{% endfor %}

@@ -206,3 +206,10 @@ Przycisk na stronie głównej (`data-geo`) i pierwszy wiersz podpowiedzi w pusty
 - Wynik to najmniejszy obszar z widoczną stroną: osiedle, dzielnica, miasto. Przy dokładności gorszej niż 2 km od razu miasto.
 - Poza naszymi miastami podajemy najbliższe miasto z danymi i odległość do jego granicy.
 - W porównywarce wybór dopisuje okolicę do porównania, w „Moich okolicach” do listy.
+
+## Obrazki do udostępniania i panel boczny
+
+- `/obraz/<adres strony>.png` (miasto, dzielnica, osiedle, ulica, ranking) i `/obraz/start.png` (pozostałe strony; quiz ma własne). 1200 × 630, dane w `src/pages/og.py`, rysowanie w `src/pages/og_draw.py` (Pillow, fonty strony w woff2).
+- Tylko dla widocznych stron i tylko z agregatów pokazanych na stronie. Miejsce bez statystyki ma obrazek ogólny.
+- Gotowe pliki leżą w pamięci `pages`, czyszczonej po aktualizacji danych. Parametr `v` w adresie zmienia się z danymi.
+- Panel w prawej kolumnie (`inc/side_panel.html`, od 900 px): cena, gwiazdka, porównanie (bez ulic), sprawdzenie ceny, rata. Stoi nad reklamą.
