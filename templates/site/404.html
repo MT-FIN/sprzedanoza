@@ -13,7 +13,7 @@
   <section class="calcs-sec" aria-label="Gdzie dalej">
     <div class="calcs calcs-hub" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">{% for c in links %}
       <a class="ccard" href="{{ c.url }}">
-        <span class="g" aria-hidden="true">{{ c.g }}</span><h2 class="t">{{ c.t }}</h2><span class="d">{{ c.d }}</span>
+        {% include "site/inc/calc_icon.html" with i=c.icon only %}<h2 class="t">{{ c.t }}</h2><span class="d">{{ c.d }}</span>
         <span class="go">{{ c.cta }} {% include "site/inc/arrow.svg" %}</span>
       </a>{% endfor %}
     </div>

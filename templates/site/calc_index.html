@@ -15,7 +15,7 @@
   <section class="calcs-sec" aria-label="Lista kalkulatorów">
     <div class="calcs calcs-4 calcs-hub">{% for c in calculators %}
       <a class="ccard" href="{{ c.url }}">
-        <span class="g" aria-hidden="true">{{ c.g }}</span><h2 class="t">{{ c.t }}</h2><span class="d">{{ c.d }}</span>
+        {% include "site/inc/calc_icon.html" with i=c.icon only %}<h2 class="t">{{ c.t }}</h2><span class="d">{{ c.d }}</span>
         <span class="ex"><span class="ex-k">Przykład</span><b>{{ c.ex }}</b><small>{{ c.ex_d }}</small></span>
         <span class="go">{{ c.cta }} {% include "site/inc/arrow.svg" %}</span>
       </a>{% endfor %}

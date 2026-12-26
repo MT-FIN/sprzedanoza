@@ -338,19 +338,19 @@ def calculators(price):
     rent_res = costs.rent_metrics(price, rent["buy"], rent["reno"], rent["rent"], rent["admin"], rent["vacancy"],
                                   rent["other"])
     return [
-        {"url": "/kalkulatory/rata-kredytu/", "g": "%", "t": "Rata kredytu", "cta": "Policz ratę",
+        {"url": "/kalkulatory/rata-kredytu/", "icon": "rata", "t": "Rata kredytu", "cta": "Policz ratę",
          "d": "Miesięczna rata, odsetki i harmonogram spłaty kredytu hipotecznego.",
          "ex": f"{fmt_int(costs.annuity(price * 0.8, rate, 25))} zł/mies.",
          "ex_d": f"mieszkanie za {tys} tys. zł, wkład 20%, 25 lat"},
-        {"url": "/kalkulatory/zdolnosc-kredytowa/", "g": "≈", "t": "Zdolność kredytowa", "cta": "Sprawdź zdolność",
+        {"url": "/kalkulatory/zdolnosc-kredytowa/", "icon": "zdolnosc", "t": "Zdolność kredytowa", "cta": "Sprawdź zdolność",
          "d": "Ile możesz pożyczyć i ile m² kupisz za tę kwotę w poszczególnych dzielnicach.",
          "ex": f"{fmt_int(costs.credit_capacity(12000, 0, rate, 25)['loan'])} zł",
          "ex_d": "kredytu przy 12 000 zł dochodu netto"},
-        {"url": "/kalkulatory/koszty-zakupu/", "g": "zł", "t": "Koszty zakupu", "cta": "Policz koszty",
+        {"url": "/kalkulatory/koszty-zakupu/", "icon": "koszty", "t": "Koszty zakupu", "cta": "Policz koszty",
          "d": "Podatek PCC, taksa notarialna, wpisy do księgi wieczystej i prowizja pośrednika.",
          "ex": f"{fmt_int(costs.purchase_costs(price, 'wtorny', agent_pct=2.0)['total'])} zł",
          "ex_d": f"ponad cenę mieszkania za {tys} tys. zł (rynek wtórny, z prowizją)"},
-        {"url": "/kalkulatory/oplacalnosc-najmu/", "g": "↻", "t": "Opłacalność najmu", "cta": "Policz rentowność",
+        {"url": "/kalkulatory/oplacalnosc-najmu/", "icon": "najem", "t": "Opłacalność najmu", "cta": "Policz rentowność",
          "d": "Rentowność brutto i netto, okres zwrotu i wynik miesięczny przy kredycie.",
          "ex": f"{fmt_pct(rent_res['net']).lstrip('+')} netto",
          "ex_d": f"rocznie przy najmie za {fmt_int(rent['rent'])} zł/mies."},
@@ -698,11 +698,11 @@ def sitemap(request):
 
 # --- strony błędów -------------------------------------------------------------------------------
 NOT_FOUND_LINKS = [
-    {"url": "/", "g": "⌂", "t": "Strona główna", "d": "Miasta i najnowsze dane o cenach mieszkań.",
+    {"url": "/", "icon": "dom", "t": "Strona główna", "d": "Miasta i najnowsze dane o cenach mieszkań.",
      "cta": "Przejdź"},
-    {"url": "/kalkulatory/", "g": "%", "t": "Kalkulatory", "d": "Rata, zdolność kredytowa, koszty zakupu i najem.",
+    {"url": "/kalkulatory/", "icon": "kalkulator", "t": "Kalkulatory", "d": "Rata, zdolność kredytowa, koszty zakupu i najem.",
      "cta": "Otwórz kalkulatory"},
-    {"url": "/metodologia/", "g": "i", "t": "Metodologia", "d": "Skąd mamy dane i jak liczymy mediany.",
+    {"url": "/metodologia/", "icon": "info", "t": "Metodologia", "d": "Skąd mamy dane i jak liczymy mediany.",
      "cta": "Przeczytaj"},
 ]
 
@@ -716,7 +716,7 @@ def not_found(request, exception=None):
     if not is_preview(request):
         city = city.filter(status=Page.Status.APPROVED)
     for p in reversed(city.order_by("area__name")[:3]):
-        links.insert(1, {"url": p.path, "g": "▦", "t": p.area.label if p.area else p.path.strip("/").title(), "d": "Ceny w dzielnicach, osiedlach i na ulicach.",
+        links.insert(1, {"url": p.path, "icon": "miasto", "t": p.area.label if p.area else p.path.strip("/").title(), "d": "Ceny w dzielnicach, osiedlach i na ulicach.",
                          "cta": "Zobacz ceny"})
     return render(request, "site/404.html", {
         "links": links,
