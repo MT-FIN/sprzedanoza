@@ -145,6 +145,9 @@ MIN_TRANSACTIONS_PER_PAGE = 20  # próg indeksowania strony (R12 dla obszarów, 
 RCN_WFS_URL = "https://mapy.geoportal.gov.pl/wss/service/rcn"
 PRG_ADDRESS_API = "https://ogcapi.geoportal.gov.pl/res/ims/maps/prg_ad/apiFeatures/collections/PunktAdresowy/items"
 HTTP_USER_AGENT = "sprzedanoza.pl-importer/0.1"
+# IndexNow (src/pages/indexnow.py): klucz jest publiczny, leży pod /<klucz>.txt
+INDEXNOW_KEY = "3c0b9ebe27901cb1b947d9769fdaaa82"
+INDEXNOW_URL = "https://www.bing.com/indexnow"
 
 LOGGING = {
     "version": 1,

@@ -151,3 +151,5 @@ Skalowanie: gdy obciążenie będzie stale powyżej 60% RAM lub CPU albo po impo
 | Przedwczesna indeksacja | `robots.txt` i `noindex` do startu |
 
 **Awaria aktualizacji 21.12.2026:** usługa GUGiK w nocy odpowiadała bez wyniku, a na serwerze brakowało `pyproj` (Gdańsk) – żadne miasto się nie zaktualizowało. Poprawki: klient WFS ponawia puste i niepełne odpowiedzi (`rcn/wfs.py`), a usługa `sprzedanoza-update` po błędzie próbuje znowu co 3 godziny (najwyżej 4 uruchomienia na dobę). `pyproj` jest w `requirements.txt`.
+
+**IndexNow (26.12.2026):** po cotygodniowej aktualizacji `update_feeds` zgłasza Bingowi strony zmienione w ostatniej dobie (`manage.sh indexnow`, wszystkie: `--all`, podgląd: `--dry-run`). Klucz jest publiczny. `<lastmod>` w mapie strony pokazuje teraz także datę zmiany danych.

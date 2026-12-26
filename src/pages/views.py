@@ -747,23 +747,28 @@ def search_page(request):
                  "robots": "noindex, follow"}})
 
 
+def sitemap_entries():
+    """[(adres, data ostatniej zmiany albo None)] – mapa strony i zgłoszenia IndexNow."""
+    if not settings.SITE_PUBLIC:
+        return []
+    fixed = ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/", "/kalkulatory/zdolnosc-kredytowa/",
+             "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/", "/sprawdz-cene/", "/gdzie-mnie-stac/",
+             "/porownaj/", "/zgadnij-cene/") + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())
+    entries = [(absolute(p), None) for p in fixed]
+    for p in Page.objects.filter(status=Page.Status.APPROVED, eligible=True, needs_review=False).order_by("path"):
+        # eligibility_checked_at zmienia się tylko wtedy, gdy aktualizacja zmieniła liczbę transakcji na stronie
+        dates = [d for d in (p.content_updated_at, p.approved_at, p.eligibility_checked_at) if d]
+        entries.append((absolute(p.path), max(dates, default=None)))
+    return entries
+
+
 @require_safe
 def sitemap(request):
-    pages = Page.objects.filter(status=Page.Status.APPROVED, eligible=True, needs_review=False) \
-        if settings.SITE_PUBLIC else Page.objects.none()
-    urls = [absolute(p) for p in ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/",
-                                  "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/",
-                                  "/sprawdz-cene/", "/gdzie-mnie-stac/", "/porownaj/", "/zgadnij-cene/")
-                    + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())] \
-        if settings.SITE_PUBLIC else []
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for u in urls:
-        lines.append(f"<url><loc>{escape(u)}</loc></url>")
-    for p in pages.order_by("path"):
-        lastmod = (p.content_updated_at or p.approved_at)
-        lines.append(f"<url><loc>{escape(absolute(p.path))}</loc>"
-                     + (f"<lastmod>{lastmod.date().isoformat()}</lastmod>" if lastmod else "") + "</url>")
+    for url, changed in sitemap_entries():
+        lines.append(f"<url><loc>{escape(url)}</loc>"
+                     + (f"<lastmod>{changed.date().isoformat()}</lastmod>" if changed else "") + "</url>")
     lines.append("</urlset>")
     return HttpResponse("\n".join(lines), content_type="application/xml; charset=utf-8")
 

@@ -13,6 +13,7 @@ urlpatterns = [
     path(settings.ADMIN_URL, admin.site.urls),
     path("robots.txt", views.robots_txt),
     path("ads.txt", views.ads_txt),
+    path(f"{settings.INDEXNOW_KEY}.txt", views.indexnow_key),
     path("favicon.ico", views.icon, {"name": "favicon.ico"}),
     path("favicon-48.png", views.icon, {"name": "favicon-48.png"}),
     path("favicon-96.png", views.icon, {"name": "favicon-96.png"}),

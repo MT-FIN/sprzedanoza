@@ -7,6 +7,7 @@ przeliczeń aż do stron. Błąd jednego powiatu nie zatrzymuje pozostałych; na
 """
 import time
 
+from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
@@ -59,6 +60,11 @@ class Command(BaseCommand):
             checker.warm()  # korekty „Sprawdź cenę” dla nowych danych – zanim przyjdzie pierwszy odwiedzający
         except Exception as e:  # noqa: BLE001 – policzą się przy pierwszym zapytaniu
             self.stderr.write(f"Sprawdź cenę – rozgrzewanie: {e}")
+        if settings.SITE_PUBLIC and not settings.DEBUG:
+            try:
+                call_command("indexnow", stdout=self.stdout)  # strony zmienione w tej aktualizacji
+            except Exception as e:  # noqa: BLE001 – powiadomienie nie może zepsuć aktualizacji
+                self.stderr.write(str(e))
         if failed:
             raise CommandError(f"Nieudane: {', '.join(failed)}")
         self.stdout.write(self.style.SUCCESS(f"Zaktualizowano zasilań: {len(feeds)}"))

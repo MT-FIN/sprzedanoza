@@ -1393,3 +1393,38 @@ class StreetBuildingsTests(TestCase):
         self.assertContains(r, "Ceny według budynków")
         for hidden in ("7654", "NR_PORZ", "77001", "77\xa0001"):
             self.assertNotContains(r, hidden)
+
+
+class IndexNowTests(TestCase):
+    def setUp(self):
+        now = datetime.now(UTC)
+        for path, status, days in (("/a/", "approved", 0), ("/b/", "approved", 5), ("/c/", "draft", 0)):
+            Page.objects.create(path=path, kind="raport", status=status, eligible=True, needs_review=False,
+                                approved_at=now - timedelta(days=30), eligibility_checked_at=now - timedelta(days=days))
+
+    @override_settings(SITE_PUBLIC=True, SITE_URL="https://sprzedanoza.pl")
+    def test_changed_urls_and_payload(self):
+        import json
+        from unittest import mock
+
+        from django.conf import settings
+
+        from pages import indexnow
+        self.assertEqual(indexnow.urls(days=1), ["https://sprzedanoza.pl/a/"])
+        self.assertIn("https://sprzedanoza.pl/b/", indexnow.urls())
+        self.assertNotIn("https://sprzedanoza.pl/c/", indexnow.urls())
+        with mock.patch("pages.indexnow.urllib.request.urlopen") as send:
+            send.return_value.__enter__.return_value.status = 200
+            call_command("indexnow", stdout=open("/dev/null", "w"))
+        sent = json.loads(send.call_args.args[0].data)
+        self.assertEqual((sent["host"], sent["urlList"]), ("sprzedanoza.pl", ["https://sprzedanoza.pl/a/"]))
+        self.assertEqual(self.client.get(f"/{settings.INDEXNOW_KEY}.txt").content.decode(), sent["key"])
+        self.assertContains(self.client.get("/sitemap.xml"),
+                            f"/a/</loc><lastmod>{datetime.now(UTC).date().isoformat()}<")
+
+    @override_settings(SITE_PUBLIC=False)
+    def test_never_sends_from_private_site(self):
+        from pages import indexnow
+        self.assertEqual(indexnow.urls(), [])
+        with self.assertRaises(RuntimeError):
+            indexnow.submit(["https://sprzedanoza.pl/"])
