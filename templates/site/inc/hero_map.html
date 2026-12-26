@@ -1,0 +1,8 @@
+{# Mała mapa dzielnic w nagłówku strony miasta (od 900 px). Te same dane co w sekcji #obszary, dlatego czytniki dostają sam link. #}
+<div class="hmap">
+  <svg viewBox="0 0 {{ amap.w }} {{ amap.h }}" aria-hidden="true">
+    {% for c in amap.shapes %}{% if c.url %}<a href="{{ c.url }}" tabindex="-1">{% endif %}<path d="{{ c.d }}" fill="{% if c.stat %}{{ c.bg }}{% else %}#26344A{% endif %}"><title>{{ c.name }}{% if c.stat %}: {{ c.median_fmt }} zł/m²{% else %}: za mało danych{% endif %}</title></path>{% if c.url %}</a>{% endif %}{% endfor %}
+    {% for c in amap.shapes %}{% if c.lx and c.stat and not c.small %}<text x="{{ c.lx }}" y="{{ c.ly }}" fill="{{ c.fg }}">{{ c.val }}</text>{% endif %}{% endfor %}
+  </svg>
+  <div class="hmap-f"><span>tys. zł/m² · granice {{ amap.source|default:'© OpenStreetMap' }}</span><a href="#obszary">Mapa i tabela dzielnic</a></div>
+</div>

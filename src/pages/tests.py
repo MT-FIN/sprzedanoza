@@ -177,6 +177,8 @@ class SitePagesTests(TestCase):
         self.assertContains(r, "Podgląd")
         self.assertContains(r, 'content="noindex, follow"')
         self.assertContains(r, 'class="amap"')  # mapa dzielnic w prawdziwych granicach
+        self.assertContains(r, 'class="hmap"')  # i mała w nagłówku miasta
+        self.assertContains(r, 'data-short="dzielnice,dzielnic"')
         self.assertContains(r, 'data-name="Podgórze"', count=3)  # mapa, kafelek, wiersz tabeli
         self.assertContains(r, "granice © OpenStreetMap")
         self.assertContains(r, "mediana Krakowa, 14\u00a0983")  # dopełniacz, nie „mediana Kraków”

@@ -1,17 +1,9 @@
 {% extends "site/base.html" %}{% load pl %}
 {% block body %}
 <section class="hero" aria-labelledby="h1">
-  {% if kind == "miasto" %}<svg class="hero-deco" viewBox="0 0 520 360" aria-hidden="true">
-    <g fill="none" stroke="#8FB0FF" stroke-width="1.5" stroke-linejoin="round">
-      <path d="M20 40 L140 20 L170 110 L60 140 Z"/><path d="M140 20 L280 10 L300 90 L170 110 Z"/><path d="M280 10 L420 30 L410 120 L300 90 Z"/><path d="M420 30 L510 60 L500 160 L410 120 Z"/>
-      <path d="M60 140 L170 110 L200 210 L80 240 Z"/><path d="M170 110 L300 90 L320 190 L200 210 Z"/><path d="M300 90 L410 120 L400 220 L320 190 Z"/><path d="M410 120 L500 160 L490 260 L400 220 Z"/>
-      <path d="M80 240 L200 210 L220 320 L100 340 Z"/><path d="M200 210 L320 190 L340 300 L220 320 Z"/><path d="M320 190 L400 220 L420 330 L340 300 Z"/><path d="M400 220 L490 260 L480 350 L420 330 Z"/>
-    </g>
-    <path d="M0 290 C 120 250, 260 330, 520 270" fill="none" stroke="#8FB0FF" stroke-width="12" stroke-linecap="round" opacity="0.5"/>
-  </svg>{% endif %}
   <div class="wrap hero-in">
     {% include "site/inc/crumbs.html" %}
-    <div class="hero-cols">
+    <div class="hero-cols{% if kind == "miasto" %} top{% endif %}">
       <div class="hero-main">
         <div class="stack">
           <div class="eyebrow">{% if kind == "miasto" %}Miasto{% if ranking %} · {{ ranking.rows|length }} {{ ranking.rows|length|plural:"dzielnica" }}{% endif %}{% else %}{% if area.is_historical %}Dawna dzielnica{% else %}Dzielnica{% endif %} · {{ city.label }}{% endif %} · Rejestr Cen Nieruchomości</div>
@@ -21,7 +13,7 @@
         {% include "site/inc/fav_btn.html" with fav_name=area.label fav_stat=markets.0.stat %}
         {% include "site/inc/hero_stat.html" with show_range=True %}
       </div>
-      <div class="hero-side">{% include "site/inc/kpis.html" %}</div>
+      <div class="hero-side">{% if kind == "miasto" and amap %}{% include "site/inc/hero_map.html" %}{% endif %}{% include "site/inc/kpis.html" %}</div>
     </div>
   </div>
 </section>

@@ -213,3 +213,8 @@ Przycisk na stronie głównej (`data-geo`) i pierwszy wiersz podpowiedzi w pusty
 - Tylko dla widocznych stron i tylko z agregatów pokazanych na stronie. Miejsce bez statystyki ma obrazek ogólny.
 - Gotowe pliki leżą w pamięci `pages`, czyszczonej po aktualizacji danych. Parametr `v` w adresie zmienia się z danymi.
 - Panel w prawej kolumnie (`inc/side_panel.html`, od 900 px): cena, gwiazdka, porównanie (bez ulic), sprawdzenie ceny, rata. Stoi nad reklamą.
+
+## Strona miasta: mapa w nagłówku i zwijana tabela
+
+- `inc/hero_map.html`: te same kształty i kolory co duża mapa (`amap`), od 900 px szerokości; kliknięcie otwiera stronę dzielnicy.
+- Tabela obszarów od 13 wierszy pokazuje 5 pierwszych i 5 ostatnich według bieżącego sortowania (`data-short`, `interact.js`). Wszystkie wiersze są w HTML, a filtr tabeli rozwija listę.

@@ -34,6 +34,7 @@
       th.setAttribute('aria-sort', on ? (dir === 1 ? 'ascending' : 'descending') : 'none');
       $('span', b).textContent = on ? (dir === 1 ? '↑' : '↓') : '↕';
     });
+    table.dispatchEvent(new CustomEvent('sz:sorted'));
   }
   document.addEventListener('click', function (e) {
     var btn = e.target.closest && e.target.closest('table[data-sortable] [data-sort]');
@@ -101,6 +102,33 @@
     });
   }
   init(document);
+
+  /* --- długa tabela [data-short="dzielnice,dzielnic"]: pierwsze i ostatnie wiersze, środek na żądanie --- */
+  var EDGE = 5, LONG = 13;
+  $$('table[data-short]').forEach(function (table) {
+    var tbody = $('tbody', table), count = $$('tr', tbody).length, open = false, filtered = false;
+    if (count < LONG) return;
+    var words = table.dataset.short.split(','), d = count % 10, few = d > 1 && d < 5 && (count % 100 < 12 || count % 100 > 14);
+    var row = document.createElement('tr'), td = document.createElement('td'), btn = document.createElement('button');
+    row.className = 'short-row'; td.colSpan = $$('thead th', table).length; btn.type = 'button';
+    td.appendChild(btn); row.appendChild(td);
+    function lay() {
+      var rows = $$('tr', tbody).filter(function (r) { return r !== row; });
+      rows.forEach(function (r, i) { r.classList.toggle('cut', !open && !filtered && i >= EDGE && i < rows.length - EDGE); });
+      row.hidden = filtered;
+      btn.textContent = open ? 'Zwiń listę' : 'Pokaż wszystkie ' + count + ' ' + words[few ? 0 : 1];
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      tbody.insertBefore(row, open ? null : rows[EDGE]);
+    }
+    btn.addEventListener('click', function () {
+      open = !open; lay();
+      btn.focus({ preventScroll: true });
+      if (!open) row.scrollIntoView({ block: 'center' });
+    });
+    table.addEventListener('sz:sorted', lay);
+    table.addEventListener('sz:filtered', function (e) { filtered = e.detail.active; lay(); });
+    lay();
+  });
   document.addEventListener('sz:updated', function (e) { init(e.target); });
 
   /* --- wykres trendu: podgląd punktu pod kursorem --- */
