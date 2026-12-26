@@ -1,0 +1,11 @@
+{% load pl %}{# Mapa Polski na stronie głównej (pages/poland.py): miasta z danymi to linki, reszta „w przygotowaniu”. #}
+<nav class="plmap" aria-labelledby="pl-h">
+  <h2 id="pl-h" class="pl-title">Wybierz miasto na mapie</h2>
+  <div class="pl-box">
+    <svg viewBox="0 0 {{ poland.w }} {{ poland.h }}" aria-hidden="true">{% for r in poland.regions %}<path{% if r.on %} class="on"{% endif %} d="{{ r.d }}"/>{% endfor %}</svg>
+    <ul>{% for c in poland.cities %}
+      <li class="{{ c.side }}{% if not c.card %} soon{% endif %}" style="left:{{ c.x|floatformat:"2u" }}%;top:{{ c.y|floatformat:"2u" }}%">{% if c.card %}<a href="{{ c.card.url }}"><span class="pl-tag"><b>{{ c.name }}</b> <small>{{ c.card.stat.median|pl_int }} zł/m²</small></span></a>{% else %}<button type="button" aria-disabled="true"><span class="pl-tag"><b>{{ c.name }}</b> <small>w przygotowaniu</small></span></button>{% endif %}</li>{% endfor %}
+    </ul>
+  </div>
+  <p class="pl-key"><span class="k-on">mediana ceny za m²</span><span class="k-soon">w przygotowaniu</span></p>
+</nav>

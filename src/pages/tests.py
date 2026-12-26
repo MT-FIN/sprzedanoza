@@ -959,6 +959,21 @@ class RankingReportTests(TestCase):
         self.assertNotIn(None, r.context["layers"][1]["values"].values())
 
     @override_settings(SITE_PUBLIC=True)
+    def test_home_map(self):
+        """Miasto z zatwierdzoną stroną jest linkiem na mapie, pozostałe – „w przygotowaniu”."""
+        page = Page.objects.create(path="/krakow/", kind="miasto", area=self.city, eligible=True, status="approved")
+        r = self.client.get("/")
+        self.assertContains(r, '<a href="/krakow/"><span class="pl-tag"><b>Kraków</b>')
+        self.assertContains(r, "<small>w przygotowaniu</small>", count=17)
+        self.assertEqual(sum(x["on"] for x in r.context["poland"]["regions"]), 1)
+        page.status = "draft"
+        page.save()
+        cache.clear()
+        caches["pages"].clear()
+        r = self.client.get("/")
+        self.assertContains(r, "<small>w przygotowaniu</small>", count=18)
+
+    @override_settings(SITE_PUBLIC=True)
     def test_ranking_draft_hidden_publicly(self):
         Page.objects.create(path="/krakow/ranking/", kind="ranking", eligible=True, eligibility_n=7)
         self.assertEqual(self.client.get("/krakow/ranking/").status_code, 404)

@@ -114,6 +114,12 @@ szablon `templates/site/price_check.html`, skrypt `static/site/js/check.js`.
   tylko do 31.05.2026) – raport podaje datę przy każdym mieście i ostrzega, że porównania są orientacyjne;
 - link do najnowszego widocznego raportu: strona główna i strony rankingów.
 
+## Mapa Polski na stronie głównej (26.12.2026)
+
+18 miast wojewódzkich na mapie w nagłówku. Miasto z zatwierdzoną stroną to link z medianą, pozostałe mają opis „w przygotowaniu”
+(na telefonie nazwa po dotknięciu kropki). Nowe miasto włącza się samo po zatwierdzeniu strony. Kod: `src/pages/poland.py`,
+`inc/poland_map.html`; kształty w `src/pages/poland_map.json` z `scripts/boundaries/mapa_polski.py` (PRG, GUGiK).
+
 ## Gdzie mnie stać? (`/gdzie-mnie-stac/`, 23.12.2026)
 
 Budżet, metraż, miasto i rynek → mapa i lista dzielnic albo osiedli z trzema statusami. Kod: `src/pages/afford.py`, szablon `afford.html`, `static/site/js/afford.js`.

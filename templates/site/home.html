@@ -1,7 +1,8 @@
 {% extends "site/base.html" %}{% load pl %}
 {% block body %}
 <section class="hero home-hero" aria-labelledby="h1">
-  <div class="wrap hero-in stack" style="gap:24px">
+  <div class="wrap hero-in home-cols">
+   <div class="home-lead">
     <div class="eyebrow">Rejestr Cen Nieruchomości · akty notarialne</div>
     <h1 id="h1" class="h1">Ile naprawdę płaci się za m² na Twoim osiedlu <span class="sub">– z aktów notarialnych, nie z ogłoszeń</span></h1>
     <form class="home-search" role="search" action="/szukaj/" method="get" data-search>
@@ -11,6 +12,8 @@
              role="combobox" aria-expanded="false" aria-controls="home-sugg" aria-autocomplete="list">
       <ul class="sugg" id="home-sugg" role="listbox" hidden></ul>
     </form>
+   </div>
+   {% include "site/inc/poland_map.html" %}
   </div>
 </section>
 <main class="wrap main">

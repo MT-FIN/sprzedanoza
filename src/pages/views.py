@@ -16,7 +16,7 @@ from django.utils.html import escape
 from django.views.decorators.http import require_safe
 
 from geo.models import Area, Street
-from pages import afford, checker, compare, costs, data, favs, news, quiz, rankings
+from pages import afford, checker, compare, costs, data, favs, news, poland, quiz, rankings
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -528,7 +528,7 @@ def home(request):
         return render(request, "coming_soon.html")
     cities = data.city_cards(is_preview(request))
     return render(request, "site/home.html", {
-        "cities": cities, "news": news.home_cards(is_preview(request), cities),
+        "cities": cities, "poland": poland.home_map(cities), "news": news.home_cards(is_preview(request), cities),
         "report_url": latest_report_url(request),
         "meta": {"title": "SprzedanoZa.pl – ceny mieszkań z aktów notarialnych, nie z ogłoszeń",
                  "description": "Ile naprawdę płaci się za m² na Twoim osiedlu. Mediany cen transakcyjnych dla miast, "

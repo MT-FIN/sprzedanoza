@@ -541,6 +541,62 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); marg
 .home-search input:focus { outline: 3px solid var(--accent-light); }
 .home-search .search-ico { left: 18px; top: 20px; }
 .home-search .sugg { top: 66px; }
+.home-cols { display: grid; gap: 36px 48px; align-items: center; }
+.home-lead { display: flex; flex-direction: column; gap: 24px; min-width: 0; position: relative; z-index: 3; }
+@media (min-width: 960px) {
+  .home-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 500px); }
+  .home-hero .home-cols { padding-top: 40px; padding-bottom: 48px; }
+  .home-hero .home-cols .h1 { font-size: clamp(40px, 4.4vw, 56px); }
+}
+
+/* --- mapa Polski (strona główna) --- */
+.plmap { width: 100%; max-width: 500px; margin: 0 auto; }
+.pl-title { font-size: 15px; font-weight: 600; color: var(--on-dark-2); margin: 0 0 10px; }
+.pl-box { position: relative; }
+.pl-box svg { display: block; width: 100%; height: auto; }
+.pl-box path { fill: rgba(143,176,255,.10); stroke: rgba(143,176,255,.30); stroke-width: 1; stroke-linejoin: round; }
+.pl-box path.on { fill: rgba(143,176,255,.24); }
+.pl-box ul { list-style: none; margin: 0; padding: 0; }
+.pl-box li { position: absolute; width: 0; height: 0; z-index: 2; }
+.pl-box li.soon { z-index: 1; }
+.pl-box li:hover, .pl-box li:focus-within { z-index: 4; }
+.pl-box a, .pl-box button { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; padding: 0; border: 0; background: none; font: inherit; color: #fff; text-decoration: none; }
+.pl-box button { cursor: default; }
+.pl-box a::before, .pl-box button::before { content: ""; position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); }
+.pl-box a::before { width: 12px; height: 12px; background: #fff; box-shadow: 0 0 0 4px var(--accent); }
+.pl-box button::before { width: 7px; height: 7px; background: var(--navy); border: 1.5px solid var(--on-dark-4); }
+/* podpis obok kropki: t – nad, b – pod, l – po lewej, r – po prawej */
+.pl-box .pl-tag { position: absolute; display: flex; flex-direction: column; white-space: nowrap; line-height: 1.15; }
+.pl-box .r .pl-tag { left: 28px; top: 50%; transform: translateY(-50%); }
+.pl-box .l .pl-tag { right: 28px; top: 50%; transform: translateY(-50%); }
+.pl-box .t .pl-tag { left: 50%; bottom: 28px; transform: translateX(-50%); align-items: center; }
+.pl-box .b .pl-tag { left: 50%; top: 24px; transform: translateX(-50%); align-items: center; }
+.pl-box a .pl-tag { padding: 5px 9px 6px; border-radius: 9px; background: #fff; color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.pl-box a .pl-tag b { font-family: var(--display); font-size: 14px; font-weight: 800; }
+.pl-box a .pl-tag small { font-size: 12px; font-weight: 600; color: var(--accent); }
+.pl-box a:hover .pl-tag, .pl-box a:focus-visible .pl-tag { background: var(--accent-soft); }
+.pl-box .soon .pl-tag { font-size: 12px; color: var(--on-dark-4); }
+.pl-box .soon .pl-tag b { font-weight: 500; }
+.pl-box .soon.r .pl-tag { left: 22px; }
+.pl-box .soon.l .pl-tag { right: 22px; }
+.pl-box .soon .pl-tag small { display: none; font-size: 11px; }
+.pl-box .soon button:hover .pl-tag, .pl-box .soon button:focus .pl-tag { padding: 4px 8px; border-radius: 8px; background: var(--navy); outline: 1px solid var(--on-dark-4); color: #fff; }
+.pl-box .soon button:hover .pl-tag small, .pl-box .soon button:focus .pl-tag small { display: block; }
+.pl-box a:focus-visible, .pl-box button:focus-visible { outline: 2px solid var(--accent-light); border-radius: 50%; }
+.pl-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; font-size: 12px; color: var(--on-dark-3); }
+.pl-key span { display: inline-flex; align-items: center; gap: 8px; }
+.pl-key span::before { content: ""; border-radius: 50%; }
+.pl-key .k-on::before { width: 9px; height: 9px; background: #fff; box-shadow: 0 0 0 3px var(--accent); }
+.pl-key .k-soon::before { width: 7px; height: 7px; border: 1.5px solid var(--on-dark-4); }
+@media (max-width: 480px) { /* na telefonie nazwy przygotowywanych miast pokazują się po dotknięciu kropki */
+  .pl-box .soon .pl-tag { display: none; }
+  .pl-box .soon button:hover .pl-tag, .pl-box .soon button:focus .pl-tag { display: flex; }
+  .pl-box a .pl-tag { padding: 4px 7px 5px; }
+  .pl-box .t .pl-tag { transform: translateX(-32%); } /* Warszawa nie zachodzi na Poznań */
+  .pl-box a .pl-tag b { font-size: 13px; }
+  .pl-box a .pl-tag small { font-size: 11px; }
+}
+
 .city-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
 .city-card { display: flex; flex-direction: column; gap: 6px; padding: 20px; background: #fff; border: 1px solid var(--line); border-radius: 16px; text-decoration: none; color: var(--ink); }
 .city-card:hover { border-color: var(--accent); }
