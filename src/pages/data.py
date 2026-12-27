@@ -330,6 +330,54 @@ def street_cards(site, qs, limit=6):
     return out
 
 
+def streets_path(city):
+    return f"/{city.slug}/ulice/"
+
+
+PL_ORDER = {c: i for i, c in enumerate("0123456789aąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż")}
+
+
+def az_key(name):
+    """Polska kolejność alfabetyczna bez zależności od locale serwera."""
+    return [PL_ORDER.get(c, -1) for c in name.lower()]
+
+
+def street_list(site, qs):
+    """Wszystkie widoczne ulice z qs, alfabetycznie po nazwie bez „ul.”/„al.”."""
+    out = []
+    for ps in qs.select_related("street", "street__main_district").defer("street__geom", "street__main_district__geom"):
+        st = ps.street
+        st.city = site.city  # bez zapytania o miasto dla każdej ulicy
+        url = site.link(street_path(st))
+        if url:
+            where = f" ({st.main_district.label})" if st.part and st.main_district else ""
+            bare = st.label[len(st.prefix):].strip() if st.prefix and st.label.startswith(st.prefix) else st.label
+            out.append({"name": st.label + where, "url": url, "median": fmt_int(ps.median_ppm), "n": ps.n, "bare": bare.lstrip("„”\"' ")})
+    return sorted(out, key=lambda s: az_key(s["bare"]))
+
+
+def rest_of_streets(site, qs, shown):
+    urls = {s["url"] for s in shown}
+    return [s for s in street_list(site, qs) if s["url"] not in urls]
+
+
+def street_index(site):
+    """Spis ulic miasta w grupach według pierwszej litery."""
+    groups = []
+    for s in street_list(site, streets_qs(site)):
+        letter = s["bare"][:1].upper()
+        letter = "0–9" if letter.isdigit() else letter
+        if not groups or groups[-1]["letter"] != letter:
+            groups.append({"letter": letter, "id": len(groups) + 1, "streets": []})
+        groups[-1]["streets"].append(s)
+    return groups
+
+
+def linked_crumbs(crumbs, site):
+    """Bez obszarów, które nie mają swojej strony (link prowadziłby do 404); bieżąca strona zostaje."""
+    return [c for c in crumbs[:-1] if site.link(c[1])] + crumbs[-1:]
+
+
 def streets_qs(site):
     return PriceStat.objects.filter(period="R24", period_end=site.until, market="all", segment="all",
                                     street__city=site.city).order_by("-n")
@@ -401,7 +449,7 @@ def area_context(area, site):
     years = sorted((ps for ps in stats if ps.period == "Y" and ps.market == "all"), key=lambda ps: ps.period_start)
     ctx = {
         "area": area, "city": city, "kind": area.kind, "site": site, "stat": s, "markets": markets, "yoy": yoy,
-        "until": site.until, "badge": site.badge(s.n), "breadcrumbs": breadcrumbs(area),
+        "until": site.until, "badge": site.badge(s.n), "breadcrumbs": linked_crumbs(breadcrumbs(area), site),
     }
     ctx["sizes"] = size_buckets(area, site, s)
     ctx["estimate"] = estimate(s, buckets=ctx["sizes"])
@@ -493,6 +541,9 @@ def area_context(area, site):
                                   "diff": diff_pct(ns[a.id].median, s.median) if a.id in ns else None}
                                  for a in neigh]
         ctx["streets"] = street_cards(site, qs)
+        if area.kind == Area.Kind.DISTRICT:
+            ctx["more_streets"] = rest_of_streets(site, qs, ctx["streets"])
+        ctx["streets_url"] = streets_path(city)
         ctx["faq"] = faq_for(area, cur, yoy)
     else:  # osiedle
         district = area.parent if area.parent and area.parent.kind == Area.Kind.DISTRICT else None
@@ -503,7 +554,10 @@ def area_context(area, site):
                 ctx["siblings"] = ranking(site, siblings, dstat.median, current_id=area.id)
                 ctx["district"] = district
                 ctx["district_stat"] = dstat
-        ctx["streets"] = street_cards(site, streets_qs(site).filter(street__main_neighbourhood=area), limit=8)
+        qs = streets_qs(site).filter(street__main_neighbourhood=area)
+        ctx["streets"] = street_cards(site, qs, limit=8)
+        ctx["more_streets"] = rest_of_streets(site, qs, ctx["streets"])
+        ctx["streets_url"] = streets_path(city)
         ctx["compare"] = compare_bars([(area.label, area.kind, s.median, "#1F4FD1", True)] + [
             (v["area"].label, v["area"].kind, v["stat"].median,
              "#9DB3E8" if i == 0 else "#C9D3E2", False) for i, v in enumerate(ctx["vs"])])
@@ -606,7 +660,8 @@ def street_context(street, site):
     refs = [a for a in (nb, ds, site.city) if a is not None]
     rs = site.r12(refs)
     ctx = {"street": street, "city": site.city, "site": site, "stat": s, "until": site.until,
-           "neighbourhood": nb, "district": ds, "breadcrumbs": breadcrumbs(street=street),
+           "neighbourhood": nb, "district": ds, "breadcrumbs": linked_crumbs(breadcrumbs(street=street), site),
+           "streets_url": streets_path(site.city),
            "fallbacks": [{"area": a, "kind": a.kind, "stat": rs.get(a.id),
                           "url": site.link(area_path(a))} for a in refs if a.id in rs]}
     if s:

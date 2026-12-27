@@ -150,6 +150,32 @@ class SitePagesTests(TestCase):
     def setUp(self):
         cache.clear()  # indeks wyszukiwarki jest w pamięci podręcznej
 
+    def test_street_index_and_crumbs(self):
+        """Spis A–Z prowadzi do każdej widocznej ulicy; okruszki pomijają obszary bez strony (dawniej link do 404)."""
+        self.client.force_login(self.staff)
+        r = self.client.get("/krakow/ulice/")
+        self.assertContains(r, 'href="/krakow/ulica/mysliwska/"')
+        self.assertContains(r, "ulice od A do Z")
+        self.assertContains(self.client.get("/krakow/osiedle/zablocie/"), 'href="/krakow/ulice/"')
+        self.assertContains(self.client.get("/krakow/ulica/mysliwska/"), 'href="/krakow/osiedle/zablocie/"')
+        Page.objects.filter(path="/krakow/osiedle/zablocie/").update(eligible=False)
+        self.assertNotContains(self.client.get("/krakow/ulica/mysliwska/"), "/krakow/osiedle/zablocie/")
+
+    def test_street_index_public_only_with_city(self):
+        with override_settings(SITE_PUBLIC=True):
+            self.assertEqual(self.client.get("/krakow/ulice/").status_code, 404)
+            self.assertNotIn(b"/ulice/", self.client.get("/sitemap.xml").content)
+            Page.objects.filter(path__in=["/krakow/", "/krakow/ulica/mysliwska/"]).update(status="approved", needs_review=False)
+            cache.clear()
+            caches["pages"].clear()  # update() omija sygnał, który czyści gotowe strony
+            self.assertContains(self.client.get("/krakow/ulice/"), "index, follow")
+            self.assertIn(b"/krakow/ulice/", self.client.get("/sitemap.xml").content)
+
+    def test_polish_order(self):
+        from .data import az_key
+        self.assertEqual(sorted(["Żabia", "Łąkowa", "Lipowa", "Zielna", "Ćwikowa", "Cicha"], key=az_key),
+                         ["Cicha", "Ćwikowa", "Lipowa", "Łąkowa", "Zielna", "Żabia"])
+
     def test_size_buckets(self):
         self.client.force_login(self.staff)
         r = self.client.get("/krakow/dzielnica/podgorze/")

@@ -1,0 +1,20 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:16px">
+    {% include "site/inc/crumbs.html" %}
+    <div class="eyebrow">Spis ulic · {{ city.label }} · Rejestr Cen Nieruchomości</div>
+    <h1 id="h1" class="h1">Ceny mieszkań {{ city.locative }} <span class="sub">– ulice od A do Z</span></h1>
+    <p class="calc-lead">{{ total|pl_int }} {{ total|plural:"ulica" }} z medianą ceny za m² z ostatnich 24 miesięcy. Są tu ulice, przy których było co najmniej {{ min_n }} transakcji.</p>
+    <div class="badge{% if until|is_stale %} old{% endif %}">{{ badge }}</div>
+  </div>
+</section>
+<nav class="jump" aria-label="Litery"><div class="wrap jump-in">{% for g in groups %}<a href="#litera-{{ g.id }}">{{ g.letter }}</a>{% endfor %}</div></nav>
+<main class="wrap main"><div class="content">
+  {% for g in groups %}<section id="litera-{{ g.id }}" class="az" aria-labelledby="az-{{ g.id }}">
+    <h2 id="az-{{ g.id }}" class="h2 sm">{{ g.letter }}</h2>
+    <ul class="az-list">{% for s in g.streets %}<li><a href="{{ s.url }}">{{ s.name }}</a><span>{{ s.median }} zł/m²</span></li>{% endfor %}</ul>
+  </section>{% endfor %}
+  {% include "site/inc/datablock.html" %}
+</div></main>
+{% endblock %}

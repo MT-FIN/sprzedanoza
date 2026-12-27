@@ -95,7 +95,7 @@
       {% if others %}<section class="sec" aria-labelledby="inne-h">
         <div class="sec-h"><div class="label">{{ sec.next }} / Okolica</div><h2 id="inne-h" class="h2 sm">Inne ulice w okolicy</h2></div>
         <div class="cards">{% for s in others %}<a class="scard" href="{{ s.url }}"><span class="t">{{ s.name }}</span><span class="v">{{ s.median }} <small>zł/m² · {{ s.n|pl_int }} {{ s.n|plural:"transakcja" }}</small></span></a>{% endfor %}</div>
-      </section>{% endif %}
+      <a class="more-link" href="{{ streets_url }}">Wszystkie ulice {{ city.locative }} od A do Z</a></section>{% endif %}
     </div>
     <aside class="aside" aria-label="Panel boczny">
       {% include "site/inc/side_panel.html" with fav_name=street.label fav_stat=stat kind_label="ulica" months=24 versus=vs.0 %}

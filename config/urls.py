@@ -46,6 +46,7 @@ urlpatterns = [
     path("raporty/<slug:slug>/", site.report_page, name="report"),
     re_path(r"^(?P<city>[a-z0-9-]+)/$", site.area_page, name="city"),
     re_path(r"^(?P<city>[a-z0-9-]+)/ranking/$", site.ranking_page, name="ranking"),
+    re_path(r"^(?P<city>[a-z0-9-]+)/ulice/$", site.streets_page, name="streets"),
     re_path(r"^(?P<city>[a-z0-9-]+)/ulica/(?P<slug>[a-z0-9-]+)/$", site.street_page, name="street"),
     re_path(r"^(?P<city>[a-z0-9-]+)/(?P<kind>dzielnica|osiedle)/(?P<slug>[a-z0-9-]+)/$", site.area_page,
             name="area"),

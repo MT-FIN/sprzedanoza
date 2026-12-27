@@ -231,3 +231,7 @@ Kod: `src/pages/buildings.py`, tabela na stronie ulicy. Włącza ją `BUILDINGS_
 - Numer z `NR_PORZ` w rejestrze, potwierdzony w PRG na tej samej ulicy. Najbliższy adres PRG się nie nadaje: we Wrocławiu numer zgadza się w ok. 50% transakcji, w Krakowie, Warszawie i Gdańsku w ok. 90%.
 - Poznań nie podaje adresów w rejestrze, więc nie ma tam tabeli.
 - Zasięg (26.12.2026): 1614 budynków przy 653 ulicach (Warszawa 662, Wrocław 369, Gdańsk 296, Kraków 287).
+
+## Spis ulic (/<miasto>/ulice/)
+
+Lista A–Z wszystkich widocznych ulic miasta (`data.street_index`), w mapie strony, widoczna razem ze stroną miasta. Osiedla i dzielnice mają pod kartami pełną listę swoich ulic. Powód: 26.12.2026 do 207 stron ulic nie prowadził żaden link. Okruszki pomijają obszary bez własnej strony.

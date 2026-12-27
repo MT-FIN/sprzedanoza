@@ -1,4 +1,7 @@
 {% load pl %}{% if streets %}<section id="ulice" class="sec" aria-labelledby="ulice-h">
   <div class="sec-h"><div class="label">{% firstof sec.next num %} / Ulice</div><h2 id="ulice-h" class="h2">{{ heading }}</h2></div>
   <div class="cards">{% for s in streets %}<a class="scard" href="{{ s.url }}"><span class="t">{{ s.name }}</span><span class="v">{{ s.median }} <small>zł/m² · {{ s.n|pl_int }} {{ s.n|plural:"transakcja" }}</small></span></a>{% endfor %}</div>
+  {% if more_streets %}<details class="az-more"><summary>Pozostałe ulice ({{ more_streets|length }})</summary>
+    <ul class="az-list">{% for s in more_streets %}<li><a href="{{ s.url }}">{{ s.name }}</a><span>{{ s.median }} zł/m²</span></li>{% endfor %}</ul></details>{% endif %}
+  {% if streets_url %}<a class="more-link" href="{{ streets_url }}">Wszystkie ulice {{ city.locative }} od A do Z</a>{% endif %}
 </section>{% endif %}

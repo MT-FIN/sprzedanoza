@@ -148,9 +148,9 @@ def area_page(request, city, kind=None, slug=None):
     if ctx is None:
         raise Http404
     if area.kind == Area.Kind.CITY:
-        title = f"Ceny mieszkań {area.label} – transakcje"
+        title = f"Ceny mieszkań {area.label} {site.until.year} – cena za m² z transakcji"
     else:
-        title = f"Ceny mieszkań {area.label}, {city_area.label} – transakcje"
+        title = f"Ceny mieszkań {area.label}, {city_area.label} – cena za m² {site.until.year}"
     ctx["meta"] = meta(request, page, title, describe(ctx["stat"], until=site.until), ctx["breadcrumbs"],
                        ctx.get("faq"))
     with_image(ctx["meta"], ctx["stat"], site.until)
@@ -176,7 +176,7 @@ def street_page(request, city, slug):
     site = data.Site(city_area, is_preview(request))
     ctx = data.street_context(street, site)
     where = f" ({street.main_district.label})" if street.part and street.main_district else ""
-    title = f"Ceny mieszkań {street.label}{where}, {city_area.label} – transakcje"
+    title = f"Ceny mieszkań {street.label}{where}, {city_area.label} – cena za m²"
     desc = describe(ctx["stat"], 24, site.until) if ctx["stat"] else (
         f"Ceny transakcyjne mieszkań w okolicy {street.label} ({city_area.label}) z aktów notarialnych.")
     ctx["meta"] = with_image(meta(request, page, title, desc, ctx["breadcrumbs"]), ctx["stat"], site.until)
@@ -189,6 +189,26 @@ def street_page(request, city, slug):
     ctx["fav_path"] = page.path
     ctx["seen"] = {"path": page.path, "name": street.label, "type": "ulica", "parent": city_area.label}
     return render(request, "site/street.html", ctx)
+
+
+@require_safe
+def streets_page(request, city):
+    """Spis ulic miasta od A do Z – widoczny razem ze stroną miasta."""
+    city_area = get_object_or_404(Area.objects.defer("geom"), kind=Area.Kind.CITY, slug=city)
+    page = get_page(request, f"/{city}/")
+    site = data.Site(city_area, is_preview(request))
+    groups = data.street_index(site)
+    if not groups:
+        raise Http404
+    path, total = data.streets_path(city_area), sum(len(g["streets"]) for g in groups)
+    crumbs = [(city_area.label, f"/{city}/"), ("Ulice", path)]
+    m = meta(request, page, "", "", crumbs)
+    m.update(title=f"Ceny mieszkań {city_area.locative} – ulice od A do Z" + SUFFIX, canonical=absolute(path),
+             description=f"Mediana ceny za m² mieszkań przy {total} ulicach {city_area.locative}, z aktów notarialnych "
+                         f"(24 mies. do {fmt_date(site.until)}). Wybierz ulicę i zobacz liczbę transakcji i rozkład cen.")
+    return render(request, "site/streets.html", {
+        "city": city_area, "groups": groups, "total": total, "until": site.until, "breadcrumbs": crumbs, "meta": m,
+        "min_n": settings.MIN_TRANSACTIONS_PER_PAGE, "site": site, "badge": f"Dane do {fmt_date(site.until)} · {site.source}"})
 
 
 @require_safe
@@ -578,6 +598,11 @@ def home(request):
                  "description": "Ile naprawdę płaci się za m² na Twoim osiedlu. Mediany cen transakcyjnych dla miast, "
                                 "dzielnic, osiedli i ulic z Rejestru Cen Nieruchomości.",
                  "canonical": absolute("/"),
+                 "jsonld": json.dumps([
+                     {"@context": "https://schema.org", "@type": "WebSite", "name": "SprzedanoZa.pl",
+                      "url": absolute("/"), "inLanguage": "pl"},
+                     {"@context": "https://schema.org", "@type": "Organization", "name": "SprzedanoZa.pl",
+                      "url": absolute("/"), "logo": absolute("/favicon-192.png")}], ensure_ascii=False),
                  "robots": "index, follow" if settings.SITE_PUBLIC else "noindex, follow"}})
 
 
@@ -755,6 +780,8 @@ def sitemap_entries():
              "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/", "/sprawdz-cene/", "/gdzie-mnie-stac/",
              "/porownaj/", "/zgadnij-cene/") + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())
     entries = [(absolute(p), None) for p in fixed]
+    entries += [(absolute(data.streets_path(c)), None) for c in data.visible_cities(False)
+                if Page.objects.filter(path__startswith=f"/{c.slug}/ulica/", status=Page.Status.APPROVED, eligible=True).exists()]
     for p in Page.objects.filter(status=Page.Status.APPROVED, eligible=True, needs_review=False).order_by("path"):
         # eligibility_checked_at zmienia się tylko wtedy, gdy aktualizacja zmieniła liczbę transakcji na stronie
         dates = [d for d in (p.content_updated_at, p.approved_at, p.eligibility_checked_at) if d]
