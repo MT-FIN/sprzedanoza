@@ -66,6 +66,7 @@
       <a href="/sprawdz-cene/">Sprawdź cenę</a>
       <a href="/zgadnij-cene/">Quiz: zgadnij cenę</a>
       <a href="/kalkulatory/">Kalkulatory</a>
+      {% if GUIDES_LINK %}<a href="/poradniki/">Poradniki</a>{% endif %}
       <a href="/metodologia/">Skąd dane</a>
     </nav>
   </header>
@@ -81,7 +82,9 @@
           <p>Rzeczywiste ceny transakcyjne mieszkań z aktów notarialnych. Pokazujemy wyłącznie dane zagregowane: mediany, kwartyle i liczby transakcji.</p>
         </div>
         <nav aria-label="Stopka">
+          {% if ABOUT_LINK %}<a href="/o-serwisie/">O serwisie</a>{% endif %}
           <a href="/metodologia/">Skąd dane i metodologia</a>
+          {% if GUIDES_LINK %}<a href="/poradniki/">Poradniki</a>{% endif %}
           <a href="/kalkulatory/rata-kredytu/">Kalkulator raty</a>
           <a href="/#miasta">Miasta</a>
           <a href="/gdzie-mnie-stac/">Gdzie mnie stać na mieszkanie?</a>

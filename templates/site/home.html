@@ -48,6 +48,7 @@
         <span class="m">Umowy głównie {{ n.docs }}</span></a>{% endfor %}</div>
       <p class="cap-13">Akty notarialne trafiają do rejestru z opóźnieniem, innym w każdym mieście.</p>
     </section>{% endif %}
+    {% if guides %}{% include "site/inc/guides.html" with num=sec.next heading="Poradniki na podstawie danych" %}{% endif %}
     {% include "site/inc/calcs.html" %}
     {% include "site/inc/datablock.html" %}
   </div>

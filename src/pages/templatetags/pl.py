@@ -23,6 +23,7 @@ WORDS = {
     "osiedle": ("osiedle", "osiedla", "osiedli"),
     "ulica": ("ulica", "ulice", "ulic"),
     "miesiąc": ("miesiąc", "miesiące", "miesięcy"),
+    "miasto": ("miasto", "miasta", "miast"),
     "rok": ("rok", "lata", "lat"),
 }
 

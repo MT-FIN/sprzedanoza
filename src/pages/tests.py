@@ -1454,3 +1454,81 @@ class IndexNowTests(TestCase):
         self.assertEqual(indexnow.urls(), [])
         with self.assertRaises(RuntimeError):
             indexnow.submit(["https://sprzedanoza.pl/"])
+
+
+class GuidesTests(TestCase):
+    """Poradniki i „O serwisie”: do publikacji tylko w podglądzie, potem publiczne z mapą strony."""
+
+    @classmethod
+    def setUpTestData(cls):
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        for i, (name, slug, med) in enumerate((("Kraków", "krakow", 15000), ("Poznań", "poznan", 12000))):
+            c = Area.objects.create(kind="miasto", name=name, slug=slug, geom=square(i * 9000, 0), dataset=ds)
+            d = Area.objects.create(kind="dzielnica", name="Nowa", slug="nowa", parent=c, city=c,
+                                    geom=square(i * 9000, 0), dataset=ds)
+            Feed.objects.create(teryt_powiat=f"126{i}", name=name, city=c, data_until=date(2026, 9, 30))
+            for path, kind, area in ((f"/{slug}/", "miasto", c), (f"/{slug}/dzielnica/nowa/", "dzielnica", d)):
+                Page.objects.create(kind=kind, path=path, area=area, status="approved", eligible=True, eligibility_n=300)
+            for a in (c, d):
+                stat(area=a, med=med, n=300)  # stat(): mieszkanie 50 m²
+                stat(area=a, med=med * 1.2, segment="size_lt35", n=40)
+                big = stat(area=a, med=med, segment="size_35_50", n=90)
+                PriceStat.objects.filter(pk=big.pk).update(median_area_m2=60, median_price=med * 70)
+                stat(area=a, med=med * .9, segment="size_70plus", n=50)
+            # +20% ogółem, wtórny −2%, bo udział nowych mieszkań wzrósł z 10% do 60%
+            stat(area=d, med=med / 1.2, n=300, until=date(2025, 9, 30), start=date(2024, 10, 1))
+            stat(area=d, med=med * .98, n=120, market="wtorny")
+            stat(area=d, med=med * 1.1, n=180, market="pierwotny")
+            stat(area=d, med=med, n=270, market="wtorny", until=date(2025, 9, 30), start=date(2024, 10, 1))
+            for until, start, prim, top in ((date(2026, 9, 30), date(2025, 10, 1), 180, 170),
+                                            (date(2025, 9, 30), date(2024, 10, 1), 30, 10)):
+                Composition.objects.create(area=d, period="R12", period_start=start, period_end=until, n=300,
+                                           n_primary=prim, n_secondary=300 - prim, n_small=40, n_large=20,
+                                           n_top_address=top, median_area_m2=50, rules_version=1)
+
+    PATHS = ("/poradniki/", "/poradniki/ile-kosztuje-kawalerka/", "/poradniki/jak-czytac-ceny-transakcyjne/",
+             "/o-serwisie/")
+
+    @override_settings(SITE_PUBLIC=True, **OPERATOR)
+    def test_unpublished_hidden(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+        from pages import guides
+        drafts = tuple(replace(g, published=None) for g in guides.GUIDES)
+        with patch.object(guides, "GUIDES", drafts), patch.object(guides, "ABOUT_PUBLISHED", None):
+            for p in self.PATHS:
+                self.assertEqual(self.client.get(p).status_code, 404, p)
+                self.assertNotContains(self.client.get("/metodologia/"), f'href="{p}"')
+                self.assertNotIn(p.encode(), self.client.get("/sitemap.xml").content)
+            self.client.force_login(get_user_model().objects.create_user("s", password="x", is_staff=True))
+            for p in self.PATHS:
+                self.assertContains(self.client.get(p), "noindex, follow")
+
+    @override_settings(SITE_PUBLIC=True, **OPERATOR)
+    def test_published(self):
+        from dataclasses import replace
+        from unittest.mock import patch
+        from pages import guides
+        day = date(2027, 1, 4)
+        with patch.object(guides, "GUIDES", tuple(replace(g, published=day) for g in guides.GUIDES)), \
+                patch.object(guides, "ABOUT_PUBLISHED", day):
+            for p in self.PATHS:
+                self.assertContains(self.client.get(p), "index, follow")
+                self.assertContains(self.client.get("/metodologia/"), 'href="/poradniki/"')
+                self.assertIn(p.encode(), self.client.get("/sitemap.xml").content)
+            self.assertContains(self.client.get("/o-serwisie/"), "Miłosz Tamulewicz")
+            r = self.client.get(self.PATHS[1])
+            self.assertContains(r, '"datePublished": "2027-01-04"')
+            self.assertContains(r, "od 720\u00a0tys. zł (Poznań) do 900\u00a0tys. zł (Kraków)")
+            self.assertContains(r, f"ok. {fmt_int(15000)} zł")  # dopłata 150 tys. za 10 m² więcej
+            r = self.client.get(self.PATHS[2])
+            self.assertContains(r, "wzrosła tam w rok o 20%")
+            self.assertContains(r, "−2,0%")
+            self.assertContains(r, "rok wcześniej 10% transakcji, a teraz 60%")
+            self.assertContains(r, "57% spod jednego adresu")
+
+    def test_no_data(self):
+        PriceStat.objects.all().delete()
+        with self.settings(DEBUG=True):
+            for p in self.PATHS[1:3]:
+                self.assertEqual(self.client.get(p).status_code, 404)

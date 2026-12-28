@@ -3,8 +3,11 @@ from datetime import date
 
 from django.conf import settings
 
+from pages import guides
+
 
 def site(request):
+    preview = settings.DEBUG or (request.user.is_authenticated and request.user.is_staff)
     return {
         "ADS_MODE": settings.ADS_MODE,
         "ADSENSE_CLIENT": settings.ADSENSE_CLIENT,
@@ -15,5 +18,8 @@ def site(request):
         "CONTACT_EMAIL": settings.CONTACT_EMAIL,
         # linki do polityki i kontaktu tylko tam, gdzie strony istnieją (zob. views.info_page)
         "INFO_PAGES": bool(settings.OPERATOR_NAME and settings.OPERATOR_ADDRESS and settings.CONTACT_EMAIL)
-        or settings.DEBUG or (request.user.is_authenticated and request.user.is_staff),
+        or preview,
+        # poradniki i „O serwisie” – linki dopiero po publikacji (pages/guides.py)
+        "GUIDES_LINK": bool(guides.visible(preview)),
+        "ABOUT_LINK": bool(preview or (guides.ABOUT_PUBLISHED and settings.OPERATOR_NAME)),
     }

@@ -17,6 +17,7 @@ Wdrożenie projektu z Claude Design (`docs/design/HANDOFF.md`, paczka `docs/desi
 | `/kalkulatory/koszty-zakupu/?cena=&rynek=pierwotny` | `site/calc_costs.html` + `calc-tools.js` | stawki w `pages/costs.py` (RULES) |
 | `/kalkulatory/oplacalnosc-najmu/?cena=` | `site/calc_rent.html` + `calc-tools.js` | mediana miasta × 50 m², czynsz z parametru `rent_example_ppm` (domyślnie 60 zł/m²) |
 | `/polityka-prywatnosci/`, `/kontakt/` | `site/privacy.html`, `site/contact.html` | dane administratora z `.env` (`OPERATOR_NAME`, `OPERATOR_ADDRESS`, `OPERATOR_ID`, `CONTACT_EMAIL`); bez nich 404 dla odwiedzających, ostrzeżenie w podglądzie |
+| `/poradniki/`, `/poradniki/<slug>/`, `/o-serwisie/` | `site/guides.html`, `site/guides/<slug>.html`, `site/about.html` | teksty w szablonach, liczby i przykłady na bieżąco z R12 (`pages/guides.py`). **Publikacja:** data w `Guide.published` / `ABOUT_PUBLISHED`, dopiero po akceptacji właściciela; bez niej strona jest tylko w podglądzie (404, bez linków i mapy strony) |
 | `/metodologia/`, `/szukaj/`, `/szukaj/podpowiedzi`, `/sitemap.xml` | | |
 
 ## Widoczność

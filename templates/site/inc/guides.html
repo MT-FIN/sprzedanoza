@@ -1,0 +1,4 @@
+<section class="sec" aria-labelledby="gd-h">
+  <div class="sec-h">{% if num %}<div class="label">{{ num }} / Poradniki</div>{% endif %}<h2 id="gd-h" class="h2">{{ heading|default:"Poradniki" }}</h2></div>
+  <div class="g-cards">{% for o in guides %}<a class="g-card" href="{{ o.path }}"><b>{{ o.title }}</b><span>{{ o.lead }}</span></a>{% endfor %}</div>
+</section>

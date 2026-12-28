@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from config.middleware import page_cache
 from geo.models import Area, Street
-from pages import buildings, afford, checker, compare, costs, data, favs, nearby, news, og, poland, quiz, rankings, streetmap
+from pages import buildings, afford, checker, compare, costs, data, favs, guides, nearby, news, og, poland, quiz, rankings, streetmap
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -574,6 +574,65 @@ def contact(request):
 
 
 @require_safe
+def about(request):
+    preview = is_preview(request)
+    if not site_open(request) or not (preview or (guides.ABOUT_PUBLISHED and operator_ready())):
+        raise Http404
+    cities = data.city_cards(preview)
+    public = settings.SITE_PUBLIC and guides.ABOUT_PUBLISHED and operator_ready()
+    return render(request, "site/about.html", {
+        "cities": cities, "total": sum(c["stat"].n for c in cities), "guides": guides.visible(preview),
+        "operator": {"name": settings.OPERATOR_NAME, "id": settings.OPERATOR_ID},
+        "operator_missing": not operator_ready(),
+        "meta": {"title": "O serwisie – skąd się wziął i kto go prowadzi" + SUFFIX,
+                 "description": "SprzedanoZa.pl pokazuje ceny mieszkań z aktów notarialnych. Kto prowadzi serwis, "
+                                "jak pracujemy z danymi i z czego się utrzymujemy.",
+                 "canonical": absolute("/o-serwisie/"), "draft": not guides.ABOUT_PUBLISHED,
+                 "robots": "index, follow" if public else "noindex, follow"}})
+
+
+# --- poradniki -----------------------------------------------------------------------------------
+
+@require_safe
+def guides_index(request):
+    items = guides.visible(is_preview(request))
+    if not site_open(request) or not items:
+        raise Http404
+    public = settings.SITE_PUBLIC and any(g.published for g in items)
+    return render(request, "site/guides.html", {
+        "guides": items, "breadcrumbs": [("Strona główna", "/"), ("Poradniki", "/poradniki/")],
+        "meta": {"title": "Poradniki o cenach mieszkań" + SUFFIX,
+                 "description": "Poradniki dla kupujących i sprzedających mieszkanie, oparte na cenach z aktów notarialnych.",
+                 "canonical": absolute("/poradniki/"), "draft": not any(g.published for g in items),
+                 "robots": "index, follow" if public else "noindex, follow"}})
+
+
+@require_safe
+def guide_page(request, slug):
+    preview = is_preview(request)
+    guide = guides.find(slug, preview) if site_open(request) else None
+    ctx = guides.context(guide, preview, {"rate": float(param("mortgage_rate_example", 7.0)), "down": MORTGAGE_DOWN,
+                                          "years": MORTGAGE_YEARS}) if guide else None
+    if ctx is None:
+        raise Http404
+    crumbs = [("Strona główna", "/"), ("Poradniki", "/poradniki/"), (guide.title, guide.path)]
+    org = {"@type": "Organization", "name": "SprzedanoZa.pl", "url": absolute("/")}
+    ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i, "name": name, "item": absolute(path)}
+        for i, (name, path) in enumerate(crumbs, 1)]}]
+    if guide.published:
+        ld.append({"@context": "https://schema.org", "@type": "Article", "headline": guide.title, "inLanguage": "pl",
+                   "description": guide.description, "datePublished": guide.published.isoformat(),
+                   "mainEntityOfPage": absolute(guide.path), "author": org, "publisher": org})
+    return render(request, guide.template, {
+        "guide": guide, "g": ctx, "breadcrumbs": crumbs, "about": preview or guides.ABOUT_PUBLISHED,
+        "other": [g for g in guides.visible(preview) if g.slug != slug],
+        "meta": {"title": guide.title + SUFFIX, "description": guide.description, "canonical": absolute(guide.path),
+                 "draft": not guide.published, "jsonld": json.dumps(ld, ensure_ascii=False).replace("</", "<\\/"),
+                 "robots": "index, follow" if settings.SITE_PUBLIC and guide.published else "noindex, follow"}})
+
+
+@require_safe
 def methodology(request):
     if not site_open(request):
         raise Http404
@@ -593,6 +652,7 @@ def home(request):
     cities = data.city_cards(is_preview(request))
     return render(request, "site/home.html", {
         "sec": data.SectionNumbers(), "cities": rankings.home_cards(cities, is_preview(request)), "poland": poland.home_map(cities), "news": news.home_cards(is_preview(request), cities),
+        "guides": guides.visible(is_preview(request)),
         "report_url": latest_report_url(request),
         "meta": {"title": "SprzedanoZa.pl – ceny mieszkań z aktów notarialnych, nie z ogłoszeń",
                  "description": "Ile naprawdę płaci się za m² na Twoim osiedlu. Mediany cen transakcyjnych dla miast, "
@@ -778,7 +838,7 @@ def sitemap_entries():
         return []
     fixed = ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/", "/kalkulatory/zdolnosc-kredytowa/",
              "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/", "/sprawdz-cene/", "/gdzie-mnie-stac/",
-             "/porownaj/", "/zgadnij-cene/") + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ())
+             "/porownaj/", "/zgadnij-cene/") + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ()) + guides.sitemap_paths()
     entries = [(absolute(p), None) for p in fixed]
     entries += [(absolute(data.streets_path(c)), None) for c in data.visible_cities(False)
                 if Page.objects.filter(path__startswith=f"/{c.slug}/ulica/", status=Page.Status.APPROVED, eligible=True).exists()]

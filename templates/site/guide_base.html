@@ -1,0 +1,20 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:16px">
+    {% include "site/inc/crumbs.html" %}
+    <div class="eyebrow">Poradnik</div>
+    <h1 id="h1" class="h1">{{ guide.title }}</h1>
+    <p class="calc-lead">{{ guide.lead }}</p>
+    <div class="badge">{% if g.until_min == g.until_max %}Dane do {{ g.until_max|pl_date }}{% else %}Dane do {{ g.until_min|pl_date }}–{{ g.until_max|pl_date }} (zależnie od miasta){% endif %}</div>
+  </div>
+</section>
+<main class="wrap main">
+  <article class="prose guide">
+    {% block guide %}{% endblock %}
+    <p class="cap-13">Opracowanie: redakcja <a href="{% if about %}/o-serwisie/{% else %}/metodologia/{% endif %}">SprzedanoZa.pl</a>.{% if guide.published %} Opublikowano {{ guide.published|pl_date }}.{% endif %} Liczby w tekście przeliczamy po każdej aktualizacji danych. Źródło: Rejestr Cen Nieruchomości (GUGiK; dla Gdańska Otwarte Dane Gdańsk), opracowanie własne. Tekst ma charakter informacyjny, nie jest poradą inwestycyjną ani wyceną.</p>
+    {% if other %}<h2 class="h2">Czytaj też</h2>
+    <ul>{% for o in other %}<li><a href="{{ o.path }}">{{ o.title }}</a></li>{% endfor %}</ul>{% endif %}
+  </article>
+</main>
+{% endblock %}

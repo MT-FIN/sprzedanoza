@@ -1,0 +1,51 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:16px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">O serwisie</span></li></ol></nav>
+    <div class="eyebrow">O serwisie</div>
+    <h1 id="h1" class="h1">Pokazujemy, za ile mieszkania naprawdę się sprzedają</h1>
+    <p class="calc-lead">Ogłoszenia mówią, ile ktoś chce dostać. My liczymy, ile kupujący faktycznie zapłacili, na podstawie aktów notarialnych.</p>
+  </div>
+</section>
+<main class="wrap main">
+  {% include "site/inc/operator_missing.html" %}
+  <div class="prose">
+    <h2 class="h2">Po co powstał ten serwis</h2>
+    <p>Od 13 lutego 2026 r. dane z Rejestru Cen Nieruchomości są bezpłatne. Każdy może je pobrać, ale to surowe pliki z setkami tysięcy rekordów. SprzedanoZa.pl zamienia je w odpowiedź na proste pytanie: ile kosztuje metr w moim mieście, dzielnicy, osiedlu i na mojej ulicy.</p>
+    {% if cities %}<p>Obejmujemy dziś {{ cities|length }} {{ cities|length|plural:"miasto" }}. Z ostatnich 12 miesięcy liczymy {{ total|pl_int }} {{ total|plural:"transakcja" }}:</p>
+    <ul>{% for c in cities %}<li>{% if c.url %}<a href="{{ c.url }}">{{ c.city.label }}</a>{% else %}{{ c.city.label }}{% endif %} – {{ c.stat.n|pl_int }} {{ c.stat.n|plural:"transakcja" }}, dane do {{ c.until|pl_date }}</li>{% endfor %}</ul>{% endif %}
+
+    <h2 class="h2">Jak pracujemy</h2>
+    <ul>
+      <li><strong>Źródło jest jedno i publiczne.</strong> Ceny pochodzą z rejestru prowadzonego przez urzędy, a nie z ogłoszeń ani ankiet.</li>
+      <li><strong>Odrzucamy to, co zniekształca obraz</strong>, na przykład sprzedaż z bonifikatą, udziały i rekordy z niewiarygodną ceną lub powierzchnią. Pełną listę zasad opisuje <a href="/metodologia/">metodologia</a>.</li>
+      <li><strong>Mówimy, gdy danych jest za mało.</strong> Statystykę pokazujemy od 10 transakcji, a osobną stronę okolicy tworzymy od 20.</li>
+      <li><strong>Chronimy prywatność.</strong> Nie publikujemy cen pojedynczych mieszkań ani adresów lokali.</li>
+      <li><strong>Aktualizujemy co tydzień.</strong> Przy liczbach podajemy datę, do której sięgają dane.</li>
+    </ul>
+
+    <h2 class="h2">Co tu znajdziesz</h2>
+    <ul>
+      <li>ceny i trendy dla miast, dzielnic, osiedli i ulic,</li>
+      <li><a href="/sprawdz-cene/">sprawdzenie ceny z ogłoszenia</a> na tle prawdziwych transakcji,</li>
+      <li>narzędzie <a href="/gdzie-mnie-stac/">Gdzie mnie stać</a> i <a href="/porownaj/">porównanie okolic</a>,</li>
+      <li><a href="/kalkulatory/">kalkulatory</a> raty, zdolności kredytowej, kosztów zakupu i najmu{% if guides %},</li>
+      <li><a href="/poradniki/">poradniki</a> oparte na tych samych danych{% endif %}.</li>
+    </ul>
+
+    <h2 class="h2">Kto prowadzi serwis</h2>
+    <p>Nazywam się <strong>Miłosz Tamulewicz</strong> i prowadzę SprzedanoZa.pl. Jestem entuzjastą rynku kredytów hipotecznych i patrzę na niego od strony klienta. Zależy mi na tym, żeby transakcje były przejrzyste.</p>
+    <p>Moją misją jest ograniczanie nadużyć wobec kupujących. Kto wie, ile naprawdę płaci się za podobne mieszkania w okolicy, temu trudniej wmówić zawyżoną cenę.</p>
+    <p>Dane administratora, adres i e-mail są na stronie <a href="/kontakt/">Kontakt</a>.</p>
+    <p>Serwis jest niezależny. Nie jesteśmy urzędem, biurem nieruchomości, bankiem ani deweloperem. Nie pośredniczymy w sprzedaży i nie wyceniamy konkretnych mieszkań.</p>
+
+    <h2 class="h2">Z czego się utrzymujemy</h2>
+    <p>Korzystanie z serwisu jest bezpłatne. Docelowo ma się utrzymywać z reklam i z linków partnerskich, na przykład do ofert kredytów. Takie treści będą oznaczone, a reklamodawcy nie mają wpływu na liczby ani na kolejność w rankingach.</p>
+
+    <h2 class="h2">Jak powstają teksty i co z błędami</h2>
+    <p>Liczby i opisy na stronach okolic tworzy nasz program bezpośrednio z danych. Przy budowie serwisu i pisaniu poradników korzystamy z narzędzi AI, a poradniki przed publikacją czyta i zatwierdza człowiek.</p>
+    <p>Rejestr zawiera pomyłki, a nam też mogą się zdarzyć. Jeśli coś się nie zgadza, <a href="/kontakt/">napisz do nas</a> i podaj adres strony. Sprawdzimy to i poprawimy.</p>
+  </div>
+</main>
+{% endblock %}

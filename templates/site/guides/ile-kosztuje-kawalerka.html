@@ -1,0 +1,51 @@
+{% extends "site/guide_base.html" %}{% load pl %}
+{% block guide %}
+<p><strong>Krótka odpowiedź:</strong> za małe mieszkanie, do 35 m², płaci się zwykle od {{ g.cheap.price|pl_amount_txt }} ({{ g.cheap.name }}) do {{ g.dear.price|pl_amount_txt }} ({{ g.dear.name }}). To mediany, czyli kwoty środkowe: połowa takich mieszkań sprzedała się taniej, a połowa drożej. Policzyliśmy je z {{ g.n|pl_int }} {{ g.n|plural:"transakcja" }} z ostatnich 12 miesięcy. To ceny z aktów notarialnych, a nie z ogłoszeń.</p>
+
+<h2 class="h2">Ceny w pięciu dużych miastach</h2>
+<div class="g-bars">{% for r in g.rows %}
+  <div class="hbar"><span>{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</span><b>{{ r.price|pl_amount_txt }}</b><div><i style="width:{{ r.w }}%;background:var(--accent)"></i></div></div>{% endfor %}
+</div>
+<div class="tbl-wrap"><table class="rtab">
+  <thead><tr><th scope="col">Miasto</th><th scope="col" class="r">Typowy metraż</th><th scope="col" class="r">Cena za m²</th><th scope="col" class="r">Wobec całego miasta</th><th scope="col" class="r">Transakcje</th></tr></thead>
+  <tbody>{% for r in g.rows %}<tr><th scope="row">{{ r.name }}</th><td class="r">{{ r.m2|pl_int }} m²</td><td class="r b">{{ r.ppm|pl_int }} zł</td><td class="r">{{ r.premium|pl_pct0 }}</td><td class="r">{{ r.n|pl_int }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="cap-13">Mieszkania do 35 m², rynek pierwotny i wtórny razem, 12 miesięcy do daty danych dla każdego miasta: {% for r in g.rows %}{{ r.name }} {{ r.until|pl_date }}{% if not forloop.last %}, {% endif %}{% endfor %}. „Wobec całego miasta” porównuje cenę metra z medianą wszystkich mieszkań.</p>
+<p>Rejestr nie ma rubryki „kawalerka”. Liczba izb bywa w nim zapisywana różnie w różnych urzędach, dlatego dzielimy mieszkania według metrażu. W grupie do 35 m² oprócz kawalerek trafiają się więc też bardzo małe mieszkania dwupokojowe.</p>
+
+{% if g.premium_all %}<h2 class="h2">Mniejsze mieszkanie, droższy metr</h2>
+<p>W każdym z tych miast metr w małym mieszkaniu kosztuje więcej niż w przeciętnym: o {{ g.premium_lo|pl_share_txt }} do {{ g.premium_hi|pl_share_txt }}. Powody są dwa. Kuchnia i łazienka kosztują podobnie w mieszkaniu 28- i 60-metrowym, a na małe lokum stać więcej kupujących, więc konkurencja jest większa.</p>
+<p>Praktyczny wniosek: nie porównuj ceny metra kawalerki ze średnią dla całej dzielnicy. W takim porównaniu każda kawalerka wyjdzie jako „za droga”. Porównuj ją z innymi małymi mieszkaniami w okolicy. Na stronach miast i dzielnic pokazujemy ceny osobno dla czterech przedziałów metrażu.</p>{% endif %}
+
+{% if g.bigger %}<h2 class="h2">Ile dopłacisz do większego mieszkania</h2>
+<p>Następny próg to mieszkania od 35 do 50 m². {% if g.bigger_cheaper %}Są droższe w całości, ale każdy dodatkowy metr kosztuje mniej niż metr w kawalerce.{% else %}Tak wygląda dopłata do większego mieszkania:{% endif %}</p>
+<div class="tbl-wrap"><table class="rtab">
+  <thead><tr><th scope="col">Miasto</th><th scope="col" class="r">35–50 m²</th><th scope="col" class="r">Dopłata</th><th scope="col" class="r">Więcej metrów</th><th scope="col" class="r">Za dodatkowy m²</th></tr></thead>
+  <tbody>{% for r in g.bigger %}<tr><th scope="row">{{ r.name }}</th><td class="r">{{ r.bigger.price|pl_amount_txt }}</td><td class="r b">{{ r.bigger.extra|pl_amount_txt }}</td><td class="r">{{ r.bigger.extra_m2|pl_int }} m²</td><td class="r">ok. {{ r.bigger.per_m2|pl_int }} zł</td></tr>{% endfor %}</tbody>
+</table></div>
+<p>To porównanie dwóch median, więc traktuj je jako rząd wielkości. Pomaga jednak w decyzji: jeśli planujesz mieszkać kilka lat i masz zdolność kredytową, sprawdź oba warianty, zanim ograniczysz się do kawalerek.</p>{% endif %}
+
+<h2 class="h2">Gdzie szukać taniej?</h2>
+<p>Różnice między dzielnicami są duże. Poniżej typowe ceny całych małych mieszkań, a nie ceny za metr.</p>
+<ul>{% for r in g.rows %}{% if r.cheap %}<li><strong>{{ r.name }}{% if r.hist %} (dawne dzielnice){% endif %}</strong> – najtaniej: {% for d in r.cheap %}{% if d.url %}<a href="{{ d.url }}">{{ d.name }}</a>{% else %}{{ d.name }}{% endif %} ({{ d.price|pl_amount_txt }}){% if not forloop.last %}, {% endif %}{% endfor %}; najdrożej: {% for d in r.dear %}{% if d.url %}<a href="{{ d.url }}">{{ d.name }}</a>{% else %}{{ d.name }}{% endif %} ({{ d.price|pl_amount_txt }}){% if not forloop.last %}, {% endif %}{% endfor %}.</li>{% endif %}{% endfor %}</ul>
+<p class="cap-13">Tylko dzielnice z co najmniej 20 sprzedanymi małymi mieszkaniami w 12 miesięcy, bez tych, w których ponad połowa wszystkich transakcji pochodzi spod jednego adresu.</p>
+<p>Niska cena ma zwykle przyczynę: starszy budynek, dalszy dojazd albo stan do remontu. Rejestr nie mówi, w jakim stanie było mieszkanie, dlatego do tańszej oferty dolicz koszt remontu i dopiero wtedy porównuj.</p>
+
+<h2 class="h2">Ile trzeba mieć na start?</h2>
+<p>Sama cena to nie wszystko. Przy kredycie potrzebujesz wkładu własnego oraz pieniędzy na podatek, notariusza i sąd. Przykład dla typowej ceny z tabeli powyżej przy zakupie na rynku wtórnym, z wkładem {{ g.down }}%, kredytem na {{ g.years }} lat i oprocentowaniem {{ g.rate|pl_dec }}%:</p>
+<div class="tbl-wrap"><table class="rtab">
+  <thead><tr><th scope="col">Miasto</th><th scope="col" class="r">Wkład własny</th><th scope="col" class="r">Koszty zakupu</th><th scope="col" class="r">Razem na start</th><th scope="col" class="r">Rata</th></tr></thead>
+  <tbody>{% for r in g.rows %}<tr><th scope="row">{{ r.name }}</th><td class="r">{{ r.down|pl_amount_txt }}</td><td class="r">{{ r.buy|pl_amount_txt }}</td><td class="r b">{{ r.cash|pl_amount_txt }}</td><td class="r">ok. {{ r.inst|pl_int }} zł</td></tr>{% endfor %}</tbody>
+</table></div>
+<p class="cap-13">Koszty zakupu obejmują PCC 2%, notariusza i opłaty sądowe, bez pośrednika i remontu. Oprocentowanie jest przykładowe, a nie ofertą banku.</p>
+<p>Jeśli to Twoje pierwsze mieszkanie, możesz być zwolniony z PCC, a wtedy koszty wyraźnie spadają. Policz to dla siebie: <a href="/kalkulatory/koszty-zakupu/">koszty zakupu</a>, <a href="/kalkulatory/rata-kredytu/">rata kredytu</a>, <a href="/kalkulatory/zdolnosc-kredytowa/">zdolność kredytowa</a>. Kupujesz pod wynajem? Zobacz <a href="/kalkulatory/oplacalnosc-najmu/">opłacalność najmu</a>.</p>
+
+<h2 class="h2">Zanim złożysz ofertę</h2>
+<ul>
+  <li>Porównaj cenę z małymi mieszkaniami w tej samej dzielnicy, a nie z medianą miasta.</li>
+  <li>Sprawdź, czy cena z ogłoszenia obejmuje komórkę lokatorską i miejsce postojowe.</li>
+  <li>Zapytaj o wysokość czynszu administracyjnego i o planowane remonty budynku.</li>
+  <li>Policz cenę po remoncie, a nie przed nim.</li>
+  <li>Wpisz metraż i cenę do narzędzia <a href="/sprawdz-cene/">Sprawdź cenę</a>. Pokaże, jak oferta wypada na tle prawdziwych transakcji.</li>
+</ul>
+{% endblock %}

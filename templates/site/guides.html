@@ -1,0 +1,12 @@
+{% extends "site/base.html" %}
+{% block body %}
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:16px">
+    {% include "site/inc/crumbs.html" %}
+    <div class="eyebrow">Poradniki</div>
+    <h1 id="h1" class="h1">Poradniki o cenach mieszkań</h1>
+    <p class="calc-lead">Krótkie teksty oparte na cenach z aktów notarialnych. Liczby aktualizują się razem z danymi.</p>
+  </div>
+</section>
+<main class="wrap main">{% include "site/inc/guides.html" with heading="Wszystkie poradniki" %}</main>
+{% endblock %}

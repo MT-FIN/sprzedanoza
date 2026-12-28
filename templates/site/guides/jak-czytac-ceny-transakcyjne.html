@@ -1,0 +1,53 @@
+{% extends "site/guide_base.html" %}{% load pl %}
+{% block guide %}
+<p>Cena w ogłoszeniu to kwota, którą sprzedający chciałby dostać. Cena w akcie notarialnym to kwota, na którą obie strony się zgodziły. Tę drugą zapisuje państwowy Rejestr Cen Nieruchomości i to na niej opieramy cały serwis.</p>
+<p>Dane z aktów są pewniejsze, ale też łatwo je źle odczytać. Oto pięć rzeczy, które najczęściej mylą, z przykładami z naszych danych.</p>
+
+<h2 class="h2">1. Akt pokazuje przeszłość, ogłoszenie – oczekiwania</h2>
+<p>Zanim akt trafi do rejestru, mija od kilku tygodni do kilku miesięcy. Dziś najświeższe pełne dane mamy {% if g.until_min == g.until_max %}do {{ g.until_max|pl_date }}{% else %}od {{ g.until_min|pl_date }} do {{ g.until_max|pl_date }}, zależnie od miasta{% endif %}. Gdy ceny szybko się zmieniają, ogłoszenia zareagują wcześniej.</p>
+<p>Różnica między ogłoszeniem a aktem nie musi oznaczać udanych negocjacji. Zbyt drogie oferty zwykle dłużej czekają na kupca, więc przeglądając serwisy, widzisz ich więcej, niż naprawdę się sprzedaje.</p>
+
+<h2 class="h2">2. Mediana to nie średnia</h2>
+<p>Mediana to cena środkowa: połowa mieszkań była tańsza, połowa droższa. Średnią potrafi podnieść kilkanaście luksusowych apartamentów, medianę – prawie wcale.{% if g.mean_higher %} We wszystkich miastach, które śledzimy, średnia jest wyższa od mediany. Największa różnica: {{ g.widest.name }}, {{ g.widest.diff|pl_int }} zł na metrze.{% endif %}</p>
+<div class="tbl-wrap"><table class="rtab">
+  <thead><tr><th scope="col">Miasto</th><th scope="col" class="r">Mediana zł/m²</th><th scope="col" class="r">Średnia zł/m²</th><th scope="col" class="r">Różnica</th></tr></thead>
+  <tbody>{% for r in g.rows %}<tr><th scope="row">{% if r.url %}<a href="{{ r.url }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</th><td class="r b">{{ r.median|pl_int }}</td><td class="r">{{ r.mean|pl_int }}</td><td class="r">{{ r.diff|pl_int }}</td></tr>{% endfor %}</tbody>
+</table></div>
+<p>Jeśli dwa źródła podają różne ceny dla tego samego miasta, najpierw sprawdź, czy oba mówią o medianie.</p>
+
+<h2 class="h2">3. Cena potrafi „wzrosnąć”, choć nic nie podrożało</h2>
+{% if g.mix %}<p>Przykład: <a href="{{ g.mix.url }}">{{ g.mix.name }}</a> ({{ g.mix.city }}). Mediana wszystkich transakcji wzrosła tam w rok o {{ g.mix.yoy|pl_share_txt }}. W tym samym czasie na rynku wtórnym zmieniła się o {{ g.mix.sec_yoy|pl_pct }}.</p>
+<p>Zmienił się skład sprzedaży. Nowe mieszkania od deweloperów stanowiły rok wcześniej {{ g.mix.was|pl_share }} transakcji, a teraz {{ g.mix.now|pl_share }}. Są droższe, więc podniosły medianę. Właściciel starszego mieszkania w tej okolicy nie ma więc powodu, by liczyć na wzrost o {{ g.mix.yoy|pl_share_txt }}.</p>
+{% else %}<p>Gdy w okolicy oddano nowe osiedle, w danych przybywa droższych mieszkań i mediana rośnie, nawet jeśli starsze mieszkania kosztują tyle samo co rok wcześniej.</p>{% endif %}
+<p>Dlatego zmianę cen w dzielnicach i osiedlach najlepiej czytać dla rynku wtórnego. Tak robimy w naszych rankingach.</p>
+
+<h2 class="h2">4. Cena z aktu od dewelopera bywa sprzed dwóch lat</h2>
+<p>Kupując mieszkanie w budowie, cenę ustala się w umowie deweloperskiej. Akt przenoszący własność, który trafia do rejestru, podpisuje się po zakończeniu budowy, często rok do trzech lat później. Cena z rynku pierwotnego mówi więc, ile płacono wtedy, a nie ile deweloper chce dziś.</p>
+{% if g.single %}<p>Do tego dochodzi skala. Jedna duża inwestycja potrafi zdominować dane: <a href="{{ g.single.url }}">{{ g.single.name }}</a> ({{ g.single.city }}) ma w ostatnim roku {{ g.single.n|pl_int }} {{ g.single.n|plural:"transakcja" }}, z czego {{ g.single.share|pl_share }} spod jednego adresu. Mediana opisuje tam głównie jeden budynek lub jedno osiedle, a nie całą okolicę. Takie miejsca oznaczamy na stronach i w rankingach.</p>{% endif %}
+
+<h2 class="h2">5. Małe mieszkanie ma droższy metr</h2>
+<p>Cena za metr spada wraz z metrażem. Porównanie kawalerki z medianą całej dzielnicy prawie zawsze pokaże, że jest droga.</p>
+{% if g.sizes %}<div class="tbl-wrap"><table class="rtab">
+  <thead><tr><th scope="col">Miasto</th><th scope="col" class="r">do 35 m²</th><th scope="col" class="r">70 m² i więcej</th></tr></thead>
+  <tbody>{% for r in g.sizes %}<tr><th scope="row">{{ r.name }}</th><td class="r">{{ r.small|pl_int }} zł/m²</td><td class="r">{{ r.large|pl_int }} zł/m²</td></tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+
+{% if g.ad %}<h2 class="h2">Jak sprawdzić ogłoszenie krok po kroku</h2>
+<p>Załóżmy, że oglądasz mieszkanie {{ g.ad.m2 }} m² za {{ g.ad.price|pl_int }} zł. Ogłoszenie jest wymyślone, ale dane o okolicy prawdziwe: {{ g.ad.city }}, <a href="{{ g.ad.url }}">{{ g.ad.name }}</a>.</p>
+<ol>
+  <li><strong>Policz cenę za metr.</strong> {{ g.ad.price|pl_int }} zł podzielone przez {{ g.ad.m2 }} m² to {{ g.ad.ppm|pl_int }} zł/m².</li>
+  <li><strong>Znajdź medianę dla podobnego metrażu.</strong> Dla mieszkań {{ g.ad.bucket }} wynosi {{ g.ad.stat.median|pl_int }} zł/m² ({{ g.ad.stat.n|pl_int }} {{ g.ad.stat.n|plural:"transakcja" }}). Oferta jest droższa o {{ g.ad.over|pl_share_txt }}.</li>
+  <li><strong>Sprawdź, gdzie leży połowa transakcji.</strong> Tu między {{ g.ad.stat.q1|pl_int }} a {{ g.ad.stat.q3|pl_int }} zł/m². Oferta jest powyżej tego przedziału, czyli kosztuje więcej niż ok. trzy czwarte podobnych mieszkań.</li>
+  <li><strong>Poszukaj powodu.</strong> Nowy budynek, wysoki standard, taras albo miejsce postojowe w cenie mogą to uzasadniać. Jeśli mieszkanie jest do remontu, cena wygląda na zawyżoną.</li>
+  <li><strong>Przygotuj się do rozmowy.</strong> Przy medianie takie mieszkanie kosztowałoby ok. {{ g.ad.typical|pl_amount_txt }}. To dobry punkt odniesienia, ale nie dowód, że sprzedający się zgodzi.</li>
+</ol>
+<p>To samo zrobi za Ciebie narzędzie <a href="/sprawdz-cene/">Sprawdź cenę</a>: podajesz miejsce, metraż i kwotę.</p>{% endif %}
+
+<h2 class="h2">Czego nie ma w danych</h2>
+<ul>
+  <li><strong>Stanu mieszkania.</strong> Nie wiadomo, czy było po remoncie, czy do generalnego remontu.</li>
+  <li><strong>Widoku, hałasu, ekspozycji.</strong> To potrafi mocno zmienić cenę w tym samym budynku.</li>
+  <li><strong>Okoliczności sprzedaży.</strong> Pośpiech sprzedającego albo transakcja w rodzinie mogą obniżyć cenę, a w rejestrze tego nie widać.</li>
+</ul>
+<p>Dlatego mediana jest punktem wyjścia, a nie wyceną konkretnego lokalu. Dokładny opis tego, które transakcje liczymy, a które odrzucamy, jest w <a href="/metodologia/">metodologii</a>.</p>
+{% endblock %}
