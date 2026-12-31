@@ -21,7 +21,7 @@ Wszystko jest gotowe: `deploy/update_offers.sh`, usługa i timer `sprzedanoza-of
 4. Dodać `sprzedanoza-offers.timer` do obu linii systemctl w `deploy/deploy.sh` i wdrożyć dwa razy (za pierwszym działa jeszcze stary skrypt). Timer z `Persistent=true` może ruszyć od razu.
 
 ### Powrót na komputer
-1. Na serwerze `systemctl disable --now sprzedanoza-offers.timer`, usunąć go z `deploy/deploy.sh`.
+1. Usunąć timer z `deploy/deploy.sh`, wdrożyć i dopiero potem na serwerze `systemctl disable --now sprzedanoza-offers.timer` (podczas pierwszego wdrożenia działa jeszcze stary skrypt i włącza timer z powrotem).
 2. Jeśli serwer zebrał coś nowego: `export_offers` na serwerze i `import_offers` lokalnie.
 3. `Enable-ScheduledTask -TaskName "SprzedanoZa - ceny ofertowe"`.
 
