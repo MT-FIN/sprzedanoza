@@ -1,0 +1,43 @@
+{% load pl %}{# Menu główne: jedna struktura na komputer (panele po najechaniu lub kliknięciu) i telefon (rozwijane grupy). Obsługa: site.js. #}
+{% with m=MENU %}<nav class="nav" id="mnav" aria-label="Główna" data-nav>
+  <div class="nv{% if m.active == 'cities' %} on{% endif %}">
+    <button type="button" class="nv-b" aria-expanded="false" aria-controls="nv-ceny">Ceny mieszkań{% include "site/inc/menu_caret.svg" %}</button>
+    <div class="nv-p nv-wide" id="nv-ceny">
+      <ul class="nv-c">
+        {% for c in m.cities %}<li><a class="c" href="{{ c.url }}"><b>{{ c.name }}</b><span>{{ c.median|pl_int }} zł/m²</span></a>
+          {% if c.ranking %}<a class="s" href="{{ c.ranking }}">Ranking<span class="sr-only"> okolic: {{ c.name }}</span></a>{% endif %}
+          {% if c.streets %}<a class="s" href="{{ c.streets }}">Ulice<span class="sr-only">: {{ c.name }}</span></a>{% endif %}</li>{% endfor %}
+      </ul>
+      <a class="nv-all" href="/#mapa">Zobacz miasta na mapie Polski {% include "site/inc/arrow.svg" %}</a>
+    </div>
+  </div>
+  <div class="nv{% if m.active == 'tools' %} on{% endif %}">
+    <button type="button" class="nv-b" aria-expanded="false" aria-controls="nv-narz">Narzędzia{% include "site/inc/menu_caret.svg" %}</button>
+    <div class="nv-p" id="nv-narz">
+      <a class="mi" href="/sprawdz-cene/">{% include "site/inc/menu_icon.html" with i="cena" only %}<b>Sprawdź cenę</b><span>Czy cena z ogłoszenia jest typowa</span></a>
+      <a class="mi" href="/gdzie-mnie-stac/">{% include "site/inc/menu_icon.html" with i="stac" only %}<b>Gdzie mnie stać?</b><span>Dzielnice w Twoim budżecie na mapie</span></a>
+      <a class="mi" href="/porownaj/">{% include "site/inc/menu_icon.html" with i="porownaj" only %}<b>Porównaj okolice</b><span>Do czterech miejsc obok siebie</span></a>
+      <a class="mi" href="/zgadnij-cene/">{% include "site/inc/menu_icon.html" with i="quiz" only %}<b>Quiz: zgadnij cenę</b><span>Sprawdź, jak dobrze znasz swoje miasto</span></a>
+    </div>
+  </div>
+  <div class="nv{% if m.active == 'calc' %} on{% endif %}">
+    <button type="button" class="nv-b" aria-expanded="false" aria-controls="nv-kalk">Kalkulatory{% include "site/inc/menu_caret.svg" %}</button>
+    <div class="nv-p nv-r" id="nv-kalk">
+      <a class="mi" href="/kalkulatory/rata-kredytu/">{% include "site/inc/calc_icon.html" with i="rata" only %}<b>Rata kredytu</b><span>Rata, odsetki i łączny koszt</span></a>
+      <a class="mi" href="/kalkulatory/zdolnosc-kredytowa/">{% include "site/inc/calc_icon.html" with i="zdolnosc" only %}<b>Zdolność kredytowa</b><span>Ile pożyczysz i ile m² za to kupisz</span></a>
+      <a class="mi" href="/kalkulatory/koszty-zakupu/">{% include "site/inc/calc_icon.html" with i="koszty" only %}<b>Koszty zakupu</b><span>Podatek, notariusz, wpisy, prowizja</span></a>
+      <a class="mi" href="/kalkulatory/oplacalnosc-najmu/">{% include "site/inc/calc_icon.html" with i="najem" only %}<b>Opłacalność najmu</b><span>Rentowność i okres zwrotu</span></a>
+    </div>
+  </div>
+  <div class="nv{% if m.active == 'know' %} on{% endif %}">
+    <button type="button" class="nv-b" aria-expanded="false" aria-controls="nv-wiedza">Wiedza{% include "site/inc/menu_caret.svg" %}</button>
+    <div class="nv-p nv-r" id="nv-wiedza">
+      {% if GUIDES_LINK %}<a class="mi" href="/poradniki/">{% include "site/inc/menu_icon.html" with i="poradnik" only %}<b>Poradniki</b><span>Kupowanie mieszkania na liczbach</span></a>{% endif %}
+      {% if m.report %}<a class="mi" href="{{ m.report }}">{% include "site/inc/menu_icon.html" with i="raport" only %}<b>Raport cen mieszkań</b><span>Porównanie miast, dzielnic i metraży</span></a>{% endif %}
+      <a class="mi" href="/metodologia/">{% include "site/inc/menu_icon.html" with i="dane" only %}<b>Skąd dane</b><span>Rejestr cen i sposób liczenia</span></a>
+      {% if ABOUT_LINK %}<a class="mi" href="/o-serwisie/">{% include "site/inc/menu_icon.html" with i="osoba" only %}<b>O serwisie</b><span>Kto go prowadzi i po co</span></a>{% endif %}
+    </div>
+  </div>
+  <a class="nv-cta" href="/sprawdz-cene/">Sprawdź cenę</a>
+  <a href="/moje-okolice/" class="fav-nav" title="Moje okolice"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg><span class="fav-t">Moje okolice</span><span class="fav-n" data-fav-count hidden></span></a>
+</nav>{% endwith %}

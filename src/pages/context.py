@@ -3,12 +3,14 @@ from datetime import date
 
 from django.conf import settings
 
-from pages import guides
+from pages import guides, menu
 
 
 def site(request):
     preview = settings.DEBUG or (request.user.is_authenticated and request.user.is_staff)
     return {
+        # funkcja: zapytania dopiero, gdy szablon naprawdę rysuje nagłówek
+        "MENU": lambda: menu.menu(request.path, preview),
         "ADS_MODE": settings.ADS_MODE,
         "ADSENSE_CLIENT": settings.ADSENSE_CLIENT,
         "PARTNER_MORTGAGE_URL": settings.PARTNER_MORTGAGE_URL,

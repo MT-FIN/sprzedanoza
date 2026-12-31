@@ -1128,7 +1128,8 @@ class RankingReportTests(TestCase):
         r = self.client.get(report.path)
         self.assertContains(r, "Ceny mieszkań w 1 mieście – raport, grudzień 2026")
         self.assertContains(r, "15\u00a0000")  # liczba z chwili wydania, nie z bieżącej statystyki
-        self.assertNotContains(r, "99\u00a0999")
+        report_html = r.content.decode().split("</header>", 1)[1]  # w menu nad raportem jest cena bieżąca
+        self.assertNotIn("99\u00a0999", report_html)
         self.assertContains(r, "Jak cytować")
         # sortowanie, wybór miast i dane do przerysowania wykresu (interact.js)
         self.assertContains(r, 'id="miasta-t" data-sortable')
@@ -1532,3 +1533,44 @@ class GuidesTests(TestCase):
         with self.settings(DEBUG=True):
             for p in self.PATHS[1:3]:
                 self.assertEqual(self.client.get(p).status_code, 404)
+
+
+class MenuTests(TestCase):
+    """Rozwijane menu: tylko widoczne miasta i strony, podświetlona grupa, odświeżenie po zatwierdzeniu."""
+
+    @classmethod
+    def setUpTestData(cls):
+        ds = Dataset.objects.create(code="t", name="t", licence="x", attribution="x", publication_allowed=True)
+        for i, (name, slug, status) in enumerate((("Kraków", "krakow", "approved"), ("Poznań", "poznan", "draft"))):
+            c = Area.objects.create(kind="miasto", name=name, slug=slug, geom=square(i * 9000, 0), dataset=ds)
+            Feed.objects.create(teryt_powiat=f"126{i}", name=name, city=c, data_until=date(2026, 9, 30))
+            Page.objects.create(kind="miasto", path=f"/{slug}/", area=c, status=status, eligible=True, eligibility_n=300)
+            stat(area=c, med=15000, n=300)
+
+    def nav(self, path):
+        html = self.client.get(path).content.decode()
+        return html[html.index("data-nav"):].split("</nav>")[0]
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_public(self):
+        nav = self.nav("/kalkulatory/koszty-zakupu/")
+        self.assertIn('href="/krakow/"', nav)
+        self.assertNotIn("poznan", nav)  # szkic
+        self.assertNotIn("/krakow/ranking/", nav)  # nie ma takiej strony
+        self.assertNotIn("/krakow/ulice/", nav)
+        self.assertNotIn("/raporty/", nav)
+        for p in ("rata-kredytu", "zdolnosc-kredytowa", "koszty-zakupu", "oplacalnosc-najmu"):
+            self.assertIn(f'href="/kalkulatory/{p}/"', nav)
+        for path, panel in (("/kalkulatory/koszty-zakupu/", "nv-kalk"), ("/krakow/", "nv-ceny"),
+                            ("/metodologia/", "nv-wiedza"), ("/sprawdz-cene/", "nv-narz")):
+            nav = self.nav(path)
+            self.assertEqual(nav.count('class="nv on"'), 1, path)
+            self.assertIn(panel, nav.split('class="nv on"')[1].split('class="nv-p')[0], path)
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_refreshed_after_approval(self):
+        self.assertNotIn("poznan", self.nav("/metodologia/"))
+        page = Page.objects.get(path="/poznan/")
+        page.status = "approved"
+        page.save()
+        self.assertIn('href="/poznan/"', self.nav("/metodologia/"))

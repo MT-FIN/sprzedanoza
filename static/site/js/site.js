@@ -17,12 +17,60 @@
   }
   function press(buttons, on) { buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === on ? 'true' : 'false'); }); }
 
-  /* menu mobilne */
-  var menuBtn = $('[data-menu]'), mnav = $('#mnav');
-  if (menuBtn && mnav) menuBtn.addEventListener('click', function () {
-    var open = mnav.classList.toggle('open');
-    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
+  /* menu główne: komputer – panele po najechaniu myszą, kliknięciu lub z klawiatury; telefon – rozwijane grupy */
+  var menuBtn = $('[data-menu]'), nav = $('[data-nav]');
+  if (nav) (function () {
+    var groups = $$('.nv', nav), wide = window.matchMedia('(min-width: 760px)'), timer = null, hovered = null;
+    nav.setAttribute('data-js', '');
+    function set(g, open) {
+      g.classList.toggle('open', open);
+      $('.nv-b', g).setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!open && hovered === g) hovered = null;
+    }
+    function closeAll(but) { clearTimeout(timer); groups.forEach(function (g) { if (g !== but) set(g, false); }); }
+    groups.forEach(function (g) {
+      var btn = $('.nv-b', g);
+      btn.addEventListener('click', function () {
+        clearTimeout(timer);
+        var open = !g.classList.contains('open') || hovered === g;  // klik tuż po najechaniu zostawia panel otwarty
+        if (wide.matches) closeAll(g);
+        set(g, open);
+        hovered = null;
+      });
+      g.addEventListener('pointerenter', function (e) {
+        if (e.pointerType !== 'mouse' || !wide.matches) return;
+        clearTimeout(timer);
+        var other = groups.some(function (x) { return x !== g && x.classList.contains('open'); });
+        timer = setTimeout(function () {
+          if (g.classList.contains('open')) return;
+          closeAll(g); set(g, true); hovered = g;
+        }, other ? 60 : 120);  // sam przejazd kursorem nad paskiem nie otwiera panelu
+      });
+      g.addEventListener('pointerleave', function (e) {
+        if (e.pointerType !== 'mouse' || !wide.matches) return;
+        clearTimeout(timer);
+        timer = setTimeout(function () { set(g, false); }, 280);
+      });
+      g.addEventListener('focusout', function (e) {
+        if (wide.matches && e.relatedTarget && !g.contains(e.relatedTarget)) set(g, false);
+      });
+    });
+    function toggle(open) {
+      nav.classList.toggle('open', open);
+      if (menuBtn) menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    if (menuBtn) menuBtn.addEventListener('click', function () { toggle(!nav.classList.contains('open')); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var g = groups.filter(function (x) { return x.classList.contains('open'); })[0];
+      if (g) { var inside = g.contains(document.activeElement); set(g, false); if (inside) $('.nv-b', g).focus(); }
+      else if (nav.classList.contains('open')) { toggle(false); menuBtn.focus(); }
+    });
+    document.addEventListener('click', function (e) { if (wide.matches && !nav.contains(e.target)) closeAll(); });
+    /* link do miejsca na tej samej stronie (/#miasta) nie przeładowuje jej – menu trzeba zamknąć */
+    nav.addEventListener('click', function (e) { if (e.target.closest('a')) { closeAll(); toggle(false); } });
+    wide.addEventListener('change', function () { closeAll(); toggle(false); });
+  })();
 
   /* „Ostatnio oglądane” – tylko w tej przeglądarce (localStorage): [{url, name, type, parent}], najnowsze na początku */
   var SEEN = 'sz-ostatnie', SEEN_MAX = 6, SEEN_SHOW = 4;

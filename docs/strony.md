@@ -236,3 +236,9 @@ Kod: `src/pages/buildings.py`, tabela na stronie ulicy. Włącza ją `BUILDINGS_
 ## Spis ulic (/<miasto>/ulice/)
 
 Lista A–Z wszystkich widocznych ulic miasta (`data.street_index`), w mapie strony, widoczna razem ze stroną miasta. Osiedla i dzielnice mają pod kartami pełną listę swoich ulic. Powód: 26.12.2026 do 207 stron ulic nie prowadził żaden link. Okruszki pomijają obszary bez własnej strony.
+
+## Menu główne (31.12.2026)
+`inc/menu.html` – jedna struktura na komputer i telefon: Ceny mieszkań (miasta z medianą, ranking, ulice), Narzędzia, Kalkulatory, Wiedza, przycisk „Sprawdź cenę” i gwiazdka „Moje okolice”.
+- **Dane:** `pages/menu.py`, zmienna `MENU` w `context.py`. Tylko widoczne miasta i strony; wynik leży w pamięci stron, więc odświeża go ta sama aktualizacja lub zatwierdzenie strony. Podgląd liczy je za każdym razem.
+- **Podświetlenie grupy:** `SECTIONS` w `pages/menu.py`. Nowe narzędzie lub dział trzeba dopisać tam i w `inc/menu.html`.
+- **Zachowanie** (`site.js`): od 760 px panel otwiera najechanie myszą (z krótkim opóźnieniem), kliknięcie lub klawiatura; Escape zamyka. Poniżej 760 px grupy rozwija dotknięcie. Bez JS działa samo najechanie.
