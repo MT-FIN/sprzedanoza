@@ -36,9 +36,10 @@ button { font: inherit; }
   border: 1px solid rgba(255,255,255,.18); border-radius: 10px; background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
 .search { order: 2; flex: 1 1 240px; max-width: 520px; margin: 0; position: relative; }
 .search-ico { position: absolute; left: 14px; top: 13px; }
-.search input { width: 100%; height: 44px; padding: 0 56px 0 42px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px;
+.search input { width: 100%; height: 44px; padding: 0 40px 0 42px; border: 1px solid rgba(255,255,255,.18); border-radius: 10px;
   font: inherit; font-size: 15px; color: #fff; background: rgba(255,255,255,.07); -webkit-appearance: none; appearance: none; }
 .search input::placeholder { color: var(--on-dark-4); }
+.search input:placeholder-shown { text-overflow: ellipsis; }
 .search input:focus { outline: 2px solid var(--accent-light); outline-offset: 1px; }
 .search kbd { position: absolute; right: 10px; top: 11px; font-family: var(--mono); font-size: 11px; color: var(--on-dark-4);
   border: 1px solid rgba(255,255,255,.18); border-radius: 4px; padding: 2px 6px; }
@@ -84,6 +85,10 @@ button { font: inherit; }
   .nv-c li + li { border-top: 1px solid var(--line-soft); }
   .nv-all { border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
 }
+/* jeden wiersz także z licznikiem przy gwiazdce: ustępuje wyszukiwarka, nie menu */
+@media (min-width: 1180px) { .hdr-in { flex-wrap: nowrap; column-gap: 20px; } .logo, .nav { flex: none; } .search { flex: 1 1 0; min-width: 0; } }
+/* węziej: świadomie dwa wiersze – logo z wyszukiwarką na całą szerokość, pod nimi menu od lewej */
+@media (min-width: 760px) and (max-width: 1179.98px) { .search { max-width: none; } .nav { flex: 0 0 100%; margin-left: 0; } .nv:first-child { margin-left: -10px; } .nv-cta { margin-left: auto; } }
 @media (max-width: 759.98px) {
   .search { flex-basis: 100%; max-width: none; }
   .nav { display: none; flex: 0 0 calc(100% + 40px); margin: 0 -20px -12px; padding: 4px 20px 16px; border-top: 1px solid rgba(255,255,255,.08); }
