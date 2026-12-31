@@ -1,4 +1,4 @@
-"""Codzienne pobieranie cen ofertowych (na serwerze timer sprzedanoza-offers).
+"""Codzienne pobieranie cen ofertowych (scripts/offers/daily.sh, a po odblokowaniu serwera timer sprzedanoza-offers).
 
 1. raz w tygodniu odświeża listę deweloperów, 2. wczytuje cenniki każdego zbioru z ofertami w naszych miastach: wszystkie
 dni od ostatniego wczytania, a przy pierwszym razie od settings.OFFERS_HISTORY_FROM, 3. sprawdza porcję zbiorów jeszcze nieznanych (najpierw firmy z siedzibą na miejscu) – tak znajdujemy

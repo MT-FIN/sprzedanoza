@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Codzienne ceny ofertowe: pobranie na tym komputerze (WSL) i wysłanie na serwer. Uruchamia Harmonogram zadań Windows
-# (scripts/offers/install_task.ps1) przez Git Bash. Od 31.12.2026 WYŁĄCZONE: pobiera serwer, to tylko rezerwa.
-# Uwaga: zastępuje oferty na serwerze lokalnymi – przed użyciem docs/ceny-ofertowe.md, „Powrót na komputer”.
+# (scripts/offers/install_task.ps1) przez Git Bash, bo gov.pl blokuje połączenia z serwera – docs/ceny-ofertowe.md.
+# Uwaga: zastępuje oferty na serwerze lokalnymi. Gdy pobiera serwer, to zadanie musi być wyłączone.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p data/raw/offers
