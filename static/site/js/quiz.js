@@ -52,6 +52,8 @@
   var store = {}, seen = {}, mode, rounds = [], at = 0, turn = 0, friend = null;
   var nameB = $('[data-name-b]'), make = $('[data-make]'), makeErr = $('[data-make-err]');
   var side = rematch && D.role(rematch.code), rival = side ? rematch[side === 'a' ? 'b' : 'a'] : '';  // przeciwnik w rewanżu
+  var inMatch = side === 'b' && rematch.match;  // następne starcie trwającego meczu
+  var label = duel ? root.dataset.match ? 'Mecz · starcie ' + root.dataset.match : 'Pojedynek' : inMatch ? 'Mecz · starcie ' + inMatch.next_leg : 'Quiz';
 
   function load(slug) {
     if (!store[slug]) {
@@ -165,7 +167,7 @@
     go.disabled = true; err.hidden = true;
     var r = radios[slugs.indexOf(m)];
     r.checked = true;
-    document.querySelectorAll('[data-eyebrow]').forEach(function (e) { e.textContent = (duel ? 'Pojedynek · ' : 'Quiz · ') + r.dataset.name; });
+    document.querySelectorAll('[data-eyebrow]').forEach(function (e) { e.textContent = label + ' · ' + r.dataset.name; });
     if (!duel) $('[data-start-h]').textContent = 'Myślisz, że znasz ceny ' + r.dataset.loc + '?';
     return Promise.all((m === MIX ? cities : [m]).map(load)).then(function (sets) {
       if (my !== turn) return;  // w międzyczasie wybrano inne miasto
@@ -194,7 +196,8 @@
     var f = $('[data-friend]');
     if (rival) {
       f.hidden = false;
-      f.textContent = 'Rewanż. Zagraj nowe okolice, a potem wyślij link: ' + rival + ' dostanie te same.';
+      f.textContent = inMatch ? rematch.match.text + ', gracie do ' + inMatch.target + ' wygranych. Zagraj nowe okolice i wyślij link: ' + rival + ' dostanie te same.' :
+        'Rewanż. Zagraj nowe okolice, a potem wyślij link: ' + rival + ' dostanie te same.';
       return;
     }
     f.hidden = !friend;
@@ -207,7 +210,7 @@
   }
   function fail(box, e) { box.textContent = e.message; box.hidden = false; }
   go.addEventListener('click', function () {
-    if (!duel) return begin();
+    if (!nameB) return begin();  // zwykła gra albo kolejne starcie z ustalonym pseudonimem
     err.hidden = true; go.disabled = true;
     D.post('/zgadnij-cene/pseudonim', { imie: nameB.value }).then(function (j) { nameB.value = D.name(j.imie); begin(); }, function (e) { fail(err, e); nameB.focus(); })
       .then(function () { go.disabled = false; });
@@ -299,7 +302,7 @@
   function send() {
     var box = $('[data-send-err]');
     nextB.disabled = true; box.hidden = true;
-    D.post(D.base + duel.code + '/wynik', { imie: nameB.value, odpowiedzi: guesses() }).then(function (j) {
+    D.post(D.base + duel.code + '/wynik', { imie: nameB ? nameB.value : '', odpowiedzi: guesses() }).then(function (j) {
       if (j.przyjete) { D.add(duel.code, 'b'); location.replace(j.url); return; }
       fail(box, new Error('Ktoś rozegrał ten pojedynek przed Tobą, więc Twój wynik się nie zapisał. '));
       var l = el('a', '', 'Zobacz tamten wynik');
@@ -342,7 +345,13 @@
     var mine = $('[data-name-a]');
     if (!mine.value) mine.value = D.name();
     makeErr.hidden = true;
-    $('[data-make-h]').textContent = rival ? 'Wyślij rewanż: ' + rival : 'Wyzwij znajomego na pojedynek';
+    $('[data-make-h]').textContent = inMatch ? 'Starcie ' + inMatch.next_leg + ': przekaż link' : rival ? 'Wyślij rewanż: ' + rival : 'Wyzwij znajomego na pojedynek';
+    if (inMatch) {  // pseudonim i długość meczu są już ustalone, a powtórka starcia byłaby nie fair
+      mine.value = rematch[side];
+      [mine, $('[data-name-l]'), $('.qz-end-l > .qz-act'), $('[data-share-cap]')].forEach(function (x) { x.hidden = true; });
+      $('[data-more]').textContent = '';
+      make.querySelector('button').textContent = 'Zapisz i pokaż link';
+    }
     menu(false);
     $('[data-manual]').hidden = true;
     show(end, $('[data-end-h]'));
@@ -353,6 +362,8 @@
     e.preventDefault();
     var b = $('[data-make] button'), input = $('[data-name-a]'), body = { miasto: mode, gra: rounds.map(function (r) { return r.p.id; }), odpowiedzi: guesses(), imie: input.value };
     if (rival) { body.rewanz = rematch.code; body.strona = D.role(rematch.code); }
+    var len = $('[data-len] input:checked');
+    if (len) body.do = +len.value;
     b.disabled = true; makeErr.hidden = true;
     D.post('/zgadnij-cene/pojedynek', body).then(function (j) { D.name(input.value.trim()); D.add(j.kod, 'a'); location.href = j.url; })
       .catch(function (x) { fail(makeErr, x); b.disabled = false; input.focus(); });

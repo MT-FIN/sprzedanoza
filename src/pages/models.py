@@ -119,6 +119,11 @@ class Duel(models.Model):
     finished_at = models.DateTimeField(null=True, blank=True)
     parent = models.OneToOneField("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="rematch")
     a_was = models.CharField(max_length=1, blank=True)  # kim był gracz a w pojedynku parent: a albo b
+    # mecz do 2 albo 3 wygranych to kilka pojedynków (starć); stan sprzed starcia jest zapisany, bo starsze mogą wygasnąć
+    target = models.PositiveSmallIntegerField(default=1)  # do ilu wygranych
+    leg = models.PositiveSmallIntegerField(default=1)  # które starcie w meczu
+    a_before = models.PositiveSmallIntegerField(default=0)
+    b_before = models.PositiveSmallIntegerField(default=0)
 
     def __str__(self):
         return self.code

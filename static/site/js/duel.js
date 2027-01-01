@@ -50,19 +50,20 @@ window.SZDuel = (function () {
     if (page.hasAttribute('data-done')) {  // wynik: „Ty” przy właściwej stronie, rewanż tylko dla graczy
       if (me) {
         $$('[data-you="' + me + '"]').forEach(function (e) { e.hidden = false; });
-        $$('[data-rematch]').forEach(function (e) { e.hidden = false; });
+        $$('[data-rematch]').forEach(function (e) { e.hidden = !!e.dataset.rematch && e.dataset.rematch !== me; });
+        $$('[data-turn="' + me + '"]').forEach(function (e) { e.hidden = false; });
         $$('[data-own]').forEach(function (e) { e.hidden = true; });
-        var w = page.dataset.win, h = document.querySelector('[data-duel-h]');
-        if (w) h.textContent = w === me ? 'Wygrywasz pojedynek!' : 'Tym razem przegrywasz';
+        var w = page.dataset.win, h = document.querySelector('[data-duel-h]'), m = page.dataset.match;
+        if (w) h.textContent = w === me ? 'Wygrywasz ' + (m === 'over' ? 'cały mecz!' : m ? 'to starcie!' : 'pojedynek!') : m === 'over' ? 'Mecz przegrany' : m ? 'To starcie przegrywasz' : 'Tym razem przegrywasz';
       }
-      var next = document.querySelector('[data-poll-next]');
-      if (me && next) watch(code, function (d) { if (d.dalej) { location.reload(); return true; } });
+      if (me && !page.hasAttribute('data-next')) watch(code, function (d) { if (d.dalej) { location.reload(); return true; } });
     } else if (me === 'a') {  // autor nie gra drugi raz, tylko czeka
       $$('[data-wait]').forEach(function (e) { e.hidden = false; });
       document.querySelector('[data-duel-h]').textContent = 'Pojedynek czeka na rywala';
       watch(code, function (d) { if (d.koniec) { location.reload(); return true; } });
     }
   }
+  function score(m, r) { return (r === 'a' ? m.a + ' : ' + m.b : m.b + ' : ' + m.a) + ' (do ' + m.do + ')'; }
   function watch(kod, seen) {
     var n = 0;
     (function tick() {
@@ -80,12 +81,16 @@ window.SZDuel = (function () {
   if (mine && saved.length) states(saved.map(function (x) { return x.kod; })).then(function (l) {
     var ol = mine.querySelector('ul');
     l.forEach(function (d) {
+      var m = d.mecz;
+      if (m && !m.koniec && d.dalej && role(d.dalej)) return;  // z trwającego meczu wystarczy ostatnie starcie
       var r = role(d.kod), rival = r === 'a' ? d.b : d.a, li = document.createElement('li'), a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('span');
       a.href = BASE + d.kod + '/';
-      if (!d.koniec) { b.textContent = r === 'a' ? 'Czeka na rywala' : 'Do rozegrania: ' + d.a; s.textContent = r === 'a' ? 'Wyślij link jeszcze raz' : 'Zagraj'; }
+      if (!d.koniec) { b.textContent = r === 'a' ? 'Czeka na rywala' : 'Do rozegrania: ' + d.a; s.textContent = (r === 'a' ? 'Wyślij link jeszcze raz' : 'Zagraj') + (m ? ' · mecz ' + score(m, r) : ''); }
       else {
         b.textContent = 'Ty – ' + rival;
-        s.textContent = (r === 'a' ? d.pa + ' : ' + d.pb : d.pb + ' : ' + d.pa) + (d.w ? d.w === r ? ' · wygrana' : ' · przegrana' : ' · remis') + (d.dalej && !role(d.dalej) ? ' · czeka rewanż' : '');
+        s.textContent = (r === 'a' ? d.pa + ' : ' + d.pb : d.pb + ' : ' + d.pa) + (d.w ? d.w === r ? ' · wygrana' : ' · przegrana' : ' · remis') + 
+          (m ? ' · mecz ' + score(m, r) + (m.koniec ? m.koniec === r ? ', wygrany' : ', przegrany' : '') : '') +
+          (d.dalej ? role(d.dalej) ? '' : m && !m.koniec ? ' · czeka następne starcie' : ' · czeka rewanż' : m && !m.koniec ? r === 'b' ? ' · Twoja kolej' : ' · zaczyna ' + rival : '');
       }
       a.appendChild(b); a.appendChild(s); li.appendChild(a); ol.appendChild(li);
     });

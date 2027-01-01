@@ -2,18 +2,19 @@
 {% block body %}
 <section class="hero qz-hero" aria-labelledby="h1">
   <div class="wrap">
-    <div class="eyebrow" data-eyebrow>{% if duel %}Pojedynek{% else %}Quiz{% endif %} · {{ mode_name }}</div>
-    <h1 id="h1" class="h1"{% if duel %} data-duel-h{% endif %}>{% if duel %}{{ duel.a_name }} wyzywa Cię na pojedynek{% else %}Zgadnij cenę mieszkania{% endif %}</h1>
-    <p data-lead>{% if duel %}Zgadujecie ceny w tych samych {{ rounds }} okolicach. Po każdej rundzie zobaczysz, kto był bliżej prawdziwej mediany z aktów notarialnych.{% else %}Pokażemy Ci okolicę na mapie, a Ty zgadujesz, ile płaci się tam za m². {{ rounds }} rund, do 100 punktów w każdej. Odpowiedzi pochodzą z aktów notarialnych, nie z ogłoszeń.{% endif %}</p>
+    <div class="eyebrow" data-eyebrow>{% if m %}Mecz · starcie {{ m.leg }}{% elif duel %}Pojedynek{% else %}Quiz{% endif %} · {{ mode_name }}</div>
+    <h1 id="h1" class="h1"{% if duel %} data-duel-h{% endif %}>{% if duel %}{% if m and m.leg > 1 %}{{ m.text }}. Czas na starcie {{ m.leg }}{% else %}{{ duel.a_name }} wyzywa Cię na {% if m %}mecz do {{ m.target }} wygranych{% else %}pojedynek{% endif %}{% endif %}{% else %}Zgadnij cenę mieszkania{% endif %}</h1>
+    <p data-lead>{% if duel %}Zgadujecie ceny w tych samych {{ rounds }} okolicach. Po każdej rundzie zobaczysz, kto był bliżej prawdziwej mediany z aktów notarialnych.{% if m %} Mecz wygrywa ten, kto pierwszy wygra {{ m.target }} takie starcia.{% endif %}{% else %}Pokażemy Ci okolicę na mapie, a Ty zgadujesz, ile płaci się tam za m². {{ rounds }} rund, do 100 punktów w każdej. Odpowiedzi pochodzą z aktów notarialnych, nie z ogłoszeń.{% endif %}</p>
   </div>
 </section>
-<main class="wrap qz" data-quiz data-rounds="{{ rounds }}" data-url="{{ meta.canonical }}"{% if duel %} data-duel-code="{{ duel.code }}"{% endif %}>
+<main class="wrap qz" data-quiz data-rounds="{{ rounds }}" data-url="{{ meta.canonical }}"{% if duel %} data-duel-code="{{ duel.code }}"{% if m %} data-match="{{ m.leg }}"{% endif %}{% endif %}>
   {{ ranks_js|json_script:"qz-ranks" }}{% if duel %}{{ duel_js|json_script:"qz-duel" }}{% endif %}{% if rematch %}{{ rematch|json_script:"qz-rematch" }}{% endif %}
   {% if notice %}<p class="qz-friend dl-note" role="status">{{ notice }}</p>{% endif %}
   <section class="qz-card" data-card>
     {% if duel %}<div class="dl-wait" data-wait hidden>
-      <div class="dl-board"><div class="dl-side"><span class="dl-n">{{ a.name }}<em>Ty</em></span><b>{{ a.sum }}</b><span class="dl-sq" aria-hidden="true">{{ a.squares }}</span></div><div class="dl-side idle"><span class="dl-n">Rywal</span><b>?</b><span class="dl-sq">jeszcze nie grał</span></div></div>
-      <div class="dl-rounds"><h2>Wyślij link rywalowi</h2><p>Kto otworzy go pierwszy i zagra, ten jest Twoim rywalem. Nie musicie grać jednocześnie.</p>
+      <div class="dl-board"><div class="dl-side"><span class="dl-n">{{ a.name }}<em>Ty</em></span><b>{{ a.sum }}</b><span class="dl-sq" aria-hidden="true">{{ a.squares }}</span></div><div class="dl-side idle"><span class="dl-n">{{ duel.b_name|default:"Rywal" }}</span><b>?</b><span class="dl-sq">jeszcze bez wyniku</span></div></div>
+      {% if m %}{% include "site/inc/duel_match.html" %}{% endif %}
+      <div class="dl-rounds"><h2>Wyślij link rywalowi</h2><p>{% if duel.b_name %}{{ duel.b_name }} dostanie te same okolice. {% else %}Kto otworzy go pierwszy i zagra, ten jest Twoim rywalem. {% endif %}Nie musicie grać jednocześnie.</p>
       {% include "site/inc/duel_send.html" with label="Wyślij wyzwanie" copy="Kopiuj link" text=share_text %}
       <p class="cap">Gdy rywal skończy, wynik pokaże się tutaj sam. Możesz też wrócić później: pojedynek znajdziesz na <a href="/zgadnij-cene/">stronie quizu</a> w tej samej przeglądarce.</p></div>
     </div>{% endif %}
@@ -26,8 +27,8 @@
       <div class="qz-intro">
         <p class="qz-friend" data-friend hidden></p>
         <h2 tabindex="-1" data-start-h>{% if duel %}Kto lepiej zna ceny {{ mode_loc }}?{% else %}Myślisz, że znasz ceny {{ mode_loc }}?{% endif %}</h2>
-        {% if duel %}<div class="dl-name"><label for="dl-b">Twój pseudonim</label><input id="dl-b" type="text" maxlength="{{ name_max }}" autocomplete="nickname" data-name-b></div>{% endif %}
-        <fieldset class="qz-city"{% if duel %} hidden{% endif %}><legend class="sr-only">Wybierz miasto</legend><div class="opts">{% for c in cities %}
+        {% if duel.b_name %}<p>Grasz jako <b>{{ duel.b_name }}</b>.</p>{% elif duel %}<div class="dl-name"><label for="dl-b">Twój pseudonim</label><input id="dl-b" type="text" maxlength="{{ name_max }}" autocomplete="nickname" data-name-b></div>{% endif %}
+        <fieldset class="qz-city"{% if duel or rematch.match %} hidden{% endif %}><legend class="sr-only">Wybierz miasto</legend><div class="opts">{% for c in cities %}
           <label><input type="radio" name="qz-miasto" value="{{ c.slug }}" data-name="{{ c.label }}" data-loc="{{ c.locative }}"{% if c.slug == mode %} checked{% endif %}><span>{{ c.label }}</span></label>{% endfor %}{% if mix %}
           <label><input type="radio" name="qz-miasto" value="{{ mix }}" data-name="5 miast" data-loc="w 5 miastach"{% if mix == mode %} checked{% endif %}><span>5 miast</span></label>{% endif %}
         </div></fieldset>
@@ -87,7 +88,12 @@
           <form class="dl-make" data-make novalidate>
             <h3 data-make-h>Wyzwij znajomego na pojedynek</h3>
             <p data-make-p>Zagra w tych samych {{ rounds }} okolicach, a potem oboje zobaczycie, kto był bliżej.</p>
-            <label for="dl-a">Twój pseudonim</label>
+            {% if not rematch.match %}<fieldset class="qz-city" data-len><legend>Jak długo gracie?</legend><div class="opts">
+              <label><input type="radio" name="dl-do" value="1" checked><span>Jeden pojedynek</span></label>
+              <label><input type="radio" name="dl-do" value="2"><span>Do 2 wygranych</span></label>
+              <label><input type="radio" name="dl-do" value="3"><span>Do 3 wygranych</span></label>
+            </div></fieldset>{% endif %}
+            <label for="dl-a" data-name-l>Twój pseudonim</label>
             <div><input id="dl-a" type="text" maxlength="{{ name_max }}" autocomplete="nickname" data-name-a><button type="submit" class="qz-btn sm">Rzuć wyzwanie</button></div>
             <p class="cmp-note" role="alert" data-make-err hidden></p>
           </form>
@@ -98,7 +104,7 @@
           </div>
           <p class="sr-only" role="status" data-copied></p>
           <div data-manual hidden><label for="qz-link">Skopiuj link ręcznie</label><input id="qz-link" class="qz-link" type="text" readonly></div>
-          <p class="cap">Kto otworzy link, dostanie te same okolice i zobaczy Twój wynik.</p>
+          <p class="cap" data-share-cap>Kto otworzy link, dostanie te same okolice i zobaczy Twój wynik.</p>
         </div>
         <div class="qz-end-r">
           <h2>Twoje odpowiedzi</h2>

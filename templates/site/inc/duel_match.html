@@ -1,0 +1,5 @@
+<div class="dl-match" role="group" aria-label="Stan meczu">
+  <div class="dl-pips" aria-hidden="true">{% for x in m.pips_a %}<i{% if x %} class="on"{% endif %}></i>{% endfor %}</div>
+  <p><b>{{ m.a }}&nbsp;:&nbsp;{{ m.b }}</b><span>{% if m.over %}Koniec meczu{% else %}Gracie do {{ m.target }}&nbsp;wygranych{% endif %}</span></p>
+  <div class="dl-pips r" aria-hidden="true">{% for x in m.pips_b %}<i{% if x %} class="on"{% endif %}></i>{% endfor %}</div>
+</div>

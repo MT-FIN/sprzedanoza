@@ -1229,5 +1229,9 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
 .dl-name { display: flex; flex-direction: column; gap: 6px; max-width: 340px; } .dl-name input { flex: none; }
 .dl-mine { display: flex; flex-direction: column; gap: 10px; } .dl-mine ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
 .dl-mine a { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-decoration: none; } .dl-mine a:hover { border-color: var(--accent); } .dl-mine span { font-size: 14px; color: var(--muted); }
+.dl-match { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 14px clamp(18px, 4vw, 40px); background: var(--accent-soft); text-align: center; }
+.dl-match p { display: flex; flex-direction: column; line-height: 1.3; } .dl-match b { font-family: var(--display); font-size: 26px; } .dl-match span { font-size: 14px; color: var(--ink-2); }
+.dl-pips { display: flex; gap: 6px; } .dl-pips.r { justify-content: flex-end; } .dl-pips i { flex: 0 1 44px; height: 10px; border-radius: 5px; border: 1.5px solid var(--accent); } .dl-pips .on { background: var(--accent); }
+.dl-turn { padding: clamp(18px, 4vw, 28px) clamp(18px, 4vw, 40px) 0; font-weight: 600; } .dl-turn[hidden] { display: none; } .dl-make legend { padding: 0 0 8px; font-size: 14px; font-weight: 600; } .dl-make > .qz-city { display: block; } .dl-make [hidden], .qz-end-l > [hidden] { display: none; }
 @media (max-width: 380px) { .dl-sq { font-size: 14px; letter-spacing: 0; } .dl-t td small { font-size: 12px; } }
 @media (max-width: 560px) { .dl-side { justify-content: flex-end; } .dl-act > .qz-btn, .dl-send { flex: 1 1 100%; } .dl-send .qz-btn { flex: 1 1 auto; padding: 0 14px; } .dl-t th, .dl-t td { padding-left: 6px; padding-right: 6px; } }

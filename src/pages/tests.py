@@ -1468,6 +1468,45 @@ class QuizTests(TestCase):
         self.assertNotContains(self.client.get("/sitemap.xml"), "pojedynek")
 
     @override_settings(SITE_PUBLIC=True)
+    def test_duel_match(self):
+        from pages.models import Duel
+        good, a_same = [13000, 14000, 15000, 16000, 17000], [13000, 14000, 30000, 30000, 30000]
+        one = self.duel(do=2).json()
+        self.assertContains(self.client.get(one["url"]), "Miłosz wyzywa Cię na mecz do 2 wygranych")
+        self.post(f"pojedynek/{one['kod']}/wynik", imie="Kasia", odpowiedzi=good)
+        page = self.client.get(one["url"])
+        self.assertContains(page, "Starcie wygrywa Kasia")
+        self.assertContains(page, "0&nbsp;:&nbsp;1")
+        self.assertContains(page, "Następne starcie zaczyna Kasia")
+        # następne starcie zaczyna gracz b, w tym samym mieście
+        self.assertEqual(self.duel(rewanz=one["kod"], strona="a").status_code, 400)
+        self.assertEqual(self.duel(rewanz=one["kod"], strona="b", miasto="piec-miast").status_code, 400)
+        start = f"/zgadnij-cene/?rewanz={one['kod']}"
+        self.assertEqual(self.client.get(start).status_code, 200)
+        two = self.duel(rewanz=one["kod"], strona="b", imie="Ktoś inny").json()
+        self.assertRedirects(self.client.get(start), two["url"])
+        self.assertEqual(self.duel(rewanz=one["kod"], strona="b").status_code, 400)
+        d = Duel.objects.get(code=two["kod"])
+        self.assertEqual((d.a_name, d.b_name, d.target, d.leg, d.a_before, d.b_before), ("Kasia", "Miłosz", 2, 2, 1, 0))
+        self.assertContains(self.client.get(two["url"]), "Grasz jako <b>Miłosz</b>")
+        # remis nie daje punktu, mecz trwa dalej także po skasowaniu starszych starć
+        self.post(f"pojedynek/{two['kod']}/wynik", odpowiedzi=a_same)
+        self.assertContains(self.client.get(two["url"]), "Remis, nikt nie dostaje punktu")
+        Duel.objects.filter(code=one["kod"]).delete()
+        three = self.duel(rewanz=two["kod"], strona="b").json()
+        self.post(f"pojedynek/{three['kod']}/wynik", odpowiedzi=good)
+        page = self.client.get(three["url"])
+        self.assertContains(page, "Cały mecz wygrywa Kasia")
+        self.assertContains(page, "0&nbsp;:&nbsp;2")
+        info = self.client.get(f"/zgadnij-cene/pojedynki?kody={three['kod']}").json()["pojedynki"][0]
+        self.assertEqual(info["mecz"], {"a": 0, "b": 2, "do": 2, "koniec": "b"})
+        # po meczu rewanż to nowy mecz od zera
+        new = Duel.objects.get(code=self.duel(rewanz=three["kod"], strona="a", do=3).json()["kod"])
+        self.assertEqual((new.target, new.leg, new.a_before, new.b_before, new.b_name), (3, 1, 0, 0, ""))
+        for wrong in (0, 4, "2", True, None):
+            self.assertEqual(self.duel(do=wrong).status_code, 400, wrong)
+
+    @override_settings(SITE_PUBLIC=True)
     def test_duel_rejects_bad_input(self):
         from pages.models import Duel
         hidden = [self.d[2].id] + [a.id for a in self.d[3:7]]  # d2 to szkic

@@ -19,7 +19,7 @@ from django.views.decorators.http import require_POST, require_safe
 from config.middleware import page_cache
 from geo.models import Area, Street
 from pages import buildings, afford, checker, compare, costs, data, duels, favs, guides, nearby, news, og, poland, press, quiz, rankings, streetmap
-from pages.models import Page, Parameter, Report
+from pages.models import Duel, Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
 SUFFIX = " | SprzedanoZa.pl"
@@ -760,6 +760,9 @@ QUIZ_FAQ = [
     {"q": "Czy mogę zagrać ze znajomymi?",
      "a": "Tak. Po ostatniej rundzie wpisz pseudonim i wyślij link do pojedynku. Znajomy zagra w tych samych okolicach, "
           "kiedy będzie miał czas, a potem oboje zobaczycie, kto był bliżej w każdej rundzie. Pojedynek kasujemy po 30 dniach."},
+    {"q": "Czym różni się mecz od pojedynku?",
+     "a": "Mecz składa się z kilku pojedynków i wygrywa go ten, kto pierwszy zdobędzie 2 albo 3 zwycięstwa. Długość wybierasz, "
+          "gdy rzucasz wyzwanie. Każde starcie ma nowe okolice, a remis nie daje punktu nikomu."},
 ]
 
 
@@ -789,7 +792,11 @@ def quiz_context(request, wanted):
 def quiz_page(request, notice="", status=200):
     if not site_open(request):
         raise Http404
-    ctx = quiz_context(request, request.GET.get("miasto"))
+    old = duels.find(request.GET.get("rewanz"))
+    going = bool(old and duels.going(old))
+    if going and (child := Duel.objects.filter(parent=old).first()):  # następne starcie meczu już jest
+        return private(redirect(child.path))
+    ctx = quiz_context(request, old.mode if going else request.GET.get("miasto"))
     meta_ = calc_meta("/zgadnij-cene/", "Zgadnij cenę mieszkania – quiz z prawdziwymi cenami",
                       "Ile kosztuje m² na Mokotowie, a ile we Wrzeszczu? Zobacz okolicę na mapie, zgadnij cenę i porównaj "
                       "ją z aktami notarialnymi. 5 rund i pojedynek 1 na 1 ze znajomym.", QUIZ_FAQ)
@@ -801,8 +808,8 @@ def quiz_page(request, notice="", status=200):
             meta_["title"] = f"Mam {score}/{quiz.FULL} w quizie SprzedanoZa.pl – a Ty?"
             image = f"og-quiz-{quiz.rank_for(score)[3]}.png"
     meta_["image"] = absolute(static(f"site/img/{image}"))
-    old = duels.find(request.GET.get("rewanz"))
-    rematch = {"code": old.code, "a": old.a_name, "b": old.b_name} if old and old.b_guesses else None
+    rematch = {"code": old.code, "a": old.a_name, "b": old.b_name, "match": duels.match(old) if going else None} \
+        if old and old.b_guesses else None
     return render(request, "site/quiz.html", {**ctx, "meta": meta_, "notice": notice, "rematch": rematch}, status=status)
 
 
@@ -890,13 +897,20 @@ def duel_page(request, code):
     if duel.b_guesses is None:
         if ctx["mode"] != duel.mode:  # miasto zniknęło z serwisu
             return private(quiz_page(request, notice="Tego pojedynku nie da się już rozegrać.", status=404))
-        meta_["title"] = f"{duel.a_name} wyzywa Cię na pojedynek: zgadnij cenę mieszkania"
-        return private(render(request, "site/quiz.html", {**ctx, "meta": meta_, "duel": duel, "url": absolute(duel.path), "duel_js": duels.for_game(duel), "a": duels.side(duel, "a"),
-            "share_text": f"Pojedynek na ceny mieszkań ({ctx['mode_name']}). Zgadnij ceny w tych samych 5 okolicach. Kto będzie bliżej?"}))
+        m = duels.match(duel)
+        meta_["title"] = f"{duel.a_name} wyzywa Cię na " + (f"mecz do {m['target']} wygranych" if m else "pojedynek") + ": zgadnij cenę mieszkania"
+        if m and m["leg"] > 1:
+            meta_["title"] = f"Starcie {m['leg']}: {m['text']} – mecz na ceny mieszkań"
+        what = "Pojedynek na ceny mieszkań" if not m else f"Mecz na ceny mieszkań do {m['target']} wygranych" if m["leg"] == 1 \
+            else f"Starcie {m['leg']}, {m['text']}, gramy do {m['target']}"
+        return private(render(request, "site/quiz.html", {**ctx, "meta": meta_, "duel": duel, "url": absolute(duel.path), "duel_js": duels.for_game(duel), "a": duels.side(duel, "a"), "m": m,
+            "share_text": f"{what} ({ctx['mode_name']}). Zgadnij ceny w tych samych 5 okolicach. Kto będzie bliżej?"}))
     res = duels.result(duel)
+    m = res["match"]
     meta_["title"] = f"{res['a']['name']} {res['a']['sum']} : {res['b']['sum']} {res['b']['name']} – pojedynek na ceny mieszkań"
-    return private(render(request, "site/duel.html", {**ctx, "meta": meta_, "d": res, "url": absolute(duel.path), "share_text": "\n".join([
-        f"Pojedynek na ceny mieszkań ({ctx['mode_name']})", *(f"{s['name']} {s['sum']} {s['squares']}" for s in (res["a"], res["b"]))])}))
+    return private(render(request, "site/duel.html", {**ctx, "meta": meta_, "d": res, "m": m, "url": absolute(duel.path), "share_text": "\n".join([
+        f"Pojedynek na ceny mieszkań ({ctx['mode_name']})", *(f"{s['name']} {s['sum']} {s['squares']}" for s in (res["a"], res["b"])),
+        *([f"Mecz do {m['target']} wygranych: {m['text']}"] if m else [])])}))
 
 
 @require_safe

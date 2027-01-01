@@ -17,6 +17,7 @@ from pages import quiz
 from pages.models import Duel
 
 KEEP_DAYS = 30
+TARGETS = (1, 2, 3)  # do ilu wygranych
 DAILY_LIMIT = 3000  # wszystkich nowych pojedynków na dobę – zabezpieczenie bazy przed zalaniem
 NAME_MAX = 16
 ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # bez znaków, które łatwo pomylić
@@ -81,20 +82,36 @@ def create(body, cities, preview):
     mode = body.get("miasto")
     if mode != quiz.MIX and mode not in {c.slug for c in cities}:
         raise DuelError("Nie ma takiego miasta.")
+    target = body.get("do", 1)
+    if type(target) is not int or target not in TARGETS:
+        raise DuelError("Mecz może być do 1, 2 albo 3 wygranych.")
     name, guesses = clean_name(body.get("imie")), clean_guesses(body.get("odpowiedzi"))
     rounds = pick_rounds(mode, body.get("gra"), cities, preview)
     purge()
     if Duel.objects.filter(created_at__gte=timezone.now() - timedelta(days=1)).count() >= DAILY_LIMIT:
         raise DuelError("Dziś powstało już bardzo dużo pojedynków. Spróbuj jutro.")
     with transaction.atomic():
-        parent = None
+        parent, more = None, {"target": target}
         if body.get("strona") in ("a", "b"):  # rewanż: tylko jeden na pojedynek
             parent = find(body.get("rewanz"), lock=True)
-            if parent and (parent.b_guesses is None or Duel.objects.filter(parent=parent).exists()):
+            taken = parent and Duel.objects.filter(parent=parent).exists()
+            if parent and going(parent):
+                # kolejne starcie meczu zaczyna ten, kto odpowiadał: gracze się nie zderzą, a każdy wysyła link raz
+                if body["strona"] != "b":
+                    raise DuelError(f"Następne starcie zaczyna {parent.b_name}.")
+                if taken:
+                    raise DuelError("To starcie już się zaczęło. Znajdziesz je na stronie poprzedniego wyniku.")
+                if mode != parent.mode:
+                    raise DuelError("Cały mecz gracie w tym samym mieście.")
+                m = match(parent)
+                name = parent.b_name
+                more = {"target": parent.target, "leg": parent.leg + 1, "a_before": m["b"], "b_before": m["a"],
+                        "b_name": parent.a_name}
+            elif parent and (parent.b_guesses is None or taken):
                 parent = None
         return Duel.objects.create(
             code="".join(secrets.choice(ALPHABET) for _ in range(8)), mode=mode, rounds=rounds, a_name=name,
-            a_guesses=guesses, parent=parent, a_was=body["strona"] if parent else "")
+            a_guesses=guesses, parent=parent, a_was=body["strona"] if parent else "", **more)
 
 
 def find(code, lock=False):
@@ -106,7 +123,8 @@ def find(code, lock=False):
 
 def finish(duel, body):
     """Zapisuje drugiego gracza. False – ktoś był szybszy."""
-    name, guesses = clean_name(body.get("imie")), clean_guesses(body.get("odpowiedzi"))
+    guesses = clean_guesses(body.get("odpowiedzi"))
+    name = duel.b_name or clean_name(body.get("imie"))  # w kolejnym starciu meczu pseudonim jest już ustalony
     if name.lower() == duel.a_name.lower():
         name = name[:NAME_MAX - 2].rstrip() + " 2"  # dwa takie same pseudonimy byłyby nie do odróżnienia
     return bool(Duel.objects.filter(pk=duel.pk, b_guesses__isnull=True).update(
@@ -133,10 +151,28 @@ def winner(duel):
     return "a" if a > b else "b" if b > a else ""
 
 
+def match(duel):
+    """Stan meczu po tym starciu (albo przed nim, gdy rywal jeszcze nie zagrał); None przy pojedynczym pojedynku."""
+    if duel.target == 1:
+        return None
+    w = winner(duel) if duel.b_guesses else ""
+    a, b, t = duel.a_before + (w == "a"), duel.b_before + (w == "b"), duel.target
+    return {"a": a, "b": b, "target": t, "leg": duel.leg, "next_leg": duel.leg + 1,
+            "over": "a" if a >= t else "b" if b >= t else "",
+            "pips_a": [i < a for i in range(t)], "pips_b": [i >= t - b for i in range(t)],
+            "text": f"{duel.a_name} {a} : {b} {duel.b_name or 'Rywal'}"}
+
+
+def going(duel):
+    """Mecz trwa i to starcie jest rozegrane, czyli pora na następne."""
+    m = match(duel)
+    return bool(m and duel.b_guesses and not m["over"])
+
+
 def series(duel):
     """Stan serii rewanżów z punktu widzenia graczy a i b tego pojedynku; None, gdy to pierwszy."""
     wins, flip, d, n = {"a": 0, "b": 0}, False, duel, 0
-    while d is not None and n < 50:
+    while d is not None and d.target == 1 and n < 50:
         w = winner(d) if d.b_guesses else ""
         if w:
             wins[("b" if w == "a" else "a") if flip else w] += 1
@@ -160,6 +196,7 @@ def result(duel):
             for r, ga, gb, pa, pb in zip(duel.rounds, a["guesses"], b["guesses"], a["pts"], b["pts"])]
     child = Duel.objects.filter(parent=duel).first()
     return {"code": duel.code, "mode": duel.mode, "a": a, "b": b, "w": w, "rows": rows, "series": series(duel),
+            "match": match(duel), "going": going(duel),
             "winner": {"a": a, "b": b}[w]["name"] if w else "", "gap": abs(a["sum"] - b["sum"]),
             "won_a": sum(r["w"] == "a" for r in rows), "won_b": sum(r["w"] == "b" for r in rows), "next": child}
 
@@ -171,4 +208,7 @@ def brief(duel):
         out.update(pa=side(duel, "a")["sum"], pb=side(duel, "b")["sum"], w=winner(duel))
         child = Duel.objects.filter(parent=duel).first()
         out["dalej"] = child.code if child else ""
+    m = match(duel)
+    if m:
+        out["mecz"] = {"a": m["a"], "b": m["b"], "do": m["target"], "koniec": m["over"]}
     return out

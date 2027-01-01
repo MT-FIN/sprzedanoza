@@ -197,7 +197,8 @@ Kod: `src/pages/duels.py` (zasady), `templates/site/duel.html` (wynik), `static/
 - **Przebieg**: gracz a kończy zwykłą grę, podaje pseudonim i dostaje link `/zgadnij-cene/pojedynek/<kod>/`. Gracz b gra te same okolice i po każdej rundzie widzi odpowiedź rywala. Potem pod tym samym linkiem jest wynik. Liczy się pierwszy rywal, który skończy.
 - **Ceny są zamrożone** w `Duel.rounds`, więc tygodniowa aktualizacja nie zmienia wyniku. Punkty liczy serwer tym samym wzorem co `quiz.js`.
 - **Bez kont**: kto jest a, a kto b, pamięta przeglądarka (`sz-pojedynki`, `sz-pseudonim` w localStorage). Oszukać można, bo ceny są publiczne – bez nagród to nie szkodzi.
-- **Rewanż**: `?rewanz=<kod>`, jeden na pojedynek (`parent`, `a_was`), stan serii liczy `duels.series()`.
+- **Rewanż**: `?rewanz=<kod>`, jeden na pojedynek (`parent`, `a_was`), stan serii liczy `duels.series()` (tylko pojedyncze pojedynki).
+- **Mecz do 2 albo 3 wygranych** (`target`, parametr `do` przy tworzeniu): kilka pojedynków połączonych przez `parent`, `leg` to numer starcia, a `a_before`/`b_before` stan sprzed starcia (zapisany, bo starsze starcia mogą wygasnąć). Następne starcie zaczyna zawsze gracz b, czyli ten, kto właśnie odpowiedział – gracze się nie zderzą, a każdy wysyła link raz na turę. Miasto i pseudonimy są stałe przez cały mecz, remis nie daje punktu. Zasady: `duels.match()`, `duels.going()`.
 - **Pseudonimy**: 2–16 znaków, litery, cyfry, spacja, myślnik; filtr wulgaryzmów w `clean_name()`.
 - **Dane**: kasowane po 30 dniach (`purge_duels` w `deploy/backup.sh` i przy tworzeniu), bez kopii zapasowych (`--exclude-table-data`). Limit 3000 nowych na dobę. Strony pojedynków mają `noindex` i `no-store`.
 
