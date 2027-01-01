@@ -1203,3 +1203,31 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
   /* raport: nazwa miasta zostaje na ekranie, gdy szeroką tabelę przesuwa się w bok */
   .rep [data-sortable] th:first-child { position: sticky; left: 0; z-index: 1; padding-right: 10px; background: var(--bg); box-shadow: 1px 0 0 var(--line); }
 }
+
+/* --- pojedynek 1 na 1 --- */
+.dl-note { background: #fff; }
+.dl-board { display: grid; grid-template-columns: 1fr 1fr; border-radius: 19px 19px 0 0; overflow: hidden; background: var(--navy); color: #fff; }
+.dl-side { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: clamp(20px, 4vw, 36px) clamp(16px, 4vw, 40px); }
+.dl-side:last-child { align-items: flex-end; text-align: right; }
+.dl-side.win { background: var(--accent); } .dl-side.idle { color: var(--on-dark-4); }
+.dl-n { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: clamp(17px, 4vw, 22px); font-weight: 700; overflow-wrap: anywhere; } .dl-side:last-child .dl-n { flex-direction: row-reverse; }
+.dl-n em { padding: 1px 9px; border-radius: 999px; background: #fff; color: var(--navy); font-size: 13px; font-style: normal; }
+.dl-side b { font-family: var(--display); font-size: clamp(60px, 17vw, 120px); line-height: .95; font-weight: 800; letter-spacing: -.05em; }
+.dl-sq { font-size: clamp(15px, 4vw, 20px); line-height: 1.4; letter-spacing: .08em; white-space: nowrap; } .nw { white-space: nowrap; } .idle .dl-sq { font-size: 14px; letter-spacing: 0; }
+.dl-series { padding: 14px clamp(18px, 4vw, 40px); background: var(--accent-soft); }
+.dl-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: clamp(18px, 4vw, 28px) clamp(18px, 4vw, 40px) 0; } .dl-act .qz-btn { min-height: 50px; text-decoration: none; }
+.dl-send { display: flex; flex-wrap: wrap; gap: 10px; } .dl-send .qz-btn { text-decoration: none; } .dl-send .qz-link { flex: 1 0 100%; }
+.dl-rounds { display: flex; flex-direction: column; gap: 14px; padding: clamp(20px, 4vw, 32px) clamp(18px, 4vw, 40px) clamp(22px, 4vw, 36px); } .dl-rounds h2 { font-size: clamp(21px, 5vw, 26px); }
+.dl-t { width: 100%; border-collapse: collapse; } .dl-t th, .dl-t td { padding: 12px 10px; border-bottom: 1px solid var(--line-soft); text-align: right; vertical-align: top; }
+.dl-t thead th { font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 2px solid var(--ink); vertical-align: bottom; overflow-wrap: anywhere; }
+.dl-t tr > :first-child { width: 46%; padding-left: 0; text-align: left; } .dl-t a { color: var(--ink); } .dl-t small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.dl-t td small { white-space: nowrap; } .dl-t td b { font-family: var(--display); font-size: 22px; line-height: 1.2; color: var(--muted); } .dl-t .w { background: var(--accent-soft); } .dl-t .w b { color: var(--accent); }
+.dl-vs { padding: 12px 16px; border-radius: 12px; background: var(--bg); font-weight: 600; } .dl-vs.up { background: #E4F6EC; color: #14532D; } .dl-vs.down { background: #FDF0E1; color: #7A3A06; }
+.dl-make { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px 20px; border: 2px solid var(--accent); border-radius: 16px; }
+.dl-make h3 { font-family: var(--display); font-size: 20px; line-height: 1.2; } .dl-make p { color: var(--ink-2); line-height: 1.5; } .dl-make > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.dl-make label, .dl-name label { font-size: 14px; font-weight: 600; } .dl-make input, .dl-name input { flex: 1 1 150px; min-width: 0; height: 50px; padding: 0 14px; border: 1px solid #8A96A8; border-radius: 12px; font: inherit; font-size: 17px; color: var(--ink); background: #fff; }
+.dl-name { display: flex; flex-direction: column; gap: 6px; max-width: 340px; } .dl-name input { flex: none; }
+.dl-mine { display: flex; flex-direction: column; gap: 10px; } .dl-mine ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.dl-mine a { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-decoration: none; } .dl-mine a:hover { border-color: var(--accent); } .dl-mine span { font-size: 14px; color: var(--muted); }
+@media (max-width: 380px) { .dl-sq { font-size: 14px; letter-spacing: 0; } .dl-t td small { font-size: 12px; } }
+@media (max-width: 560px) { .dl-side { justify-content: flex-end; } .dl-act > .qz-btn, .dl-send { flex: 1 1 100%; } .dl-send .qz-btn { flex: 1 1 auto; padding: 0 14px; } .dl-t th, .dl-t td { padding-left: 6px; padding-right: 6px; } }

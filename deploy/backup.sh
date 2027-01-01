@@ -11,7 +11,9 @@ hc() { [ -n "${HC_BACKUP_URL:-}" ] && [ "$TAG" = daily ] && curl -fsS -m 10 --re
 trap 'hc /fail' ERR
 hc /start
 
-pg_dump -Fc -Z 6 -f "$F.tmp" "$PGDATABASE"
+# pojedynki z quizu (pseudonimy): kasowane po 30 dniach i nietrzymane w kopiach – tak obiecuje polityka prywatności
+$APP/app/deploy/manage.sh purge_duels || echo "purge_duels: błąd"
+pg_dump -Fc -Z 6 --exclude-table-data=pages_duel -f "$F.tmp" "$PGDATABASE"
 mv "$F.tmp" "$F"
 echo "Kopia: $F ($(du -h "$F" | cut -f1))"
 find $APP/backups -name 'sprzedanoza-*.dump' -mtime +7 -delete

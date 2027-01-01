@@ -1424,8 +1424,86 @@ class QuizTests(TestCase):
         Page.objects.filter(area__in=self.d[3:8]).update(status="draft")
         self.assertEqual(self.client.get("/zgadnij-cene/").status_code, 404)
 
+    def post(self, url, **body):
+        return self.client.post("/zgadnij-cene/" + url, body, content_type="application/json")
+
+    def duel(self, **extra):
+        """Gracz a trafia w pierwsze dwie okolice, w pozostałych myli się o ponad 25%."""
+        ids = [a.id for a in self.d[3:8]]  # mediany 13–17 tys.
+        return self.post("pojedynek", **{"miasto": "krakow", "gra": ids, "imie": "Miłosz",
+                                         "odpowiedzi": [13000, 14000, 30000, 30000, 30000], **extra})
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_duel(self):
+        from pages.models import Duel
+        r = self.duel()
+        self.assertEqual(r.status_code, 200, r.content)
+        url, code = r.json()["url"], r.json()["kod"]
+        page = self.client.get(url)
+        self.assertContains(page, "Miłosz wyzywa Cię na pojedynek")
+        self.assertContains(page, "noindex, follow")
+        self.assertEqual(page["Cache-Control"], "private, no-store")
+        # aktualizacja cen w trakcie pojedynku nie zmienia odpowiedzi
+        PriceStat.objects.filter(area=self.d[5]).update(median_ppm=99000)
+        good = [13000, 14000, 15000, 30000, 30000]
+        r = self.post(f"pojedynek/{code}/wynik", imie="Kasia", odpowiedzi=good)
+        self.assertEqual(r.json(), {"url": url, "przyjete": True})
+        late = self.post(f"pojedynek/{code}/wynik", imie="Trzeci", odpowiedzi=good)
+        self.assertFalse(late.json()["przyjete"])
+        page = self.client.get(url)
+        self.assertContains(page, "Wygrywa Kasia")
+        self.assertContains(page, "🟩🟩🟩⬜⬜")
+        self.assertNotContains(page, "Trzeci")
+        d = self.client.get(f"/zgadnij-cene/pojedynki?kody={code},zle,abcdefgh").json()["pojedynki"]
+        self.assertEqual([(x["pa"], x["pb"], x["w"], x["dalej"]) for x in d], [(200, 300, "b", "")])
+        # rewanż: wyzywa przegrany (a) i wygrywa; drugi rewanż do tego samego pojedynku jest już osobną serią
+        PriceStat.objects.filter(area=self.d[5]).update(median_ppm=15000)
+        cache.clear()
+        again = self.duel(rewanz=code, strona="b", imie="Kasia").json()
+        self.post(f"pojedynek/{again['kod']}/wynik", imie="Miłosz", odpowiedzi=good)
+        self.assertContains(self.client.get(again["url"]), "Kasia 1&nbsp;:&nbsp;1 Miłosz")
+        self.assertContains(self.client.get(url), again["url"])
+        other = self.duel(rewanz=code, strona="a").json()["kod"]
+        self.assertIsNone(Duel.objects.get(code=other).parent)
+        self.assertNotContains(self.client.get("/sitemap.xml"), "pojedynek")
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_duel_rejects_bad_input(self):
+        from pages.models import Duel
+        hidden = [self.d[2].id] + [a.id for a in self.d[3:7]]  # d2 to szkic
+        for extra in ({"gra": hidden}, {"gra": [1, 2, 3]}, {"gra": [self.d[3].id] * 5}, {"gra": "x"}, {"miasto": "nie-ma"},
+                      {"odpowiedzi": [1, 2, 3, 4, 5]}, {"odpowiedzi": [True] * 5}, {"odpowiedzi": None}, {"imie": "K"},
+                      {"imie": "<b>x</b>"}, {"imie": "www.spam.pl"}, {"imie": "KurWa"}, {"imie": "k u r w a"}, {"imie": "ch0j chuj"},
+                      {"imie": None}, {"imie": "a" * 17}, {"imie": "12345"}):
+            self.assertEqual(self.duel(**extra).status_code, 400, extra)
+        self.assertEqual(Duel.objects.count(), 0)
+        r = self.client.post("/zgadnij-cene/pojedynek", "{}", content_type="text/plain")
+        self.assertEqual(r.status_code, 400)
+        for name in ("Zażółć Gęślą", "Anna-Maria", "Kasia 2", "Jebsen", "Nazim"):
+            self.assertEqual(self.post("pseudonim", imie=name).status_code, 200, name)
+        self.assertEqual(self.client.get("/zgadnij-cene/pojedynek").status_code, 405)
+
+    @override_settings(SITE_PUBLIC=True)
+    def test_duel_expires(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from pages.models import Duel
+        r = self.duel().json()
+        Duel.objects.update(created_at=timezone.now() - timedelta(days=31))
+        page = self.client.get(r["url"])
+        self.assertContains(page, "Tego pojedynku już nie ma", status_code=404)
+        self.assertEqual(self.post(f"pojedynek/{r['kod']}/wynik", imie="Kasia", odpowiedzi=[13000] * 5).status_code, 400)
+        call_command("purge_duels", stdout=open("/dev/null", "w"))
+        self.assertEqual(Duel.objects.count(), 0)
+
+    def test_duel_points_match_browser(self):
+        from pages import duels
+        self.assertEqual([duels.points(g, 10000) for g in (10000, 10100, 11250, 7500, 12500, 9001)], [100, 96, 50, 0, 0, 60])
+        self.assertEqual(duels.square(75) + duels.square(50) + duels.square(1) + duels.square(0), "🟩🟨🟧⬜")
+
     @override_settings(SITE_PUBLIC=False)
     def test_hidden_before_launch(self):
+        self.assertEqual(self.duel().status_code, 404)
         self.assertEqual(self.client.get("/zgadnij-cene/").status_code, 404)
         self.assertEqual(self.client.get("/zgadnij-cene/dane?miasto=krakow").status_code, 404)
 

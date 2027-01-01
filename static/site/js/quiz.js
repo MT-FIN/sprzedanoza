@@ -1,5 +1,6 @@
 /* SprzedanoZa.pl – quiz „Zgadnij cenę”, według docs/design/quiz/HANDOFF-quiz.md. Dane: /zgadnij-cene/dane?miasto=…
-   Link z wyzwaniem: ?miasto=krakow&gra=12-55-78-90-11&wynik=346 (te same okolice, wynik znajomego). Nic nie zapisujemy. */
+   Link z wyzwaniem: ?miasto=krakow&gra=12-55-78-90-11&wynik=346 (te same okolice, wynik znajomego).
+   Pojedynek (#qz-duel): okolice i mediany przychodzą z serwera, wynik wraca do niego po ostatniej rundzie. Zapis: duel.js. */
 (function () {
   'use strict';
   var root = document.querySelector('[data-quiz]');
@@ -45,7 +46,12 @@
   var cities = slugs.filter(function (s) { return s !== MIX; });
   var card = $('[data-card]'), start = $('[data-start]'), play = $('[data-play]'), end = $('[data-end]');
   var go = $('[data-go]'), err = $('[data-err]'), form = $('[data-form]'), num = $('#qz-n'), range = $('[data-range]'), res = $('[data-res-in]');
+  function json(id) { var e = document.getElementById(id); return e ? JSON.parse(e.textContent) : null; }
+  var D = window.SZDuel, duel = json('qz-duel'), rematch = json('qz-rematch');
+  if (duel && D.role(duel.code) === 'a') { start.hidden = true; return; }  // autor pojedynku czeka na rywala (duel.js)
   var store = {}, seen = {}, mode, rounds = [], at = 0, turn = 0, friend = null;
+  var nameB = $('[data-name-b]'), make = $('[data-make]'), makeErr = $('[data-make-err]');
+  var side = rematch && D.role(rematch.code), rival = side ? rematch[side === 'a' ? 'b' : 'a'] : '';  // przeciwnik w rewanżu
 
   function load(slug) {
     if (!store[slug]) {
@@ -100,8 +106,16 @@
     return out.length === ROUNDS ? out : null;
   }
 
+  /* pojedynek: nazwy i mediany z chwili utworzenia, mapa miasta bieżąca */
+  function fromDuel(sets) {
+    return duel.rounds.map(function (r) {
+      return { c: sets.filter(function (c) { return c.slug === r.city; })[0], rival: { guess: r.guess, pts: r.pts },
+        p: { id: r.id, name: r.name, type: r.type, loc: r.loc, median: r.median, n: r.n, url: r.url, bg: r.bg, d: r.own ? r.d : null, outline: r.d } };
+    });
+  }
+
   /* --- mapa: 'teaser' (okolice z tej gry jako „?”), 'ask' (tylko pytana), 'show' (ceny; kolejne rundy nadal „?”) --- */
-  function shape(c, p) { return p.d || c.shapes.filter(function (s) { return s.id === p.id; })[0].d; }
+  function shape(c, p) { return p.d || p.outline || c.shapes.filter(function (s) { return s.id === p.id; })[0].d; }
   function $$l(g) { return Array.prototype.slice.call(g.childNodes); }
   function map(box, c, state, target, label) {
     var s = svg('svg', { viewBox: '-8 -8 ' + (c.w + 16) + ' ' + (c.h + 16), 'class': 'amap', role: 'img', 'aria-label': label });
@@ -151,11 +165,11 @@
     go.disabled = true; err.hidden = true;
     var r = radios[slugs.indexOf(m)];
     r.checked = true;
-    document.querySelectorAll('[data-eyebrow]').forEach(function (e) { e.textContent = 'Quiz · ' + r.dataset.name; });
-    $('[data-start-h]').textContent = 'Myślisz, że znasz ceny ' + r.dataset.loc + '?';
+    document.querySelectorAll('[data-eyebrow]').forEach(function (e) { e.textContent = (duel ? 'Pojedynek · ' : 'Quiz · ') + r.dataset.name; });
+    if (!duel) $('[data-start-h]').textContent = 'Myślisz, że znasz ceny ' + r.dataset.loc + '?';
     return Promise.all((m === MIX ? cities : [m]).map(load)).then(function (sets) {
       if (my !== turn) return;  // w międzyczasie wybrano inne miasto
-      rounds = ids && fromLink(sets, ids);
+      rounds = duel ? fromDuel(sets) : ids && fromLink(sets, ids);
       if (!rounds) { friend = null; rounds = draw(sets, m); }  // okolice ze starego linku mogły zniknąć
       at = 0;
       challenge();
@@ -178,14 +192,27 @@
   }
   function challenge() {
     var f = $('[data-friend]');
+    if (rival) {
+      f.hidden = false;
+      f.textContent = 'Rewanż. Zagraj nowe okolice, a potem wyślij link: ' + rival + ' dostanie te same.';
+      return;
+    }
     f.hidden = !friend;
     if (friend) f.textContent = 'Twój znajomy ma ' + friend.score + NBSP + 'pkt w tych samych okolicach. Pobijesz?';
   }
   radios.forEach(function (r) { r.addEventListener('change', function () { friend = null; prepare(r.value); }); r.addEventListener('click', function () { if (!err.hidden) prepare(r.value); }); });
-  go.addEventListener('click', function () {
+  function begin() {
     rounds.forEach(function (r) { seen[r.p.id] = 1; });
     ask();
+  }
+  function fail(box, e) { box.textContent = e.message; box.hidden = false; }
+  go.addEventListener('click', function () {
+    if (!duel) return begin();
+    err.hidden = true; go.disabled = true;
+    D.post('/zgadnij-cene/pseudonim', { imie: nameB.value }).then(function (j) { nameB.value = D.name(j.imie); begin(); }, function (e) { fail(err, e); nameB.focus(); })
+      .then(function () { go.disabled = false; });
   });
+  if (nameB) nameB.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !go.disabled) go.click(); });
 
   /* --- pytanie --- */
   function sum() { return rounds.reduce(function (s, r) { return s + (r.pts || 0); }, 0); }
@@ -195,6 +222,7 @@
     o.textContent = '';
     rounds.forEach(function (r, i) { o.appendChild(el('i', r.pts != null ? 'done' : i === at ? 'now' : '')); });
     $('[data-total]').textContent = sum();
+    if (duel) $('[data-rival]').textContent = rounds.reduce(function (s, r) { return s + (r.pts != null ? r.rival.pts : 0); }, 0);
   }
   function value() { return +num.value.replace(/\D/g, ''); }
   function clamp(v) { var c = rounds[at].c; return Math.max(Math.min(MIN, c.lo), Math.min(Math.max(MAX, c.hi), v)); }
@@ -231,6 +259,12 @@
     function pos(v) { return Math.max(0, Math.min(100, (v - c.lo) / (c.hi - c.lo) * 100)); }
     $('[data-pts]').textContent = '+' + r.pts;
     $('[data-verdict]').textContent = verdict(r.pts);
+    if (duel) {
+      var v = $('[data-vs]'), q = r.rival;
+      v.className = 'dl-vs' + (r.pts > q.pts ? ' up' : r.pts < q.pts ? ' down' : '');
+      v.textContent = (r.pts > q.pts ? 'Ta runda jest Twoja. ' : r.pts < q.pts ? 'Ta runda dla rywala. ' : 'Remis w tej rundzie. ') + duel.name + ': ' + fmt(q.guess) + NBSP + 'zł/m², ' + q.pts + NBSP + 'pkt.';
+      v.hidden = false;
+    }
     $('[data-real]').textContent = fmt(a);
     $('[data-mine]').textContent = fmt(g);
     $('[data-diff]').textContent = diff(g, a);
@@ -255,7 +289,23 @@
     show(play, $('[data-q]'));
   });
   function date(iso) { return iso.split('-').reverse().join('.'); }
-  $('[data-next]').addEventListener('click', function () { at += 1; if (at < ROUNDS) ask(); else finish(); });
+  var nextB = $('[data-next]');
+  nextB.addEventListener('click', function () {
+    if (duel && at === ROUNDS - 1) return send();
+    at += 1;
+    if (at < ROUNDS) ask(); else finish();
+  });
+  function guesses() { return rounds.map(function (r) { return r.guess; }); }
+  function send() {
+    var box = $('[data-send-err]');
+    nextB.disabled = true; box.hidden = true;
+    D.post(D.base + duel.code + '/wynik', { imie: nameB.value, odpowiedzi: guesses() }).then(function (j) {
+      if (j.przyjete) { D.add(duel.code, 'b'); location.replace(j.url); return; }
+      fail(box, new Error('Ktoś rozegrał ten pojedynek przed Tobą, więc Twój wynik się nie zapisał. '));
+      var l = el('a', '', 'Zobacz tamten wynik');
+      l.href = j.url; box.appendChild(l);
+    }).catch(function (e) { fail(box, e); nextB.disabled = false; });
+  }
 
   /* --- podsumowanie --- */
   function finish() {
@@ -289,15 +339,29 @@
     $('[data-city-link]').href = mode === MIX ? '/#miasta' : c.url || '/#miasta';
     $('[data-city-t]').textContent = mode === MIX ? 'Ceny we wszystkich miastach' : 'Ceny we wszystkich ' + (c.kind === 'dzielnica' ? 'dzielnicach' : 'osiedlach');
     $('[data-city-d]').textContent = mode === MIX ? 'Mediany z aktów notarialnych' : c.name + ' · ' + fmt(c.n) + ' ' + plural(c.n, 'transakcja', 'transakcje', 'transakcji');
+    var mine = $('[data-name-a]');
+    if (!mine.value) mine.value = D.name();
+    makeErr.hidden = true;
+    $('[data-make-h]').textContent = rival ? 'Wyślij rewanż: ' + rival : 'Wyzwij znajomego na pojedynek';
     menu(false);
     $('[data-manual]').hidden = true;
     show(end, $('[data-end-h]'));
   }
 
+  /* --- pojedynek: tworzy go pierwszy gracz po swojej grze --- */
+  make.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var b = $('[data-make] button'), input = $('[data-name-a]'), body = { miasto: mode, gra: rounds.map(function (r) { return r.p.id; }), odpowiedzi: guesses(), imie: input.value };
+    if (rival) { body.rewanz = rematch.code; body.strona = D.role(rematch.code); }
+    b.disabled = true; makeErr.hidden = true;
+    D.post('/zgadnij-cene/pojedynek', body).then(function (j) { D.name(input.value.trim()); D.add(j.kod, 'a'); location.href = j.url; })
+      .catch(function (x) { fail(makeErr, x); b.disabled = false; input.focus(); });
+  });
+
   /* --- udostępnianie: na telefonie systemowe, na komputerze menu --- */
   var share = $('[data-share]'), copy = $('[data-copy-res]');
   function link() { return root.dataset.url + '?miasto=' + mode + '&gra=' + rounds.map(function (r) { return r.p.id; }).join('-') + '&wynik=' + sum(); }
-  function shareText() { return 'Mam ' + sum() + '/' + FULL + ' w quizie „Zgadnij cenę mieszkania” (' + modeName() + '). A Ty?'; }
+  function shareText() { return 'Mam ' + sum() + '/' + FULL + ' w quizie „Zgadnij cenę mieszkania” (' + modeName() + ') ' + rounds.map(function (r) { return r.pts >= 75 ? '🟩' : r.pts >= 50 ? '🟨' : r.pts > 0 ? '🟧' : '⬜'; }).join('') + ' A Ty?'; }
   function menu(open) { $('#qz-menu').hidden = !open; share.setAttribute('aria-expanded', open); }
   share.addEventListener('click', function () {
     if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
@@ -320,9 +384,10 @@
       setTimeout(function () { copy.textContent = 'Kopiuj link'; $('[data-copied]').textContent = ''; menu(false); }, 1500);
     }).catch(manual);
   });
-  $('[data-again]').addEventListener('click', function () { friend = null; prepare(mode); show(start, $('[data-start-h]')); });
+  $('[data-again]').addEventListener('click', function () { friend = null; rival = ''; prepare(mode); show(start, $('[data-start-h]')); });
 
   /* --- początek --- */
+  if (nameB) nameB.value = D.name();
   var q = new URLSearchParams(location.search), ids = (q.get('gra') || '').split('-').map(Number).filter(function (n) { return n > 0; });
   var first = radios.filter(function (r) { return r.defaultChecked; })[0] || radios[0];
   if (ids.length === ROUNDS && slugs.indexOf(q.get('miasto')) >= 0 && /^\d{1,3}$/.test(q.get('wynik') || '')) friend = { score: Math.min(+q.get('wynik'), FULL) };

@@ -105,6 +105,29 @@ class Parameter(models.Model):
         constraints = [models.UniqueConstraint(fields=["key", "valid_from"], name="parameter_unique_version")]
 
 
+class Duel(models.Model):
+    """Pojedynek 1 na 1 w quizie (pages/duels.py). Kasowany po 30 dniach (purge_duels), poza kopiami zapasowymi."""
+
+    code = models.CharField(max_length=8, unique=True)  # część linku
+    mode = models.CharField(max_length=60)  # slug miasta albo „piec-miast”
+    rounds = models.JSONField()  # okolice z medianami z chwili utworzenia
+    a_name = models.CharField(max_length=16)
+    a_guesses = models.JSONField()
+    b_name = models.CharField(max_length=16, blank=True)
+    b_guesses = models.JSONField(null=True, blank=True)  # NULL = rywal jeszcze nie zagrał
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    parent = models.OneToOneField("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="rematch")
+    a_was = models.CharField(max_length=1, blank=True)  # kim był gracz a w pojedynku parent: a albo b
+
+    def __str__(self):
+        return self.code
+
+    @property
+    def path(self):
+        return f"/zgadnij-cene/pojedynek/{self.code}/"
+
+
 # zmiana strony albo parametru kalkulatora w panelu → gotowe strony w pamięci podręcznej są nieaktualne
 @receiver([post_save, post_delete], sender=Page)
 @receiver([post_save, post_delete], sender=Parameter)

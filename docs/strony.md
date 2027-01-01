@@ -189,7 +189,17 @@ Lista do 12 miast, dzielnic, osiedli i ulic oznaczonych gwiazdką. Kod: `src/pag
 - **Pula okolic**: dzielnice i osiedla (Wrocław i Poznań: osiedla) z widoczną stroną, od 20 transakcji i bez dominującej jednej inwestycji. Osiedle ma własny obrys.
 - **Punkty**: 100 minus 4 za każdy 1% różnicy, 0 od 25%.
 - **Losowanie** (w przeglądarce): najwyżej jedna okolica z ceną w granicach 8% od mediany miasta (w trybie „5 miast” czasem więcej), bo pole odpowiedzi startuje od tej mediany. Kto nic nie zmienia, dostaje zwykle 194–278 z 500 punktów (symulacja 4000 gier na miasto).
-- **Wyzwanie**: link `?miasto=…&gra=id-id-…&wynik=…` daje te same okolice i wynik znajomego. Adresy z parametrami mają `noindex`. Nic nie zapisujemy w przeglądarce ani na serwerze.
+- **Wyzwanie**: link `?miasto=…&gra=id-id-…&wynik=…` daje te same okolice i wynik znajomego. Adresy z parametrami mają `noindex`. Zwykła gra niczego nie zapisuje; zapis jest tylko w pojedynku.
+
+### Pojedynek 1 na 1 (1.01.2027)
+Kod: `src/pages/duels.py` (zasady), `templates/site/duel.html` (wynik), `static/site/js/duel.js` (udostępnianie, czekanie, lista), model `pages.Duel`.
+
+- **Przebieg**: gracz a kończy zwykłą grę, podaje pseudonim i dostaje link `/zgadnij-cene/pojedynek/<kod>/`. Gracz b gra te same okolice i po każdej rundzie widzi odpowiedź rywala. Potem pod tym samym linkiem jest wynik. Liczy się pierwszy rywal, który skończy.
+- **Ceny są zamrożone** w `Duel.rounds`, więc tygodniowa aktualizacja nie zmienia wyniku. Punkty liczy serwer tym samym wzorem co `quiz.js`.
+- **Bez kont**: kto jest a, a kto b, pamięta przeglądarka (`sz-pojedynki`, `sz-pseudonim` w localStorage). Oszukać można, bo ceny są publiczne – bez nagród to nie szkodzi.
+- **Rewanż**: `?rewanz=<kod>`, jeden na pojedynek (`parent`, `a_was`), stan serii liczy `duels.series()`.
+- **Pseudonimy**: 2–16 znaków, litery, cyfry, spacja, myślnik; filtr wulgaryzmów w `clean_name()`.
+- **Dane**: kasowane po 30 dniach (`purge_duels` w `deploy/backup.sh` i przy tworzeniu), bez kopii zapasowych (`--exclude-table-data`). Limit 3000 nowych na dobę. Strony pojedynków mają `noindex` i `no-store`.
 
 Różnice wobec projektu: mapa w prawdziwych granicach zamiast kafelków; po rundzie okolice z kolejnych rund zostają na mapie jako „?” (projekt pokazywał ceny wszystkich, czyli też przyszłe odpowiedzi); obrazki do udostępniania są gotowe, po jednym na tytuł (`static/site/img/og-quiz-*.png`), a liczba punktów jest w tytule linku; zakres odpowiedzi sięga końca suwaka, bo najdroższe osiedla przekraczają 30 tys. zł/m².
 

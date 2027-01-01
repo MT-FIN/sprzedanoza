@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from config.middleware import page_cache
 from geo.models import Area, Street
-from pages import buildings, afford, checker, compare, costs, data, favs, guides, nearby, news, og, poland, press, quiz, rankings, streetmap
+from pages import buildings, afford, checker, compare, costs, data, duels, favs, guides, nearby, news, og, poland, press, quiz, rankings, streetmap
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -758,7 +758,8 @@ QUIZ_FAQ = [
     {"q": "Dlaczego odpowiedź różni się od cen w ogłoszeniach?",
      "a": "Ogłoszenia pokazują, ile chce sprzedający. W akcie notarialnym jest cena, którą kupujący naprawdę zapłacił."},
     {"q": "Czy mogę zagrać ze znajomymi?",
-     "a": "Tak. Po ostatniej rundzie wyślij link z wynikiem. Znajomy dostanie te same okolice i zobaczy, czy Cię pobił."},
+     "a": "Tak. Po ostatniej rundzie wpisz pseudonim i wyślij link do pojedynku. Znajomy zagra w tych samych okolicach, "
+          "kiedy będzie miał czas, a potem oboje zobaczycie, kto był bliżej w każdej rundzie. Pojedynek kasujemy po 30 dniach."},
 ]
 
 
@@ -767,35 +768,135 @@ def quiz_cities(request):
     return [c for c in data.visible_cities(preview) if quiz.city_data(c, preview)]
 
 
-@require_safe
-def quiz_page(request):
-    if not site_open(request):
-        raise Http404
+def quiz_context(request, wanted):
+    """Kontekst strony quizu; wanted – slug miasta albo „piec-miast”."""
     cities = quiz_cities(request)
     if not cities:
         raise Http404
     mix = quiz.MIX if len(cities) >= quiz.ROUNDS else None
     default = default_price()[2]
-    city = next((c for c in cities if c.slug == request.GET.get("miasto")), None) \
-        or next((c for c in cities if c == default), cities[0])
-    five = mix and request.GET.get("miasto") == mix
+    city = next((c for c in cities if c.slug == wanted), None) or next((c for c in cities if c == default), cities[0])
+    five = mix and wanted == mix
+    return {
+        "cities": cities, "mix": mix, "rounds": quiz.ROUNDS, "full": quiz.FULL,
+        "mode": mix if five else city.slug, "mode_name": "5 miast" if five else city.label,
+        "mode_loc": "w 5 miastach" if five else city.locative,
+        "ranks": quiz.RANKS, "ranks_js": [r[:2] for r in quiz.RANKS], "name_max": duels.NAME_MAX,
+        "min_n": settings.MIN_TRANSACTIONS_PER_PAGE, "faq": QUIZ_FAQ}
+
+
+@require_safe
+def quiz_page(request, notice="", status=200):
+    if not site_open(request):
+        raise Http404
+    ctx = quiz_context(request, request.GET.get("miasto"))
     meta_ = calc_meta("/zgadnij-cene/", "Zgadnij cenę mieszkania – quiz z prawdziwymi cenami",
                       "Ile kosztuje m² na Mokotowie, a ile we Wrzeszczu? Zobacz okolicę na mapie, zgadnij cenę i porównaj "
-                      "ją z aktami notarialnymi. 5 rund, wynik wyślesz znajomym.", QUIZ_FAQ)
+                      "ją z aktami notarialnymi. 5 rund i pojedynek 1 na 1 ze znajomym.", QUIZ_FAQ)
     image = "og-quiz.png"
-    if request.GET:  # link z wyzwaniem albo z wybranym miastem – nie do indeksu
+    if request.GET or notice:  # link z wyzwaniem albo z wybranym miastem – nie do indeksu
         meta_["robots"] = "noindex, follow"
         if request.GET.get("wynik"):  # udostępniony wynik: własny tytuł i obrazek z tytułem gracza
             score = int_param(request, "wynik", (0, 0, quiz.FULL))
             meta_["title"] = f"Mam {score}/{quiz.FULL} w quizie SprzedanoZa.pl – a Ty?"
             image = f"og-quiz-{quiz.rank_for(score)[3]}.png"
     meta_["image"] = absolute(static(f"site/img/{image}"))
-    return render(request, "site/quiz.html", {
-        "cities": cities, "mix": mix, "rounds": quiz.ROUNDS, "full": quiz.FULL,
-        "mode": mix if five else city.slug, "mode_name": "5 miast" if five else city.label,
-        "mode_loc": "w 5 miastach" if five else city.locative,
-        "ranks": quiz.RANKS, "ranks_js": [r[:2] for r in quiz.RANKS],
-        "min_n": settings.MIN_TRANSACTIONS_PER_PAGE, "faq": QUIZ_FAQ, "meta": meta_})
+    old = duels.find(request.GET.get("rewanz"))
+    rematch = {"code": old.code, "a": old.a_name, "b": old.b_name} if old and old.b_guesses else None
+    return render(request, "site/quiz.html", {**ctx, "meta": meta_, "notice": notice, "rematch": rematch}, status=status)
+
+
+# --- pojedynek 1 na 1 (pages/duels.py) -----------------------------------------------------------
+
+def private(response):
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+def duel_body(request):
+    """JSON z przeglądarki. Wymagany typ treści nie przejdzie z obcej strony bez zgody CORS, więc wystarcza bez tokenu
+    (strona quizu jest wspólna dla wszystkich)."""
+    if not site_open(request):
+        raise Http404
+    if request.content_type != "application/json":
+        raise duels.DuelError("Nie udało się odczytać odpowiedzi.")
+    try:
+        body = json.loads(request.body[:2000])
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise duels.DuelError("Nie udało się odczytać odpowiedzi.")
+    return body
+
+
+def duel_error(e):
+    return private(JsonResponse({"error": str(e)}, status=400))
+
+
+@csrf_exempt
+@require_POST
+def duel_create(request):
+    try:
+        duel = duels.create(duel_body(request), quiz_cities(request), is_preview(request))
+    except duels.DuelError as e:
+        return duel_error(e)
+    return private(JsonResponse({"kod": duel.code, "url": duel.path}))
+
+
+@csrf_exempt
+@require_POST
+def duel_name(request):
+    """Sprawdzenie pseudonimu przed grą, żeby odmowa nie czekała na końcu."""
+    try:
+        return private(JsonResponse({"imie": duels.clean_name(duel_body(request).get("imie"))}))
+    except duels.DuelError as e:
+        return duel_error(e)
+
+
+@csrf_exempt
+@require_POST
+def duel_finish(request, code):
+    try:
+        body = duel_body(request)
+        duel = duels.find(code)
+        if duel is None:
+            raise duels.DuelError("Ten pojedynek już wygasł.")
+        mine = duels.finish(duel, body)
+    except duels.DuelError as e:
+        return duel_error(e)
+    return private(JsonResponse({"url": duel.path, "przyjete": mine}))
+
+
+@require_safe
+def duel_list(request):
+    """Stan pojedynków zapamiętanych w przeglądarce (najwyżej 10 kodów)."""
+    if not site_open(request):
+        raise Http404
+    found = filter(None, map(duels.find, request.GET.get("kody", "")[:120].split(",")[:10]))
+    return private(JsonResponse({"pojedynki": [duels.brief(d) for d in found]}))
+
+
+@require_safe
+def duel_page(request, code):
+    if not site_open(request):
+        raise Http404
+    duel = duels.find(code)
+    if duel is None:
+        return private(quiz_page(request, notice="Tego pojedynku już nie ma. Pojedynki kasujemy po "
+                                                 f"{duels.KEEP_DAYS} dniach. Możesz zagrać nowy.", status=404))
+    ctx = quiz_context(request, duel.mode)
+    meta_ = {"canonical": absolute(duel.path), "robots": "noindex, follow", "image": absolute(static("site/img/og-quiz.png")),
+             "description": "Pięć okolic, te same dla obu osób. Kto lepiej zna prawdziwe ceny mieszkań z aktów notarialnych?"}
+    if duel.b_guesses is None:
+        if ctx["mode"] != duel.mode:  # miasto zniknęło z serwisu
+            return private(quiz_page(request, notice="Tego pojedynku nie da się już rozegrać.", status=404))
+        meta_["title"] = f"{duel.a_name} wyzywa Cię na pojedynek: zgadnij cenę mieszkania"
+        return private(render(request, "site/quiz.html", {**ctx, "meta": meta_, "duel": duel, "url": absolute(duel.path), "duel_js": duels.for_game(duel), "a": duels.side(duel, "a"),
+            "share_text": f"Pojedynek na ceny mieszkań ({ctx['mode_name']}). Zgadnij ceny w tych samych 5 okolicach. Kto będzie bliżej?"}))
+    res = duels.result(duel)
+    meta_["title"] = f"{res['a']['name']} {res['a']['sum']} : {res['b']['sum']} {res['b']['name']} – pojedynek na ceny mieszkań"
+    return private(render(request, "site/duel.html", {**ctx, "meta": meta_, "d": res, "url": absolute(duel.path), "share_text": "\n".join([
+        f"Pojedynek na ceny mieszkań ({ctx['mode_name']})", *(f"{s['name']} {s['sum']} {s['squares']}" for s in (res["a"], res["b"]))])}))
 
 
 @require_safe

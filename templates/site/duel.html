@@ -1,0 +1,33 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero qz-hero" aria-labelledby="h1">
+  <div class="wrap">
+    <div class="eyebrow">Pojedynek · {{ mode_name }}</div>
+    <h1 id="h1" class="h1" data-duel-h>{% if d.w %}Wygrywa {{ d.winner }}{% else %}Remis{% endif %}</h1>
+    <p>{% if d.w %}Różnica: {{ d.gap }} pkt. {% endif %}Te same okolice, prawdziwe ceny z aktów notarialnych. {% if d.won_a != d.won_b %}Bliżej w większej liczbie rund: {% if d.won_a > d.won_b %}{{ d.a.name }} <span class="nw">({{ d.won_a }} : {{ d.won_b }})</span>{% else %}{{ d.b.name }} <span class="nw">({{ d.won_b }} : {{ d.won_a }})</span>{% endif %}.{% else %}Wygrane rundy: {{ d.won_a }} : {{ d.won_b }}.{% endif %}</p>
+  </div>
+</section>
+<main class="wrap qz" data-duel-code="{{ d.code }}" data-done data-win="{{ d.w }}">
+  <section class="qz-card dl" aria-label="Wynik pojedynku">
+    <div class="dl-board">
+      <div class="dl-side{% if d.w == 'a' %} win{% endif %}"><span class="dl-n">{{ d.a.name }}<em data-you="a" hidden>Ty</em></span><b>{{ d.a.sum }}</b><span class="dl-sq" aria-hidden="true">{{ d.a.squares }}</span></div>
+      <div class="dl-side{% if d.w == 'b' %} win{% endif %}"><span class="dl-n">{{ d.b.name }}<em data-you="b" hidden>Ty</em></span><b>{{ d.b.sum }}</b><span class="dl-sq" aria-hidden="true">{{ d.b.squares }}</span></div>
+    </div>
+    {% if d.series %}<p class="dl-series">Stan serii po {{ d.series.n }} pojedynkach: <b>{{ d.a.name }} {{ d.series.a }}&nbsp;:&nbsp;{{ d.series.b }} {{ d.b.name }}</b></p>{% endif %}
+    <div class="dl-act">
+      {% if d.next %}<a class="qz-btn" href="{{ d.next.path }}" data-rematch hidden>Zobacz rewanż</a>{% else %}<a class="qz-btn" href="/zgadnij-cene/?miasto={{ d.mode }}&amp;rewanz={{ d.code }}" data-rematch data-poll-next hidden>Rewanż</a>{% endif %}
+      <a class="qz-btn" href="/zgadnij-cene/?miasto={{ d.mode }}" data-own>Zagraj własny pojedynek</a>
+      {% include "site/inc/duel_send.html" with label="Pochwal się wynikiem" copy="Kopiuj wynik" as_result=1 text=share_text %}
+    </div>
+    <div class="dl-rounds">
+      <h2>Runda po rundzie</h2>
+      <table class="dl-t"><thead><tr><th scope="col">Okolica i prawdziwa mediana</th><th scope="col">{{ d.a.name }}</th><th scope="col">{{ d.b.name }}</th></tr></thead>
+      <tbody>{% for x in d.rows %}<tr><th scope="row"><a href="{{ x.r.url }}">{{ x.r.name }}</a><small>{% if d.mode == mix %}{{ x.r.city_name }} · {% endif %}{{ x.r.median|pl_int }} zł/m²</small></th>
+        <td{% if x.w == 'a' %} class="w"{% endif %}><b>{{ x.pa }}<span class="sr-only"> punktów{% if x.w == 'a' %}, bliżej{% endif %}</span></b><small>{{ x.a|pl_int }} zł</small></td>
+        <td{% if x.w == 'b' %} class="w"{% endif %}><b>{{ x.pb }}<span class="sr-only"> punktów{% if x.w == 'b' %}, bliżej{% endif %}</span></b><small>{{ x.b|pl_int }} zł</small></td></tr>{% endfor %}</tbody></table>
+      <p class="cap">Mediany z 12 miesięcy, stan z dnia utworzenia pojedynku. Trafienie w medianę to 100 pkt, każdy 1% różnicy kosztuje 4 pkt. Pojedynek kasujemy po 30 dniach.</p>
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/duel.js' %}" defer></script>{% endblock %}
