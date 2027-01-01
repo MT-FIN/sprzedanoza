@@ -21,13 +21,14 @@
     <section id="grafiki" class="sec" aria-labelledby="g-h">
       <div class="press-sh"><h2 id="g-h" class="h2">Wykresy do pobrania</h2>
       <div class="seg light" role="group" aria-label="Wersja grafik" data-looks hidden><button type="button" aria-pressed="true">Jasna</button><button type="button" aria-pressed="false" data-dark>Ciemna</button></div></div>
+      <p class="intro">Pliki PNG 1600 × 900 px. Źródło i data są już na grafice, prosimy ich nie wycinać.</p>
       <div class="sld" data-slider role="region" aria-roledescription="karuzela" aria-label="Wykresy do pobrania">
         <div class="sld-track" data-track tabindex="0">{% for g in graphics %}<figure{% if g.dark %} data-d-url="{{ g.dark }}" data-d-file="{{ g.dark_file }}"{% endif %} id="wykres-{{ forloop.counter }}" aria-label="Wykres {{ forloop.counter }} z {{ graphics|length }}">
           <a class="sld-img" href="{{ g.url }}"><img src="{{ g.url }}" alt="{{ g.alt }}" width="1600" height="900"></a>
-          <figcaption><h3>{{ g.title }}</h3><p class="big">{{ g.note }}</p><p class="s">{{ g.sub }}.{% if g.hint %} {{ g.hint }}{% endif %} Źródło i data są już na grafice, prosimy ich nie wycinać.{% if not g.dark %} Mapa ma jedną wersję.{% endif %}</p>
-            <a class="btn" href="{{ g.url }}" download="{{ g.file }}">Pobierz PNG<span class="sr-only">: {{ g.title }}</span></a><span class="s">1600 × 900 px</span></figcaption>
+          <figcaption><h3>{{ g.title }}</h3><p class="big">{{ g.note }}</p><p class="s">{{ g.sub }}.{% if g.hint %} {{ g.hint }}{% endif %}{% if not g.dark %} Mapa ma jedną wersję.{% endif %}</p>
+            <a class="btn" href="{{ g.url }}" download="{{ g.file }}">Pobierz PNG<span class="sr-only">: {{ g.title }}</span></a></figcaption>
         </figure>{% endfor %}</div>
-        <div class="sld-nav"><div class="sld-th">{% for g in graphics %}<a href="#wykres-{{ forloop.counter }}" data-go="{{ forloop.counter0 }}"{% if forloop.first %} aria-current="true"{% endif %}><img src="{{ g.url }}" alt="" width="1600" height="900"><span>{{ g.title }}</span></a>{% endfor %}</div>
+        <div class="sld-nav"><span class="sld-hint">Przesuń w bok</span><div class="sld-th">{% for g in graphics %}<a href="#wykres-{{ forloop.counter }}" data-go="{{ forloop.counter0 }}"{% if forloop.first %} aria-current="true"{% endif %}><img src="{{ g.url }}" alt="" width="1600" height="900"><span>{{ g.title }}</span></a>{% endfor %}</div>
           <div class="sld-ar" data-arrows hidden><button type="button" data-step="-1" aria-label="Poprzedni wykres"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button><span data-count aria-live="polite">1 / {{ graphics|length }}</span><button type="button" data-step="1" aria-label="Następny wykres"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg></button></div></div>
       </div>
     </section>

@@ -448,17 +448,26 @@
   /* slider wykresów (strona „Dla mediów”); bez skryptu przewija się palcem i miniaturami */
   $$('[data-slider]').forEach(function (box) {
     var track = $('[data-track]', box), go = $$('[data-go]', box), steps = $$('[data-step]', box), now = 0;
-    function show(i) { track.scrollTo({ left: i * track.clientWidth }); }
+    var slides = $$('figure', track);
+    var aim = 0, rest;  /* cel animacji, żeby szybkie stuknięcia się sumowały */
+    function show(i) { aim = Math.max(0, Math.min(slides.length - 1, i)); track.scrollTo({ left: slides[aim].offsetLeft }); }
     function mark() {
-      now = Math.round(track.scrollLeft / track.clientWidth);
+      var x = track.scrollLeft;
+      now = 0;
+      slides.forEach(function (f, i) { if (Math.abs(f.offsetLeft - x) < Math.abs(slides[now].offsetLeft - x)) now = i; });
+      if (x > 0 && x >= track.scrollWidth - track.clientWidth - 2) now = slides.length - 1;  /* ostatnia karta nie dojedzie do lewej krawędzi */
       go.forEach(function (a, i) { if (i === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
       steps[0].disabled = now === 0; steps[1].disabled = now === go.length - 1;
       var text = (now + 1) + ' / ' + go.length, count = $('[data-count]', box);
       if (count.textContent !== text) count.textContent = text;
     }
     go.forEach(function (a, i) { a.addEventListener('click', function (e) { e.preventDefault(); show(i); }); });
-    steps.forEach(function (b) { b.addEventListener('click', function () { show(now + Number(b.dataset.step)); }); });
-    track.addEventListener('scroll', mark, { passive: true });
+    steps.forEach(function (b) { b.addEventListener('click', function () { show(aim + Number(b.dataset.step)); }); });
+    track.addEventListener('scroll', function () {
+      mark();
+      clearTimeout(rest);
+      rest = setTimeout(function () { aim = now; }, 200);
+    }, { passive: true });
     $('[data-arrows]', box).hidden = false;
     mark();
     /* jasna / ciemna wersja: podmienia obraz, miniaturę i plik do pobrania */

@@ -1189,7 +1189,14 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
 }
 @media (max-width: 959px) { .sld-th a { padding: 0; } }
 .sld-th a:not([aria-current]) span { display: none; } @media (max-width: 959px) { .sld-th span { display: none; } }
-@media (max-width: 560px) { .sld-th { display: none; } .sld-nav { justify-content: center; } .sld-ar { gap: 20px; } }
+.sld-hint { display: none; font-size: 15px; font-weight: 600; }
+@media (max-width: 959px) {  /* każdy wykres jest osobną kartą, następna wystaje z prawej; strzałki nad wykresem */
+  .sld { display: flex; flex-direction: column; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .sld-nav { order: -1; padding: 0 0 14px; border: 0; }
+  .sld-track { gap: 12px; align-items: flex-start; margin-right: -20px; padding-right: 20px; }
+  .sld-track figure { flex-basis: 88%; overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+}
+@media (max-width: 560px) { .sld-th { display: none; } .sld-hint { display: block; } .sld figcaption { padding: 16px; } .sld .big { font-size: 19px; } }
 @media (prefers-reduced-motion: no-preference) { .sld-track { scroll-behavior: smooth; } }
 @media (max-width: 560px) {
   .press-t .n { display: none; } .press-t { font-size: 13px; } .press-t th, .press-t td { padding-left: 8px; } .press-t thead th.r { white-space: normal; vertical-align: bottom; }
