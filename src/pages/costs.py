@@ -154,17 +154,45 @@ def plan_years(rows):
     return out
 
 
-CAPACITY_DSTI = 0.4  # rata do 40% dochodu netto (uproszczenie; banki liczą indywidualnie)
-CAPACITY_DOWN = 0.2  # wkład własny przyjęty do przeliczenia kredytu na cenę mieszkania
+# Zdolność kredytowa. Koszty utrzymania: minimum socjalne IPiSS, gospodarstwa pracownicze, ceny II kw. 2026
+# (https://www.ipiss.com.pl/wp-content/uploads/2026/10/MS-2Q_2026_10_15.pdf): 1 os. 2053,90; 2 os. 3445,19;
+# z dzieckiem średnio 5199 (4993,08 i 5405,89); z dwojgiem 6522,59; z trojgiem 8057,89. Publikacja co kwartał.
+# Samotny rodzic: koszt jednej osoby plus tyle, ile dzieci dokładają w rodzinie dwojga dorosłych (nasze przybliżenie).
+# Udział rat 50% i bufor 2,5 p.p. to progi opisywane w Rekomendacji S KNF; okres do zdolności najwyżej 25 lat.
+# Kalibracja na ofertach 11 banków z XII 2026: test_capacity_close_to_banks.
+CAPACITY = {"single": 2054, "couple": [3445, 5200, 6523, 8058], "extra": 1535, "limit_share": 0.05, "max_years": 25,
+            "down": 0.2, "min_down": 0.1, "low": 0.8, "high": 1.1}
+CAPACITY_SHARE, CAPACITY_BUFFER = 50, 2.5
 
 
-def credit_capacity(income, other, rate_pct, years):
-    """Uproszczona zdolność: maksymalna rata, kwota kredytu i cena mieszkania przy wkładzie 20%.
-    Ten sam wzór liczy calc.js – przy zmianie poprawić oba miejsca."""
-    inst = max(0.0, CAPACITY_DSTI * income - other)
-    i, n = rate_pct / 1200, years * 12
-    loan = inst * (1 - (1 + i) ** -n) / i if i > 0 else inst * n
-    return {"inst": inst, "loan": loan, "budget": loan / (1 - CAPACITY_DOWN)}
+def living_costs(adults, kids, rules=CAPACITY):
+    couple = rules["couple"]
+    k = min(kids, len(couple) - 1)
+    base = rules["single"] + couple[k] - couple[0] if adults == 1 else couple[k]
+    return base + max(0, kids - k) * rules["extra"]
+
+
+def credit_capacity(income, adults=2, kids=0, debts=0, limits=0, rate=6.0, years=25, share=CAPACITY_SHARE,
+                    buffer=CAPACITY_BUFFER, rules=CAPACITY):
+    """Kwota kredytu, która przechodzi oba testy: (1) wszystkie raty do `share`% dochodu przy obecnym oprocentowaniu,
+    (2) po kosztach utrzymania rata mieści się w dochodzie przy oprocentowaniu wyższym o `buffer`.
+    Ten sam algorytm liczy static/site/js/capacity.js – przy zmianie poprawić oba miejsca."""
+    living, owed = living_costs(adults, kids, rules), debts + limits * rules["limit_share"]
+    term = min(years, rules["max_years"])
+    by_share = max(0, income * share / 100 - owed) / annuity(1, rate, term)
+    by_living = max(0, income - living - owed) / annuity(1, rate + buffer, term)
+    loan = min(by_share, by_living)
+    inst = annuity(loan, rate, years)
+    return {"loan": loan, "by": "share" if by_share <= by_living else "living", "living": living, "owed": owed,
+            "inst": inst, "left": max(0, income - living - owed - inst), "budget": loan / (1 - rules["down"]),
+            "low": round(loan * rules["low"], -4), "high": round(loan * rules["high"], -4)}
+
+
+def income_needed(loan, adults, kids, rate=6.0, years=25, rules=CAPACITY):
+    """Najniższy dochód netto, przy którym credit_capacity daje co najmniej `loan` (zaokrąglony w górę do 100 zł)."""
+    need = max(annuity(loan, rate, years) * 100 / CAPACITY_SHARE,
+               annuity(loan, rate + CAPACITY_BUFFER, years) + living_costs(adults, kids, rules))
+    return -int(-need // 100) * 100
 
 
 def rent_metrics(price, buy_costs, renovation, rent, admin, vacancy, other, mortgage=False, down=20,

@@ -349,25 +349,39 @@ def calc_mortgage(request):
     return render(request, "site/calc_mortgage.html", ctx)
 
 
-CAPACITY_FAQ = [
-    {"q": "Jak banki liczą zdolność kredytową?",
-     "a": "Bank sprawdza, jaką część dochodu netto pochłoną raty wszystkich kredytów, i porównuje to ze swoim "
-          "limitem. Odejmuje koszty utrzymania gospodarstwa, liczy ratę przy wyższym oprocentowaniu niż obecne "
-          "(na wypadek wzrostu stóp) i bierze pod uwagę rodzaj umowy oraz historię w BIK. Każdy bank robi to "
-          "według własnych zasad, dlatego wyniki w bankach się różnią."},
-    {"q": "Co obniża zdolność kredytową?",
-     "a": "Inne raty, a także limity na kartach kredytowych i w koncie – bank wlicza je nawet wtedy, gdy z nich "
-          "nie korzystasz. Do tego większa liczba osób na utrzymaniu, krótszy okres kredytowania i niższy albo "
-          "nieregularny dochód."},
-    {"q": "Jak zwiększyć zdolność kredytową?",
-     "a": "Wydłużyć okres kredytowania, spłacić albo zamknąć nieużywane karty i limity, wziąć kredyt razem "
-          "z drugą osobą o stałym dochodzie. Większy wkład własny nie zwiększa zdolności, ale pozwala kupić "
-          "droższe mieszkanie przy tej samej kwocie kredytu."},
-    {"q": "Skąd wiadomo, ile m² kupię w danej dzielnicy?",
-     "a": "Dzielimy cenę mieszkania, na jaką Cię stać, przez medianę ceny za m² z transakcji z ostatnich "
-          "12 miesięcy w dzielnicy. Mediany liczymy z aktów notarialnych w Rejestrze Cen Nieruchomości. "
-          "W połowie transakcji m² kosztował mniej, w połowie więcej."},
-]
+CAPACITY_LOANS = (300_000, 400_000, 500_000, 600_000, 700_000, 800_000, 1_000_000)
+CAPACITY_HOMES = (("1 osoba", 1, 0), ("2 osoby", 2, 0), ("2 osoby i dziecko", 2, 1), ("2 osoby i dwoje dzieci", 2, 2))
+
+
+def capacity_faq():
+    need = [fmt_int(costs.income_needed(500_000, a, k, MORTGAGE_RATE)) for _, a, k in CAPACITY_HOMES]
+    return [
+        {"q": "Jak banki liczą zdolność kredytową?",
+         "a": "Bank sprawdza dwie rzeczy: jaką część dochodu netto pochłoną wszystkie raty i czy po odjęciu kosztów "
+              "utrzymania stać Cię na ratę także wtedy, gdy oprocentowanie wzrośnie. Do tego dochodzą rodzaj umowy "
+              "i historia w BIK. Każdy bank ma własne zasady, dlatego kwoty różnią się nawet o kilkaset tysięcy złotych."},
+        {"q": "Ile trzeba zarabiać, żeby dostać 500 tys. zł kredytu?",
+         "a": f"Według naszego kalkulatora ok. {need[0]} zł netto miesięcznie, jeśli kredyt bierze jedna osoba, {need[1]} zł "
+              f"przy dwóch osobach, {need[2]} zł przy dwóch osobach z dzieckiem i {need[3]} zł z dwojgiem dzieci. To wynik dla "
+              f"25 lat i oprocentowania {fmt_int(MORTGAGE_RATE)}%, bez innych zobowiązań."},
+        {"q": "Co obniża zdolność kredytową?",
+         "a": "Inne raty, a także limity na kartach kredytowych i w koncie – bank wlicza je nawet wtedy, gdy z nich "
+              "nie korzystasz. Do tego większa liczba osób na utrzymaniu, krótszy okres kredytowania i niższy albo "
+              "nieregularny dochód."},
+        {"q": "Jak zwiększyć zdolność kredytową?",
+         "a": "Spłacić inne raty, zamknąć nieużywane karty i limity, wydłużyć okres kredytowania do 25 lat albo wziąć kredyt "
+              "razem z drugą osobą o stałym dochodzie. W tabeli „Co zmieni Twoją zdolność” zobaczysz, ile daje każdy krok."},
+        {"q": "Czy kredyt na 30 lat daje wyższą zdolność niż na 25?",
+         "a": "Zwykle nie. Zgodnie z zaleceniami KNF banki liczą zdolność tak, jakby kredyt trwał najwyżej 25 lat. Dłuższy "
+              "okres obniża jednak samą ratę, więc co miesiąc zostaje Ci więcej pieniędzy."},
+        {"q": "Czy umowa zlecenie lub własna firma obniżają zdolność?",
+         "a": "Często tak. Przy zleceniu i działalności gospodarczej bank zwykle patrzy na dłuższą historię wpływów, a część "
+              "dochodu może pominąć. Wpisz w kalkulatorze średnią z ostatnich 12 miesięcy po podatkach i składkach, "
+              "a potem sprawdź wynik w banku."},
+        {"q": "Czy wkład własny zwiększa zdolność kredytową?",
+         "a": "Nie, kwota kredytu zależy od dochodu i wydatków. Wkład pozwala jednak kupić droższe mieszkanie. Zwykle potrzebujesz "
+              "20% ceny, a w części banków 10%."},
+    ]
 
 
 def capacity_input(request, key, default, lo, hi):
@@ -389,10 +403,16 @@ def calc_capacity(request):
         s = data.Site(chosen, True).r12([chosen]).get(chosen.id)
         if s:
             median, city = s.median, chosen
-    rate = float(param("mortgage_rate_example", 7.0))
     inputs = {"income": int(capacity_input(request, "dochod", 12000, 0, 1_000_000)),
-              "other": int(capacity_input(request, "raty", 0, 0, 1_000_000)), "years": 25, "rate": rate}
-    res = costs.credit_capacity(inputs["income"], inputs["other"], rate, inputs["years"])
+              "debts": int(capacity_input(request, "raty", 0, 0, 1_000_000)), "adults": 2, "kids": 0,
+              "years": MORTGAGE_YEARS, "rate": MORTGAGE_RATE, "share": costs.CAPACITY_SHARE, "buffer": costs.CAPACITY_BUFFER}
+    res = costs.credit_capacity(**inputs)
+    bar = max(inputs["income"], res["living"] + res["owed"] + res["inst"], 1)
+    res["w"] = {k: round(res[k] / bar * 100, 2) for k in ("living", "owed", "inst", "left")}
+    needed = [{"loan": a, "homes": [costs.income_needed(a, n, k, MORTGAGE_RATE) for _, n, k in CAPACITY_HOMES]}
+              for a in CAPACITY_LOANS]
+    faq = capacity_faq()
+    res.update(loan_r=round(res["loan"], -3), budget_r=round(res["budget"], -3), own_r=round(res["budget"] * 0.2, -3))
     if median:
         res["m2_city"] = res["budget"] / median
     districts = []
@@ -402,16 +422,16 @@ def calc_capacity(request):
         top = max((res["budget"] / d["median"] for d in districts), default=0)
         for d in districts:
             d["m2"] = res["budget"] / d["median"]
-            d["fits"] = round(d["m2"]) >= 50  # wyróżnienie wierszy, jak w calc.js
+            d["fits"] = round(d["m2"]) >= 50  # wyróżnienie wierszy, jak w capacity.js
             d["w"] = round(d["m2"] / top * 100, 1) if top else 0
     ctx = {"in": inputs, "res": res, "city": city, "city_median": median, "districts": districts,
            "cities": cities if len(cities) > 1 else [],
-           "down_pct": int(costs.CAPACITY_DOWN * 100), "dsti_pct": int(costs.CAPACITY_DSTI * 100),
-           "partner_url": settings.PARTNER_MORTGAGE_URL, "faq": CAPACITY_FAQ,
+           "needed": needed, "homes": [h[0] for h in CAPACITY_HOMES], "terms": MORTGAGE_TERMS,
+           "rules_json": json.dumps(costs.CAPACITY), "partner_url": settings.PARTNER_MORTGAGE_URL, "faq": faq,
            "meta": calc_meta("/kalkulatory/zdolnosc-kredytowa/", "Kalkulator zdolności kredytowej – ile pożyczysz "
                              "i ile m² kupisz",
-                             "Sprawdź orientacyjną zdolność kredytową i zobacz, ile metrów mieszkania kupisz za tę "
-                             "kwotę w każdej dzielnicy – według cen z aktów notarialnych.", CAPACITY_FAQ)}
+                             "Policz zdolność kredytową z kosztami utrzymania i buforem na wzrost stóp. Zobacz, co ją "
+                             "zwiększy i ile m² kupisz w każdej dzielnicy według cen z aktów.", faq)}
     if city:
         ctx["city_url"] = site.link(data.area_path(city))
     return render(request, "site/calc_capacity.html", ctx)
@@ -430,8 +450,8 @@ def calculators(price):
          "ex_d": f"mieszkanie za {tys} tys. zł, wkład 20%, 25 lat"},
         {"url": "/kalkulatory/zdolnosc-kredytowa/", "icon": "zdolnosc", "t": "Zdolność kredytowa", "cta": "Sprawdź zdolność",
          "d": "Ile możesz pożyczyć i ile m² kupisz za tę kwotę w poszczególnych dzielnicach.",
-         "ex": f"{fmt_int(costs.credit_capacity(12000, 0, rate, 25)['loan'])} zł",
-         "ex_d": "kredytu przy 12 000 zł dochodu netto"},
+         "ex": f"{fmt_int(round(costs.credit_capacity(12000, rate=MORTGAGE_RATE)['loan'], -3))} zł",
+         "ex_d": "kredytu dla 2 osób z dochodem 12 000 zł netto"},
         {"url": "/kalkulatory/koszty-zakupu/", "icon": "koszty", "t": "Koszty zakupu", "cta": "Policz koszty",
          "d": "Podatek PCC, taksa notarialna, wpisy do księgi wieczystej i prowizja pośrednika.",
          "ex": f"{fmt_int(costs.purchase_costs(price, 'wtorny', agent_pct=2.0)['total'])} zł",

@@ -329,7 +329,7 @@ class SitePagesTests(TestCase):
         r = self.client.get("/kalkulatory/zdolnosc-kredytowa/")
         self.assertContains(r, "Ile m² kupisz w Krakowie – dzielnica po dzielnicy")
         self.assertContains(r, 'href="/krakow/dzielnica/podgorze/">Podgórze</a>')
-        self.assertContains(r, '<span data-out-m2>53</span> m²')  # 848 921 zł / 15 892 zł/m²
+        self.assertContains(r, '<span data-out-m2>73</span> m²')  # 1 164 051 zł / 15 892 zł/m²
         self.assertNotContains(r, "Dębniki")  # bez statystyki – poza tabelą
 
     def test_street_without_stat_shows_fallback(self):
@@ -628,21 +628,42 @@ class CostsTests(TestCase):
             self.assertContains(r, f'href="{url}"')
         # przykłady na kartach liczone tymi samymi funkcjami co kalkulatory (cena domyślna 750 tys. bez danych)
         self.assertContains(r, "<b>3866 zł/mies.</b>")
-        self.assertContains(r, "<b>679 137 zł</b>")
+        self.assertContains(r, "<b>931 000 zł</b>")
         self.assertContains(r, "Policz koszty")
         r = self.client.get("/kalkulatory/zdolnosc-kredytowa/?dochod=abc")  # zły parametr – wartość domyślna
         self.assertContains(r, "Kalkulator zdolności kredytowej")
-        self.assertContains(r, "679\u00a0137")  # wynik jest w HTML także bez JavaScriptu
+        self.assertContains(r, "931\u00a0000")  # wynik jest w HTML także bez JavaScriptu
         self.assertContains(r, '"FAQPage"')
         self.assertContains(r, 'aria-current="page">Zdolność kredytowa')
 
     def test_capacity(self):
-        from pages.costs import credit_capacity
-        c = credit_capacity(12000, 0, 7, 25)
-        self.assertAlmostEqual(c["inst"], 4800)
-        self.assertAlmostEqual(c["loan"], 679137, delta=1)
+        c = costs.credit_capacity(12000)
+        self.assertEqual(c["by"], "share")
+        self.assertAlmostEqual(c["inst"], 6000)
         self.assertAlmostEqual(c["budget"], c["loan"] / 0.8)
-        self.assertEqual(credit_capacity(5000, 3000, 7, 25)["loan"], 0)  # inne raty ponad limit
+        c = costs.credit_capacity(8000, adults=2, kids=2)  # decydują koszty utrzymania przy 8,5%
+        self.assertEqual(c["by"], "living")
+        self.assertAlmostEqual(costs.annuity(c["loan"], 8.5, 25), 8000 - 6523)
+        self.assertEqual(costs.credit_capacity(5000, debts=3000)["loan"], 0)
+        # limity liczą się jak rata 5%, a okres ponad 25 lat nie zwiększa kwoty
+        self.assertAlmostEqual(costs.credit_capacity(12000, limits=10000)["loan"],
+                               costs.credit_capacity(12000, debts=500)["loan"])
+        self.assertAlmostEqual(costs.credit_capacity(12000, years=35)["loan"], costs.credit_capacity(12000)["loan"])
+
+    def test_capacity_close_to_banks(self):
+        # min, mediana i maks. w 11 bankach, XII 2026, stała stopa (doradcawrocław.pl) – opis na stronie: o 5–8% ponad medianę
+        for income, adults, kids, low, median, high in (
+                (7147, 1, 0, 443_826, 528_907, 583_288), (10556, 2, 0, 587_484, 773_574, 876_083),
+                (13964, 2, 1, 939_000, 1_006_553, 1_193_702), (13964, 2, 2, 786_000, 869_826, 1_049_617)):
+            loan = costs.credit_capacity(income, adults, kids)["loan"]
+            self.assertTrue(low < loan < high, (income, kids, loan))
+            self.assertTrue(1.045 <= loan / median <= 1.085, (income, kids, loan / median))
+
+    def test_income_needed(self):
+        for _, adults, kids in (("", 1, 0), ("", 2, 0), ("", 2, 2)):
+            need = costs.income_needed(500_000, adults, kids)
+            self.assertGreaterEqual(costs.credit_capacity(need, adults, kids)["loan"], 500_000)
+            self.assertLess(costs.credit_capacity(need - 100, adults, kids)["loan"], 500_000)
 
     def test_hidden_before_launch(self):
         for p in ("/kalkulatory/", "/kalkulatory/zdolnosc-kredytowa/", "/kalkulatory/koszty-zakupu/",

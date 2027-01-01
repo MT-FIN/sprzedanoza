@@ -1280,3 +1280,15 @@ fieldset.field legend { padding: 0; margin-bottom: 8px; }
 @media (max-width: 859.98px) { .ln-flow { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 779.98px) { .ln-stick { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: baseline; gap: 10px; margin: 0 calc(-1 * clamp(18px, 4vw, 30px)) calc(-1 * clamp(18px, 4vw, 30px)); padding: 12px clamp(18px, 4vw, 30px); border-radius: 14px 14px 19px 19px; background: var(--navy); color: #fff; } .ln-stick b { font-family: var(--display); font-size: 24px; } .ln-stick a { margin-left: auto; color: var(--accent-light); font-weight: 600; font-size: 14px; } }
 @media (max-width: 560px) { .ln-t { font-size: 13px; } .ln-t th, .ln-t td { padding-left: 5px; } .ln-t .u { display: none; } .ln-sched.has-ov tr > :nth-child(2) { display: none; } .ln-t thead th { font-size: 12px; white-space: normal; vertical-align: bottom; } .ln-sched tr.m > * { font-size: 12px; } .ln-mode button { font-size: 13px; padding: 0 6px; } }
+
+/* --- kalkulator zdolności (capacity.js; układ wspólny z kalkulatorem raty) --- */
+.cp-v { font-size: clamp(50px, 9vw, 72px); } .cp-range { margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--on-dark-2); }
+.cp-two { align-items: start; } .cp-two .field > label { min-height: 21px; }
+.cp-flow { display: flex; flex-direction: column; gap: 10px; } .cp-bar { display: flex; gap: 2px; height: 26px; border-radius: 6px; overflow: hidden; } .cp-bar i { display: block; min-width: 0; }
+.cp-flow i.a { background: #6F7F95; } .cp-flow i.b { background: #F0A35E; } .cp-flow i.c { background: #8FB0FF; } .cp-flow i.d { background: #5FD39A; }
+.cp-flow dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 24px; } .cp-flow dl div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; } .cp-flow dt { color: var(--on-dark-3); } .cp-flow dt i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 2px; } .cp-flow dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.ln-list small { font-size: 13px; color: var(--on-dark-3); }
+.ln-act a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #fff; color: var(--navy); font-size: 14px; font-weight: 600; text-decoration: none; }
+.cp-ch tbody th { white-space: normal; } .cp-ch .up { color: #14703F; } .cp-ch .down { color: var(--negative); } .ln-t .wrap-th { white-space: normal; vertical-align: bottom; max-width: 92px; }
+.ln-stick b, .ln-stick a { white-space: nowrap; }
+@media (max-width: 560px) { .cp-city { flex-wrap: wrap; border-radius: 16px; } .cp-city a { padding: 0 12px; } .cp-kids button { min-width: 0; flex: 1 1 0; } .loan .ln-stick b { font-size: 21px; } }
