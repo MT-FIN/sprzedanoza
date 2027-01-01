@@ -35,6 +35,8 @@ OPERATOR_NAME = os.environ.get("OPERATOR_NAME", "")        # imię i nazwisko / 
 OPERATOR_ADDRESS = os.environ.get("OPERATOR_ADDRESS", "")  # adres do korespondencji
 OPERATOR_ID = os.environ.get("OPERATOR_ID", "")            # np. „NIP 1234567890” (opcjonalnie)
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "")
+PRESS_EMAIL = os.environ.get("PRESS_EMAIL", "")  # strona „Dla mediów”; puste = CONTACT_EMAIL
+PRESS_PHONE = os.environ.get("PRESS_PHONE", "")  # publiczny numer; puste = bez telefonu
 
 INSTALLED_APPS = [
     "django.contrib.admin",

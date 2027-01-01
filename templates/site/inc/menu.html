@@ -36,6 +36,7 @@
       {% if m.report %}<a class="mi" href="{{ m.report }}">{% include "site/inc/menu_icon.html" with i="raport" only %}<b>Raport cen mieszkań</b><span>Porównanie miast, dzielnic i metraży</span></a>{% endif %}
       <a class="mi" href="/metodologia/">{% include "site/inc/menu_icon.html" with i="dane" only %}<b>Skąd dane</b><span>Rejestr cen i sposób liczenia</span></a>
       {% if ABOUT_LINK %}<a class="mi" href="/o-serwisie/">{% include "site/inc/menu_icon.html" with i="osoba" only %}<b>O serwisie</b><span>Kto go prowadzi i po co</span></a>{% endif %}
+      {% if PRESS_LINK and m.report %}<a class="mi" href="/dla-mediow/">{% include "site/inc/menu_icon.html" with i="media" only %}<b>Dla mediów</b><span>Wykresy, tabela i zasady cytowania</span></a>{% endif %}
     </div>
   </div>
   <a class="nv-cta" href="/sprawdz-cene/"><b>Sprawdź cenę</b><span class="nv-cta-s">Czy oferta jest typowa?</span><span class="nv-cta-u" aria-hidden="true">zł/m²</span></a>

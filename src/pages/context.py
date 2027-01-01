@@ -3,7 +3,7 @@ from datetime import date
 
 from django.conf import settings
 
-from pages import guides, menu
+from pages import guides, menu, press
 
 
 def site(request):
@@ -23,5 +23,6 @@ def site(request):
         or preview,
         # poradniki i „O serwisie” – linki dopiero po publikacji (pages/guides.py)
         "GUIDES_LINK": bool(guides.visible(preview)),
+        "PRESS_LINK": bool(preview or (press.PUBLISHED and settings.OPERATOR_NAME)),
         "ABOUT_LINK": bool(preview or (guides.ABOUT_PUBLISHED and settings.OPERATOR_NAME)),
     }

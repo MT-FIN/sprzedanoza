@@ -1,0 +1,70 @@
+{% extends "site/base.html" %}{% load pl %}
+{% block body %}
+<section class="hero press-hero" aria-labelledby="h1">
+  <div class="wrap hero-in">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Dla mediów</span></li></ol></nav>
+    <div class="press-top">
+      <h1 id="h1" class="h1">Ceny mieszkań z&nbsp;aktów notarialnych, gotowe do cytowania</h1>
+      <div class="press-lead"><p class="calc-lead">Liczby, wykresy i tabela dla {{ cities|length }} miast. Publikacja jest bezpłatna, wystarczy podać źródło.</p>
+      <div class="press-act"><a class="btn press-w" href="#grafiki">Zobacz wykresy</a><a class="btn-o press-d" href="{{ csv_url }}" download>Pobierz tabelę (CSV)</a></div></div>
+    </div>
+    <dl class="press-nums">{% for c in cities %}<div><dt>{{ c.name }}</dt><dd><b>{{ c.all.median|pl_int }}</b> zł/m²</dd><dd class="s">{% if c.yoy is not None %}{{ c.yoy|pl_pct }} r/r{% else %}bez porównania r/r{% endif %}<br>dane do {{ c.until_d|pl_date }}</dd></div>{% endfor %}</dl>
+    <p class="press-cap">Mediana z 12 miesięcy, rynek pierwotny i wtórny razem · Wydanie: {{ edition_label }}</p>
+  </div>
+</section>
+<nav class="jump" aria-label="Na tej stronie"><div class="wrap jump-in">
+  <a href="#grafiki">Grafiki</a><a href="#liczby">Liczby</a><a href="#zasady">Jak cytować</a><a href="#kontakt">Kontakt</a>
+</div></nav>
+<main class="wrap main">
+  {% include "site/inc/operator_missing.html" %}
+  <div class="content rep press">
+    <section id="grafiki" class="sec" aria-labelledby="g-h">
+      <div class="press-sh"><h2 id="g-h" class="h2">Wykresy do pobrania</h2>
+      <div class="seg light" role="group" aria-label="Wersja grafik" data-looks hidden><button type="button" aria-pressed="true">Jasna</button><button type="button" aria-pressed="false" data-dark>Ciemna</button></div></div>
+      <div class="sld" data-slider role="region" aria-roledescription="karuzela" aria-label="Wykresy do pobrania">
+        <div class="sld-track" data-track tabindex="0">{% for g in graphics %}<figure{% if g.dark %} data-d-url="{{ g.dark }}" data-d-file="{{ g.dark_file }}"{% endif %} id="wykres-{{ forloop.counter }}" aria-label="Wykres {{ forloop.counter }} z {{ graphics|length }}">
+          <a class="sld-img" href="{{ g.url }}"><img src="{{ g.url }}" alt="{{ g.alt }}" width="1600" height="900"></a>
+          <figcaption><h3>{{ g.title }}</h3><p class="big">{{ g.note }}</p><p class="s">{{ g.sub }}.{% if g.hint %} {{ g.hint }}{% endif %} Źródło i data są już na grafice, prosimy ich nie wycinać.{% if not g.dark %} Mapa ma jedną wersję.{% endif %}</p>
+            <a class="btn" href="{{ g.url }}" download="{{ g.file }}">Pobierz PNG<span class="sr-only">: {{ g.title }}</span></a><span class="s">1600 × 900 px</span></figcaption>
+        </figure>{% endfor %}</div>
+        <div class="sld-nav"><div class="sld-th">{% for g in graphics %}<a href="#wykres-{{ forloop.counter }}" data-go="{{ forloop.counter0 }}"{% if forloop.first %} aria-current="true"{% endif %}><img src="{{ g.url }}" alt="" width="1600" height="900"><span>{{ g.title }}</span></a>{% endfor %}</div>
+          <div class="sld-ar" data-arrows hidden><button type="button" data-step="-1" aria-label="Poprzedni wykres"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg></button><span data-count aria-live="polite">1 / {{ graphics|length }}</span><button type="button" data-step="1" aria-label="Następny wykres"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg></button></div></div>
+      </div>
+    </section>
+
+    <section id="liczby" class="press-two" aria-labelledby="l-h">
+      <div><h2 id="l-h" class="h2">Najważniejsze liczby</h2>
+        <ol class="press-find">{% for f in findings %}<li>{{ f }}</li>{% endfor %}</ol></div>
+      <div class="card"><div class="tbl-wrap"><table class="rtab press-t">
+        <thead><tr><th scope="col">Miasto</th><th scope="col" class="r">Mediana zł/m²</th><th scope="col" class="r">Zmiana r/r</th><th scope="col" class="r n">Transakcje</th><th scope="col" class="r">Dane do</th></tr></thead>
+        <tbody>{% for c in cities %}<tr><th scope="row">{% if c.url %}<a href="{{ c.url }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</th><td class="r b">{{ c.all.median|pl_int }}</td><td class="r{% if c.yoy is not None and c.yoy < 0 %} down{% endif %}">{{ c.yoy|pl_pct }}</td><td class="r n">{{ c.all.n|pl_int }}</td><td class="r">{{ c.until_d|pl_date }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <p class="cap-13">Liczby są zamrożone na dzień wydania ({{ built|pl_date }}), więc nie zmienią się po publikacji artykułu.</p>
+      <div class="press-act"><a class="btn" href="{{ csv_url }}" download>Pobierz tabelę (CSV)</a>{% if report_url %}<a class="btn-o" href="{{ report_url }}">Cały raport</a>{% endif %}</div></div>
+    </section>
+
+    <section id="zasady" class="sec" aria-labelledby="z-h">
+      <h2 id="z-h" class="h2">Jak cytować</h2>
+      <div class="press-src"><p data-copy-text>Źródło: SprzedanoZa.pl na podstawie Rejestru Cen Nieruchomości{% if report_url %}, {{ report_full }}{% endif %}</p>
+        <button type="button" class="copy" data-copy hidden>Kopiuj</button></div>
+      <p class="intro">W internecie prosimy o link do {% if report_url %}raportu albo do {% endif %}strony miasta, którego dotyczy tekst. Sposób liczenia opisuje <a href="/metodologia/">metodologia</a>.</p>
+      <div class="press-rules">
+        <div><h3>To ceny transakcyjne, nie ofertowe</h3><p>Pochodzą z aktów notarialnych, więc pokazują, ile kupujący zapłacili, a nie ile chcieli sprzedający.</p></div>
+        <div><h3>Podajemy medianę, nie średnią</h3><p>Połowa mieszkań kosztowała za metr mniej, a połowa więcej.</p></div>
+        {% if not same_until %}<div><h3>Dane kończą się w różnych miesiącach</h3><p>Urzędy uzupełniają rejestr z różnym opóźnieniem, dlatego przy każdym mieście podajemy datę. Porównania między miastami są orientacyjne.</p></div>{% endif %}
+        <div><h3>Rynek pierwotny pokazuje ceny z opóźnieniem</h3><p>Akt notarialny powstaje często 1–3 lata po umowie z deweloperem.</p></div>
+      </div>
+    </section>
+
+    <section id="kontakt" class="press-con" aria-labelledby="k-h">
+      <div><h2 id="k-h" class="h2">Potrzebujesz innych liczb?</h2>
+        <p>Napisz, czego dotyczy tekst i na kiedy. Możemy policzyć ceny dla konkretnego miasta, dzielnicy albo metrażu.</p>
+        <p class="press-mail">{% if email %}<a href="mailto:{{ email }}">{{ email }}</a>{% else %}<span>[adres e-mail]</span>{% endif %}{% if phone %}<a href="tel:{{ phone_href }}">{{ phone }}</a>{% endif %}</p>
+        <p class="press-who"><b>Miłosz Tamulewicz</b>, prowadzi SprzedanoZa.pl</p></div>
+      <div class="press-about"><h3>O serwisie w dwóch zdaniach</h3>
+        <p data-copy-text>SprzedanoZa.pl to niezależny, bezpłatny serwis, który pokazuje ceny mieszkań z aktów notarialnych: dla miast, dzielnic, osiedli i ulic. Dane pochodzą z publicznego Rejestru Cen Nieruchomości i są aktualizowane co tydzień.</p>
+        <button type="button" class="copy" data-copy hidden>Kopiuj</button></div>
+    </section>
+  </div>
+</main>
+{% endblock %}

@@ -444,4 +444,53 @@
       if (link) link.href = '/kalkulatory/rata-kredytu/?cena=' + Math.round(med * m / 1000) * 1000;
     });
   });
+
+  /* slider wykresów (strona „Dla mediów”); bez skryptu przewija się palcem i miniaturami */
+  $$('[data-slider]').forEach(function (box) {
+    var track = $('[data-track]', box), go = $$('[data-go]', box), steps = $$('[data-step]', box), now = 0;
+    function show(i) { track.scrollTo({ left: i * track.clientWidth }); }
+    function mark() {
+      now = Math.round(track.scrollLeft / track.clientWidth);
+      go.forEach(function (a, i) { if (i === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      steps[0].disabled = now === 0; steps[1].disabled = now === go.length - 1;
+      var text = (now + 1) + ' / ' + go.length, count = $('[data-count]', box);
+      if (count.textContent !== text) count.textContent = text;
+    }
+    go.forEach(function (a, i) { a.addEventListener('click', function (e) { e.preventDefault(); show(i); }); });
+    steps.forEach(function (b) { b.addEventListener('click', function () { show(now + Number(b.dataset.step)); }); });
+    track.addEventListener('scroll', mark, { passive: true });
+    $('[data-arrows]', box).hidden = false;
+    mark();
+    /* jasna / ciemna wersja: podmienia obraz, miniaturę i plik do pobrania */
+    var looks = $('[data-looks]');
+    var figs = $$('figure', track).map(function (f, i) {
+      var img = $('img', f), links = $$('a', f);
+      return { f: f, img: img, thumb: $('img', go[i]), links: links, url: img.getAttribute('src'), file: links[1].getAttribute('download') };
+    });
+    $$('button', looks).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var dark = b.hasAttribute('data-dark');
+        $$('button', looks).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        figs.forEach(function (g) {
+          if (!g.f.dataset.dUrl) return;
+          var url = dark ? g.f.dataset.dUrl : g.url;
+          g.img.src = g.thumb.src = url;
+          g.links.forEach(function (a) { a.href = url; });
+          g.links[1].setAttribute('download', dark ? g.f.dataset.dFile : g.file);
+        });
+      });
+    });
+    looks.hidden = false;
+  });
+
+  /* „Kopiuj” przy podpisie źródła (strona „Dla mediów”) */
+  if (navigator.clipboard) $$('[data-copy]').forEach(function (b) {
+    b.hidden = false;
+    b.addEventListener('click', function () {
+      navigator.clipboard.writeText($('[data-copy-text]', b.parentNode).textContent.trim()).then(function () {
+        b.textContent = 'Skopiowano';
+        setTimeout(function () { b.textContent = 'Kopiuj'; }, 2000);
+      });
+    });
+  });
 })();

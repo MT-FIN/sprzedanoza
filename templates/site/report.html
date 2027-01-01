@@ -56,7 +56,7 @@
         {% for row in qtable %}<tr data-city="{{ row.slug }}"><td>{{ row.name }}</td>{% for v in row.cells %}<td class="r">{{ v }}</td>{% endfor %}</tr>{% endfor %}
         </tbody></table></div>
       </details>
-      <p class="cap-13">{% for c in cities %}{% if c.q_last %}{{ c.name }}: {{ c.q_last }} – {{ c.q_last_median|pl_int }} zł/m²{% if c.q_last_yoy is not None %} ({{ c.q_last_yoy|pl_pct }} r/r){% endif %}{% if not forloop.last %}; {% else %}.{% endif %}{% endif %}{% endfor %} Pojedyncze kwartały wahają się bardziej niż mediany z 12 miesięcy.</p>
+      <p class="cap-13">{% for c in cities %}{% if c.q_last %}{{ c.name }}: {{ c.q_last }} – {{ c.q_last_median|pl_int }} zł/m²{% if c.q_last_yoy is not None %} ({{ c.q_last_yoy|pl_pct }} r/r){% endif %}{% if not forloop.last %}; {% else %}.{% endif %}{% endif %}{% endfor %} Pojedyncze kwartały wahają się bardziej niż mediany z 12 miesięcy. Skok w jednym kwartale może oznaczać, że do rejestru trafił inny zestaw nowych inwestycji, a nie że zmieniły się ceny.</p>
     </section>{% endif %}
 
     <section id="dzielnice" class="sec" aria-labelledby="d-h">

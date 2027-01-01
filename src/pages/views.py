@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from config.middleware import page_cache
 from geo.models import Area, Street
-from pages import buildings, afford, checker, compare, costs, data, favs, guides, nearby, news, og, poland, quiz, rankings, streetmap
+from pages import buildings, afford, checker, compare, costs, data, favs, guides, nearby, news, og, poland, press, quiz, rankings, streetmap
 from pages.models import Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -591,6 +591,67 @@ def about(request):
                  "robots": "index, follow" if public else "noindex, follow"}})
 
 
+# --- dla mediów ----------------------------------------------------------------------------------
+
+def press_report(request):
+    """Najnowszy raport widoczny dla odwiedzającego; bez publikacji strony albo raportu – 404."""
+    if not site_open(request) or not (is_preview(request) or (press.PUBLISHED and operator_ready())):
+        raise Http404
+    path = latest_report_url(request)
+    if path is None:
+        raise Http404
+    return Report.objects.get(slug=path.strip("/").split("/")[1])
+
+
+@require_safe
+def press_page(request):
+    report = press_report(request)
+    ctx = rankings.report_context(report, visible_paths(request))
+    ctx.update({
+        "sec": data.SectionNumbers(), "graphics": press.items(report), "operator_missing": not operator_ready(),
+        "csv_url": f"{press.PATH}{press.CSV_NAME}?v={press.version(report)}",
+        "report_url": report.path, "report_full": absolute(report.path),
+        "email": settings.PRESS_EMAIL or settings.CONTACT_EMAIL, "phone": settings.PRESS_PHONE,
+        "phone_href": "".join(ch for ch in settings.PRESS_PHONE if ch.isdigit() or ch == "+"),
+        "meta": {"title": "Dla mediów – ceny mieszkań do cytowania" + SUFFIX,
+                 "description": "Ceny transakcyjne mieszkań dla mediów: najważniejsze liczby, wykresy PNG i tabela CSV "
+                                "do pobrania, zasady cytowania i kontakt.",
+                 "canonical": absolute(press.PATH), "draft": not press.PUBLISHED,
+                 "robots": "index, follow" if settings.SITE_PUBLIC and press.PUBLISHED else "noindex, follow"}})
+    return render(request, "site/press.html", ctx)
+
+
+@require_safe
+def press_graphic(request, slug):
+    if slug not in press.files():
+        raise Http404
+    chart, style = press.files()[slug]
+    report = press_report(request)
+    key = f"press:{slug}:{press.version(report)}"
+    png = None if is_preview(request) else page_cache().get(key)
+    if png is None:
+        g = press.graphic(report, chart)
+        if g is None:
+            raise Http404
+        from pages import press_draw  # Pillow tylko tutaj, jak w share_image
+        if is_preview(request) and request.GET.get("styl") in press_draw.STYLES:
+            style = request.GET["styl"] if g["kind"] in ("bars", "pairs") else style
+        png = press_draw.render(g, style)
+        if not is_preview(request):
+            page_cache().set(key, png)
+    r = HttpResponse(png, content_type="image/png")
+    r["Cache-Control"] = "public, max-age=86400"
+    return r
+
+
+@require_safe
+def press_table(request):
+    r = HttpResponse(press.table(press_report(request)), content_type="text/csv; charset=utf-8")
+    r["Content-Disposition"] = f'attachment; filename="sprzedanoza-{press.CSV_NAME}"'
+    r["X-Robots-Tag"] = "noindex"
+    return r
+
+
 # --- poradniki -----------------------------------------------------------------------------------
 
 @require_safe
@@ -838,7 +899,8 @@ def sitemap_entries():
         return []
     fixed = ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/", "/kalkulatory/zdolnosc-kredytowa/",
              "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/", "/sprawdz-cene/", "/gdzie-mnie-stac/",
-             "/porownaj/", "/zgadnij-cene/") + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ()) + guides.sitemap_paths()
+             "/porownaj/", "/zgadnij-cene/") + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ()) + guides.sitemap_paths() + (
+        (press.PATH,) if press.PUBLISHED and operator_ready() else ())
     entries = [(absolute(p), None) for p in fixed]
     entries += [(absolute(data.streets_path(c)), None) for c in data.visible_cities(False)
                 if Page.objects.filter(path__startswith=f"/{c.slug}/ulica/", status=Page.Status.APPROVED, eligible=True).exists()]

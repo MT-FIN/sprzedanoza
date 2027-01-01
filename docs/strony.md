@@ -242,3 +242,11 @@ Lista A–Z wszystkich widocznych ulic miasta (`data.street_index`), w mapie str
 - **Dane:** `pages/menu.py`, zmienna `MENU` w `context.py`. Tylko widoczne miasta i strony; wynik leży w pamięci stron, więc odświeża go ta sama aktualizacja lub zatwierdzenie strony. Podgląd liczy je za każdym razem.
 - **Podświetlenie grupy:** `SECTIONS` w `pages/menu.py`. Nowe narzędzie lub dział trzeba dopisać tam i w `inc/menu.html`.
 - **Zachowanie** (`site.js`): od 760 px panel otwiera najechanie myszą (z krótkim opóźnieniem), kliknięcie lub klawiatura; Escape zamyka. Poniżej 760 px grupy rozwija dotknięcie. Bez JS działa samo najechanie.
+
+## Dla mediów (`/dla-mediow/`, 31.12.2026)
+`pages/press.py` (dane, CSV), `pages/press_draw.py` (PNG 1600 × 900), `site/press.html`. Wszystko z najnowszego widocznego raportu (`Report.payload`), więc liczby są zamrożone razem z nim; bez raportu strona daje 404.
+- **Publikacja:** `press.PUBLISHED` = data. `None` oznacza sam podgląd: bez linków w menu i stopce, bez mapy strony.
+- **Kontakt:** `PRESS_EMAIL` (puste = `CONTACT_EMAIL`) i `PRESS_PHONE` (puste = bez telefonu) w `.env`.
+- **Wygląd grafik** (`press_draw.STYLES`, przypisanie w `press.files()`): jasna „papier” i ciemna „granat” (plik z końcówką `-ciemna`, przełącznik na stronie), „mapa” tylko dla ceny za metr, „metki” odłożone na grafiki do postów (w podglądzie `ceny-za-metr.png?styl=metki`). Nowy wykres sprawdzać w jasnej i ciemnej. Po zmianie wyglądu podbić `press.LOOK` (adres grafiki, cache).
+- **Zmiany rok do roku:** dwa wykresy (miasta; dzielnice z największą zmianą). Rynek wtórny na pierwszym miejscu, brak wartości = „brak porównania”. Korzystają z `sec_yoy`, `yoy` i `movers_*` raportu.
+- **Grafiki:** `press.GRAPHICS`. Parametr `v` zmienia się z przeliczeniem raportu. Wykresu kwartałów celowo nie ma: mediana obu rynków razem skacze po zmianie zestawu nowych inwestycji (Warszawa, IV kw. 2025: +10%, rynek wtórny bez zmian). Można go dodać, gdy raport będzie zawierał kwartały rynku wtórnego.

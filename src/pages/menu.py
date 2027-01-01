@@ -7,6 +7,7 @@ SECTIONS = {
     "kalkulatory": "calc",
     "gdzie-mnie-stac": "tools", "porownaj": "tools", "sprawdz-cene": "tools", "zgadnij-cene": "tools",
     "poradniki": "know", "raporty": "know", "metodologia": "know", "o-serwisie": "know",
+    "dla-mediow": "know",
 }
 
 

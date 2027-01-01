@@ -1143,6 +1143,61 @@ class RankingReportTests(TestCase):
         page.refresh_from_db()
         self.assertTrue(page.needs_review)  # przeliczone liczby wracają do przeglądu
 
+    def test_press_page(self):
+        from unittest.mock import patch
+        from config.middleware import page_cache
+        from pages import press
+        Page.objects.create(path="/krakow/", kind="miasto", area=self.city, eligible=True, status="approved")
+        call_command("build_report", edition="2026-12", stdout=open("/dev/null", "w"))
+        report = Report.objects.get()
+        report.payload["cities"][0]["sizes"] = [["size_lt35", "do 35 m²", 17000, 50], ["size_70plus", "70 m²", 14000, 60]]
+        city = report.payload["cities"][0]
+        city["sec_yoy"] = -1.7
+        mover = {"name": "Rakowice", "path": "/krakow/osiedle/rakowice/", "city": city["name"], "yoy": 11.2}
+        report.payload.update(movers_up=[mover], movers_down=[{**mover, "name": "Azory", "yoy": -5.9}])
+        report.save()
+        self.assertIn("−1,7%", press.items(report)[1]["alt"])
+        g = press.graphic(report, "najwieksze-zmiany")
+        self.assertIn(press.PERIOD, g["sub"])
+        self.assertNotIn("bez ", g["sub2"])
+        city["sec_yoy"] = None  # brak danych jest nazwany, nie wygląda jak zero
+        self.assertIn("brak porównania", press.items(report)[1]["alt"])
+        from pages import press_draw
+        self.assertEqual(press_draw.render(press.graphic(report, "zmiana-rok-do-roku"), press.LIGHT)[:4], b"\x89PNG")
+        report.payload["movers_down"] = []
+        self.assertIsNone(press.graphic(report, "najwieksze-zmiany"))
+        report.refresh_from_db()
+        urls = [press.PATH, press.PATH + press.CSV_NAME] + [f"{press.PATH}{s}.png" for s in press.files()]
+        with override_settings(SITE_PUBLIC=True, **OPERATOR):
+            Page.objects.filter(path=report.path).update(status="approved", needs_review=False)
+            with patch.object(press, "PUBLISHED", None):
+                for u in urls:  # przed publikacją strona i pliki nie istnieją dla odwiedzających
+                    self.assertEqual(self.client.get(u).status_code, 404, u)
+                self.assertNotContains(self.client.get("/metodologia/"), press.PATH)
+            with patch.object(press, "PUBLISHED", date(2027, 1, 1)):
+                page_cache().clear()
+                r = self.client.get(press.PATH)
+                self.assertContains(r, "index, follow")
+                self.assertContains(r, "mailto:kontakt@example.com")
+                self.assertContains(r, f"https://sprzedanoza.pl{report.path}" if "sprzedanoza" in r.context["report_full"]
+                                    else r.context["report_full"])
+                self.assertContains(self.client.get("/metodologia/"), f'href="{press.PATH}"')
+                self.assertIn(press.PATH.encode(), self.client.get("/sitemap.xml").content)
+                for u in urls[2:]:
+                    r = self.client.get(u)
+                    self.assertEqual((r.status_code, r["Content-Type"], r.content[:4]), (200, "image/png", b"\x89PNG"), u)
+                light = self.client.get(f"{press.PATH}ceny-za-metr.png").content
+                self.assertNotEqual(light, self.client.get(f"{press.PATH}ceny-za-metr-ciemna.png").content)
+                # ?styl= działa tylko w podglądzie, mapa nie ma wersji ciemnej
+                self.assertEqual(light, self.client.get(f"{press.PATH}ceny-za-metr.png?styl=metki").content)
+                self.assertEqual(self.client.get(f"{press.PATH}mapa-cen-ciemna.png").status_code, 404)
+                table = self.client.get(urls[1]).content.decode("utf-8-sig").splitlines()
+                self.assertEqual(table[1].split(";")[:3], ["Kraków", "15000", "3,4"])
+                self.assertEqual(self.client.get(press.PATH + "inne.png").status_code, 404)
+                Page.objects.filter(path=report.path).update(status="draft")  # bez raportu nie ma czego cytować
+                page_cache().clear()
+                self.assertEqual(self.client.get(press.PATH).status_code, 404)
+
 
 class MultiLineTests(SimpleTestCase):
     def test_end_labels_do_not_overlap(self):

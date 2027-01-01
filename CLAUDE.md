@@ -38,6 +38,7 @@ Szczegóły są w folderze `docs/`.
      Ceny ofertowe deweloperów dla Krakowa: aplikacja `offers`, `docs/ceny-ofertowe.md`, historia od 11.11.2026; na stronie jeszcze niepokazywane. gov.pl blokuje połączenia z serwera, więc pobiera codzienne zadanie Windows na komputerze użytkownika i wysyła wynik na serwer. Przejście na serwer jest przygotowane i czeka na odpowiedź dane.gov.pl (kroki w `docs/ceny-ofertowe.md`).
   4. Rozszerzanie o kolejne powiaty.
   5. Materiały dla mediów do raportu cen (zaplanowane 23.12.2026, wstrzymane do decyzji użytkownika; wysyłka najlepiej 4–8.01.2027, wysyła użytkownik):
+     Strona `/dla-mediow/` opublikowana 1.01.2027 (`src/pages/press.py`, opis w `docs/strony.md`): grafiki, tabela CSV, cytowanie, kontakt.
      informacja prasowa (ok. 1 strony), 5 wersji lokalnych, krótki e-mail do redakcji, wykres i tabela jako grafiki ze źródłem, lista redakcji z 5 miast.
      Kolejność: najpierw informacja prasowa i wersja dla Krakowa, po uwagach reszta. Podawać daty danych (Warszawa do 31.05.2026, Kraków i Gdańsk do 30.09.2026). Do ustalenia: kontakt dla prasy.
 
