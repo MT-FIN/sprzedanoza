@@ -6,79 +6,179 @@
     <div class="stack">
       <div class="eyebrow">Kalkulator</div>
       <h1 id="h1" class="h1">Kalkulator raty kredytu hipotecznego</h1>
-      <p class="calc-lead">Policz ratę, odsetki i łączny koszt kredytu. Cenę mieszkania podpowiedzą mediany z aktów notarialnych. Nie wiesz, ile pożyczysz? Sprawdź <a href="/kalkulatory/zdolnosc-kredytowa/">zdolność kredytową</a>.</p>
+      <p class="calc-lead">Raty równe i malejące, nadpłaty, zmiana oprocentowania i pełny harmonogram. Cenę mieszkania podpowiedzą mediany z aktów notarialnych. Nie wiesz, ile pożyczysz? Sprawdź <a href="/kalkulatory/zdolnosc-kredytowa/">zdolność kredytową</a>.</p>
     </div>
     {% include "site/inc/calc_nav.html" with active="rata" %}
   </div>
 </section>
 
-<main class="wrap calc-main" data-calc data-mode="rata">
-  <div class="calc-grid">
+<main class="wrap calc-main" data-loan>
+  <div class="calc-grid loan">
     <section class="calc-in" aria-label="Dane do obliczeń">
-      <div class="field">
+      <div class="seg light ln-mode" role="group" aria-label="Od czego zaczynasz">
+        <button type="button" aria-pressed="true" data-pick="mode" data-val="mieszkanie">Znam cenę mieszkania</button>
+        <button type="button" aria-pressed="false" data-pick="mode" data-val="kredyt">Znam kwotę kredytu</button>
+      </div>
+      <div class="field" data-show="mieszkanie">
         <label for="cena">Cena mieszkania</label>
-        <div class="num"><input id="cena" type="number" inputmode="numeric" min="50000" step="10000" value="{{ price }}" data-in="price"><span>zł</span></div>
+        <div class="num"><input id="cena" type="number" inputmode="numeric" min="50000" step="any" value="{{ price }}" data-in="price"><span>zł</span></div>
         <input type="range" aria-label="Cena mieszkania – suwak" min="200000" max="2000000" step="10000" value="{{ price }}" data-in="price">
         {% if city_median %}<div class="hint">50 m² {{ city.locative }} po medianie ≈ <strong>{{ price_50|pl_tys }} tys. zł</strong>{% if city_url %} · <a href="{{ city_url }}">ceny {{ city.locative }}</a>{% endif %}</div>{% endif %}
       </div>
-      <div class="field">
+      <div class="field" data-show="mieszkanie">
         <label for="wklad">Wkład własny <small><strong data-out="down">{{ down }}</strong>% · <span data-out="downAmt">{{ res.down_amt|pl_int }}</span> zł</small></label>
-        <input id="wklad" type="range" min="10" max="50" step="1" value="20" data-in="down">
+        <input id="wklad" type="range" min="10" max="80" step="1" value="{{ down }}" data-in="down">
+      </div>
+      <div class="field" data-show="kredyt" hidden>
+        <label for="kwota">Kwota kredytu</label>
+        <div class="num"><input id="kwota" type="number" inputmode="numeric" min="10000" step="any" value="{{ res.loan|floatformat:'0u' }}" data-in="loan"><span>zł</span></div>
+        <input type="range" aria-label="Kwota kredytu – suwak" min="50000" max="2000000" step="10000" value="{{ res.loan|floatformat:'0u' }}" data-in="loan">
       </div>
       <div class="field">
-        <div class="fl"><span id="okres-l">Okres kredytowania</span><strong data-out="yearsTxt">25 lat</strong></div>
-        <div class="quick" role="group" aria-labelledby="okres-l">
-          <button type="button" aria-pressed="false" data-years="15">15</button><button type="button" aria-pressed="false" data-years="20">20</button>
-          <button type="button" aria-pressed="true" data-years="25">25</button><button type="button" aria-pressed="false" data-years="30">30</button>
+        <div class="fl"><span id="okres-l">Okres kredytowania</span><strong data-out="yearsTxt">{{ years }} lat</strong></div>
+        <div class="quick" role="group" aria-labelledby="okres-l">{% for y in terms %}
+          <button type="button" aria-pressed="{% if y == years %}true{% else %}false{% endif %}" data-set="years" data-val="{{ y }}">{{ y }}</button>{% endfor %}
         </div>
-        <input type="range" aria-label="Okres kredytowania w latach" min="5" max="35" step="1" value="25" data-in="years">
+        <input type="range" aria-label="Okres kredytowania w latach" min="5" max="35" step="1" value="{{ years }}" data-in="years">
       </div>
       <div class="field">
-        <label for="opr">Oprocentowanie roczne <strong data-out="rateTxt">{{ rate|floatformat:1 }}%</strong></label>
-        <input id="opr" type="range" min="3" max="12" step="0.1" value="{{ rate|stringformat:'.1f' }}" data-in="rate">
-        <div class="cap">Wartość przykładowa – wpisz oprocentowanie z oferty banku.</div>
+        <label for="opr">Oprocentowanie roczne</label>
+        <div class="num sm"><input id="opr" type="number" inputmode="decimal" min="0" max="25" step="any" value="{{ rate|stringformat:'.2f' }}" data-in="rate"><span>%</span></div>
+        <input type="range" aria-label="Oprocentowanie – suwak" min="3" max="12" step="0.1" value="{{ rate|stringformat:'.1f' }}" data-in="rate">
+        <div class="cap">Średnia dla nowych kredytów w listopadzie 2026 to 6,03% (NBP). Wpisz oprocentowanie z oferty banku.</div>
       </div>
+      <div class="field">
+        <div class="fl"><span id="raty-l">Rodzaj rat</span></div>
+        <div class="seg light ln-mode" role="group" aria-labelledby="raty-l">
+          <button type="button" aria-pressed="true" data-pick="kind" data-val="rowne">Równe</button>
+          <button type="button" aria-pressed="false" data-pick="kind" data-val="malejace">Malejące</button>
+        </div>
+      </div>
+
+      <div class="ln-opts">
+        <details id="d-nadplaty"><summary><b>Nadpłaty</b><span data-out="ovSum">bez nadpłat</span></summary>
+          <div class="ln-opt">
+            <div class="two">
+              <div class="field"><label for="nad">Co miesiąc</label><div class="num sm"><input id="nad" type="number" inputmode="numeric" min="0" step="any" value="0" data-in="over"><span>zł</span></div></div>
+              <div class="field"><label for="raz">Jednorazowo</label><div class="num sm"><input id="raz" type="number" inputmode="numeric" min="0" step="any" value="0" data-in="once"><span>zł</span></div></div>
+            </div>
+            <div class="field"><label for="raz-rok">Jednorazowa wpłata na koniec roku</label><div class="num sm"><input id="raz-rok" type="number" inputmode="numeric" min="1" max="35" step="1" value="3" data-in="onceYear"><span>rok</span></div></div>
+            <div class="field"><div class="fl"><span id="strat-l">Co robi nadpłata</span></div>
+              <div class="seg light ln-mode" role="group" aria-labelledby="strat-l">
+                <button type="button" aria-pressed="true" data-pick="keep" data-val="okres">Skraca okres</button>
+                <button type="button" aria-pressed="false" data-pick="keep" data-val="rata">Zmniejsza ratę</button>
+              </div></div>
+          </div></details>
+        <details id="d-zmiana"><summary><b>Zmiana oprocentowania</b><span data-out="chSum">bez zmiany</span></summary>
+          <div class="ln-opt">
+            <label class="chk"><input type="checkbox" data-check="change"><span>Oprocentowanie zmieni się w trakcie spłaty<small>Np. po 5 latach kończy się stała stopa.</small></span></label>
+            <div class="two" data-show="change" hidden>
+              <div class="field"><label for="po">Po ilu latach</label><div class="num sm"><input id="po" type="number" inputmode="numeric" min="1" max="30" step="1" value="5" data-in="fix"><span>lat</span></div></div>
+              <div class="field"><label for="opr2">Nowe oprocentowanie</label><div class="num sm"><input id="opr2" type="number" inputmode="decimal" min="0" max="25" step="any" value="7" data-in="rate2"><span>%</span></div></div>
+            </div>
+          </div></details>
+        <details id="d-koszty"><summary><b>Prowizja i ubezpieczenia</b><span data-out="feeSum">bez kosztów</span></summary>
+          <div class="ln-opt">
+            <div class="two">
+              <div class="field"><label for="prow">Prowizja banku</label><div class="num sm"><input id="prow" type="number" inputmode="decimal" min="0" max="10" step="any" value="0" data-in="fee"><span>%</span></div></div>
+              <div class="field"><label for="ubez">Ubezpieczenia</label><div class="num sm"><input id="ubez" type="number" inputmode="numeric" min="0" step="any" value="0" data-in="ins"><span>zł/mies.</span></div></div>
+            </div>
+            <p class="cap">Te koszty zmieniają RRSO. Nie doliczamy ich do raty ani odsetek.</p>
+          </div></details>
+      </div>
+      <div class="ln-stick" aria-hidden="true"><span>Rata</span><b><span data-out="inst">{{ res.inst|pl_int }}</span> zł</b><a href="#wynik" tabindex="-1">Zobacz wynik</a></div>
     </section>
 
-    <div class="calc-out">
-      <section class="calc-res" aria-live="polite">
-        <div class="res-top">
-          <div class="stack-6"><div class="res-k">Miesięczna rata · raty równe</div>
+    <div class="calc-out" id="wynik">
+      <section class="calc-res" aria-label="Wynik">
+        <div class="res-top" aria-live="polite">
+          <div class="stack-6"><div class="res-k" data-out="kind">Miesięczna rata · raty równe</div>
             <div class="res-v"><span data-out="inst">{{ res.inst|pl_int }}</span><small>zł</small></div></div>
-          <div class="donut" role="img" data-donut aria-label="Udział odsetek w kwocie do spłaty"><div><b data-out="intPct">{{ res.int_pct }}%</b><span>to odsetki</span></div></div>
+          <div class="donut" role="img" data-donut aria-label="Odsetki to {{ res.int_pct }}% kwoty do spłaty"><div><b data-out="intPct">{{ res.int_pct }}%</b><span>to odsetki</span></div></div>
         </div>
-        <div class="res-list">
+        <p class="ln-notes" data-show="notes" hidden><span data-out="notes"></span></p>
+        <div class="res-list ln-list">
           <div><span>Kwota kredytu</span><b><span data-out="loan">{{ res.loan|pl_int }}</span> zł</b></div>
           <div><span>Odsetki łącznie</span><b><span data-out="interest">{{ res.interest|pl_int }}</span> zł</b></div>
           <div><span>Do spłaty razem</span><b><span data-out="total">{{ res.total|pl_int }}</span> zł</b></div>
+          <div><span>RRSO (orientacyjnie)</span><b data-out="rrso">{{ res.rrso|floatformat:2 }}%</b></div>
         </div>
+        <div class="ln-save" data-show="saved" hidden><b><span data-out="saved"></span> zł</b><span data-out="savedTxt"></span></div>
+        <div class="ln-save no" data-show="nosaved"><span>Ile oszczędzisz na nadpłatach? Sprawdź:</span>
+          <span class="quick" role="group" aria-label="Przykładowa nadpłata co miesiąc"><button type="button" aria-pressed="false" data-set="over" data-val="200">+200 zł</button><button type="button" aria-pressed="false" data-set="over" data-val="500">+500 zł</button><button type="button" aria-pressed="false" data-set="over" data-val="1000">+1000 zł</button></span></div>
         <div class="sched">
           <div class="sched-legend"><span>Co spłacasz w kolejnych latach</span><span><span class="lg"><i style="background:#8FB0FF"></i>kapitał</span><span class="lg"><i style="background:#F0A35E"></i>odsetki</span></span></div>
           <div class="sched-bars" data-bars role="img" aria-label="Wykres: w pierwszych latach większość raty to odsetki, z czasem rośnie część kapitałowa"></div>
-          <div class="sched-legend"><span>1. rok</span><span><span data-out="years">25</span>. rok</span></div>
+          <div class="sched-legend"><span>1. rok</span><span><span data-out="years">{{ years }}</span>. rok</span></div>
         </div>
+        <div class="ln-act"><button type="button" data-copy><span>Udostępnij obliczenia</span></button><button type="button" data-reset><span>Od nowa</span></button></div>
       </section>
       {% if partner_url %}<section class="card" aria-label="Oferta partnera" style="gap:12px;padding:20px">
-        <div class="partner-t"><span class="tag">Partner</span><span>Kredyt na <span data-out="loanK">{{ res.loan|pl_tys }}</span> tys. zł na <span data-out="years">25</span> lat – porównaj oferty banków</span></div>
+        <div class="partner-t"><span class="tag">Partner</span><span>Kredyt na <span data-out="loanK">{{ res.loan|pl_tys }}</span> tys. zł na <span data-out="years">{{ years }}</span> lat – porównaj oferty banków</span></div>
         <a class="btn-o" href="{{ partner_url }}" rel="sponsored noopener" target="_blank">Porównaj oferty</a>
         <div class="cap">Link partnerski. Wynik kalkulatora ma charakter poglądowy i nie jest ofertą.</div>
       </section>{% else %}<p class="cap">Wynik kalkulatora ma charakter poglądowy i nie jest ofertą kredytu.</p>{% endif %}
     </div>
   </div>
 
-  <div style="margin-top:32px">{% include "site/inc/ad.html" with slot="calc-mid" %}</div>
+  <section class="card ln-card" aria-labelledby="przebieg-h">
+    <div class="sec-h"><div class="label">Przebieg spłaty</div><h2 id="przebieg-h" class="h2 sm">Ile zostanie do spłaty</h2></div>
+    <div class="ln-flow">
+      <div class="ln-plot">
+        <div class="ln-chart" data-chart></div>
+        <input type="range" aria-label="Wybierz miesiąc spłaty" min="1" max="300" step="1" value="1" data-month>
+        <p class="cap-13">Kliknij wykres albo przesuń suwak, żeby wybrać miesiąc.<span data-show="dash" hidden> Linia przerywana: ten sam kredyt bez nadpłat.</span></p>
+      </div>
+      <div class="ln-read">
+        <div class="ln-when" data-out="mWhen">1. rok, 1. miesiąc</div>
+        <div class="ln-big"><span>Płacisz</span><b><span data-out="mPay">{{ first.pay|pl_int }}</span> zł</b></div>
+        <div class="ln-split"><i data-split style="width:{{ first.cap|floatformat:0 }}px"></i></div>
+        <dl>
+          <div><dt><i class="c"></i>kapitał</dt><dd><span data-out="mCap">{{ first.cap|pl_int }}</span> zł</dd></div>
+          <div><dt><i class="o"></i>odsetki</dt><dd><span data-out="mInt">{{ first.int|pl_int }}</span> zł</dd></div>
+          <div><dt>zostało do spłaty</dt><dd><span data-out="mBal">{{ first.bal|pl_int }}</span> zł</dd></div>
+          <div><dt>odsetki zapłacone do tej pory</dt><dd><span data-out="mPaid">{{ first.int|pl_int }}</span> zł</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
 
-  <div class="calc-grid" style="margin-top:32px">
-    <section class="card" aria-labelledby="jak-h" style="flex:1 1 360px">
-      <div class="sec-h"><div class="label">Metoda</div><h2 id="jak-h" class="h2 sm">Jak liczymy</h2></div>
-      <p class="intro" style="font-size:15px">Rata równa (annuitetowa): stała kwota co miesiąc, w której z czasem maleje część odsetkowa, a rośnie kapitałowa. Kwota kredytu to cena mieszkania minus wkład własny. Nie uwzględniamy prowizji, ubezpieczeń ani zmian oprocentowania.</p>
+  <div class="calc-grid ln-pair">
+    <section class="card" aria-labelledby="stopy-h">
+      <div class="sec-h"><div class="label">Ryzyko</div><h2 id="stopy-h" class="h2 sm">Co, jeśli stopy się zmienią</h2></div>
+      <p class="cap-13" data-out="whatTxt">Rata przy innym oprocentowaniu.</p>
+      <div class="ln-own"><label for="stopa">Sprawdź własną stopę<small>od 0,1% do 25%</small></label><div class="num sm"><input id="stopa" type="number" inputmode="decimal" min="0.1" max="25" step="any" value="" placeholder="np. 8,5" data-in="test"><span>%</span></div></div>
+      <div class="tbl-wrap"><table class="ln-t"><thead><tr><th scope="col">Stopa</th><th scope="col">Rata</th><th scope="col">Zmiana</th><th scope="col">Odsetki łącznie</th></tr></thead><tbody data-what></tbody></table></div>
     </section>
-    {% if area_links %}<section class="card" aria-labelledby="ceny-h" style="flex:1 1 360px;gap:12px">
-      <div class="sec-h"><div class="label">Ceny transakcyjne</div><h2 id="ceny-h" class="h2 sm">Ile naprawdę kosztuje m²</h2></div>
-      {% for c in area_links %}{% if c.url %}<a class="scard" href="{{ c.url }}"><span class="t">{{ c.city.label }}</span><span class="v">{{ c.stat.median|pl_int }} <small>zł/m² · mediana 12 mies.</small></span></a>{% endif %}{% endfor %}
+    {% if area_links %}<section class="card" aria-labelledby="ceny-h">
+      <div class="sec-h"><div class="label">Ceny transakcyjne</div><h2 id="ceny-h" class="h2 sm">Ile m² kupisz za <span data-out="buyTxt">{{ price|pl_tys }} tys. zł</span></h2></div>
+      <div class="ln-cities">{% for c in area_links %}{% if c.url %}<a href="{{ c.url }}"><span><b>{{ c.city.label }}</b><small>mediana {{ c.stat.median|pl_int }} zł/m²</small></span><strong><span data-m2="{{ c.stat.median|floatformat:'0u' }}">{{ c.m2|pl_int }}</span> m²</strong></a>{% endif %}{% endfor %}</div>
+      <p class="cap-13">Mediany cen z aktów notarialnych z ostatnich 12 miesięcy. Na koszty zakupu potrzebujesz dodatkowych pieniędzy – <a href="/kalkulatory/koszty-zakupu/?cena={{ price }}" data-link="koszty">policz je osobno</a>.</p>
     </section>{% endif %}
   </div>
+
+  <section class="card ln-card" aria-labelledby="harm-h">
+    <div class="ln-head"><div class="sec-h"><div class="label">Harmonogram</div><h2 id="harm-h" class="h2 sm">Harmonogram spłaty kredytu</h2></div>
+      <button type="button" class="btn-o" data-csv>Pobierz do Excela (CSV)</button></div>
+    <p class="cap-13">Kwoty w złotych, zsumowane w każdym roku. Kliknij rok, żeby zobaczyć poszczególne miesiące.</p>
+    <div class="tbl-wrap"><table class="ln-t ln-sched"><thead><tr><th scope="col">Okres</th><th scope="col">Raty</th><th scope="col">Kapitał</th><th scope="col">Odsetki</th><th scope="col" data-show="ovCol" hidden>Nadpłaty</th><th scope="col">Zostało</th></tr></thead>
+      <tbody data-sched>{% for y in plan %}<tr><th scope="row">{{ y.y }}. rok</th><td>{{ y.pay|pl_int }}</td><td>{{ y.cap|pl_int }}</td><td>{{ y.int|pl_int }}</td><td><b>{{ y.bal|pl_int }}</b></td></tr>{% endfor %}</tbody></table></div>
+  </section>
+
+  <div style="margin-top:32px">{% include "site/inc/ad.html" with slot="calc-mid" %}</div>
+
+  <section class="card ln-card" aria-labelledby="kwoty-h">
+    <div class="sec-h"><div class="label">Ściągawka</div><h2 id="kwoty-h" class="h2 sm">Rata kredytu dla popularnych kwot</h2></div>
+    <p class="cap-13">Raty równe przy oprocentowaniu {{ rate|floatformat:-2 }}%, bez prowizji i ubezpieczeń.</p>
+    <div class="tbl-wrap"><table class="ln-t"><thead><tr><th scope="col">Kwota kredytu</th>{% for y in terms %}<th scope="col">{{ y }} lat</th>{% endfor %}</tr></thead>
+      <tbody>{% for a in amounts %}<tr><th scope="row">{{ a.loan|pl_int }} zł</th>{% for t in a.terms %}<td>{{ t.inst|pl_int }}<span class="u"> zł</span></td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+  </section>
+
+  <section class="card ln-card" aria-labelledby="jak-h">
+    <div class="sec-h"><div class="label">Metoda</div><h2 id="jak-h" class="h2 sm">Jak liczymy</h2></div>
+    <p class="intro" style="font-size:15px">Liczymy miesiąc po miesiącu: od pozostałego kapitału naliczamy odsetki, a reszta raty zmniejsza dług. Po zmianie oprocentowania ratę wyznaczamy od nowa dla pozostałego okresu. Nadpłatę zaliczamy w dniu raty i w całości na kapitał. RRSO obejmuje odsetki oraz wpisaną prowizję i ubezpieczenia, bez nadpłat. Bank liczy odsetki co do dnia, więc jego harmonogram może się nieznacznie różnić.</p>
+  </section>
   <div style="margin:32px 0 64px">{% include "site/inc/faq.html" with num="FAQ" %}</div>
 </main>
 {% endblock %}
-{% block scripts %}<script src="{% static 'site/js/calc.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/loan.js' %}" defer></script>{% endblock %}

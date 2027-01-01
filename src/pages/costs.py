@@ -103,6 +103,57 @@ def annuity(loan, rate_pct, years):
     return loan * i / (1 - (1 + i) ** -n) if i > 0 else loan / n
 
 
+def loan_plan(loan, years, rate, kind="rowne", fix=0, rate2=None, over=0, once=0, once_year=1, keep="okres"):
+    """Harmonogram miesięczny: raty równe lub malejące, zmiana oprocentowania po `fix` latach, nadpłaty.
+    keep="okres": rata jak w umowie, kredyt kończy się wcześniej; keep="rata": okres bez zmian, rata maleje.
+    Ten sam algorytm liczy static/site/js/loan.js (plan) – przy zmianie poprawić oba miejsca."""
+    n, rows, bal, base, base_pay, last = years * 12, [], loan, loan, 0, None
+    for m in range(1, n + 1):
+        if bal <= 0.005:
+            break
+        pct = rate2 if fix and m > fix * 12 else rate
+        r, left = pct / 1200, n - m + 1
+        if r != last:
+            base_pay, last = annuity(base, pct, left / 12), r
+        interest = bal * r
+        if keep == "rata":
+            cap = bal / left if kind == "malejace" else annuity(bal, pct, left / 12) - interest
+        else:
+            cap = loan / n if kind == "malejace" else base_pay - interest
+        if m == n or cap > bal:
+            cap = bal
+        extra = min(bal - cap, over + (once if m == once_year * 12 else 0))
+        base -= loan / n if kind == "malejace" else base_pay - base * r
+        bal -= cap + extra
+        if bal < 0.005:
+            bal = 0
+        rows.append({"m": m, "pay": interest + cap, "cap": cap, "int": interest, "over": extra, "bal": bal})
+    return rows
+
+
+def rrso(rows, loan, fee_pct=0, monthly=0):
+    """RRSO w %: stopa roczna, przy której wszystkie płatności są warte tyle, ile wypłacony kredyt po prowizji."""
+    get, lo, hi = loan * (1 - fee_pct / 100), 0.0, 1.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        d = (1 + mid) ** (-1 / 12)
+        if sum((r["pay"] + monthly) * d ** r["m"] for r in rows) > get:
+            lo = mid
+        else:
+            hi = mid
+    return lo * 100
+
+
+def plan_years(rows):
+    """Sumy roczne z harmonogramu miesięcznego."""
+    out = []
+    for i in range(0, len(rows), 12):
+        part = rows[i:i + 12]
+        out.append({"y": i // 12 + 1, "bal": part[-1]["bal"],
+                    **{k: sum(r[k] for r in part) for k in ("pay", "cap", "int")}})
+    return out
+
+
 CAPACITY_DSTI = 0.4  # rata do 40% dochodu netto (uproszczenie; banki liczą indywidualnie)
 CAPACITY_DOWN = 0.2  # wkład własny przyjęty do przeliczenia kredytu na cenę mieszkania
 

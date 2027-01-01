@@ -55,6 +55,7 @@ from django.contrib.gis.geos import MultiPolygon, Polygon  # noqa: E402
 
 from geo.grammar import street_phrase  # noqa: E402
 from geo.models import Area, Dataset, Street  # noqa: E402
+from pages import costs
 from pages import charts, factors  # noqa: E402
 from pages.models import Page  # noqa: E402
 from pages.templatetags.pl import fmt_int, fmt_pct, plural_form  # noqa: E402
@@ -491,8 +492,10 @@ class SitePagesTests(TestCase):
     @override_settings(SITE_PUBLIC=True)
     def test_mortgage_result_without_js(self):
         r = self.client.get("/kalkulatory/rata-kredytu/?cena=750000")
-        # 600 000 zł kredytu, 25 lat, 7% (domyślny parametr) → rata ok. 4241 zł
-        self.assertRegex(r.content.decode(), r'data-out="inst">4\D?24[01]<')
+        # 600 000 zł kredytu, 25 lat, 6% → rata 3866 zł, RRSO 6,17%
+        self.assertRegex(r.content.decode(), r'data-out="inst">3\D?866<')
+        self.assertContains(r, 'data-out="rrso">6,17%')
+        self.assertContains(r, "25. rok</th>")  # harmonogram roczny bez JavaScriptu
         self.assertContains(r, "Raty równe czy malejące?")
         self.assertContains(r, '"@type": "FAQPage"')
 
@@ -536,6 +539,44 @@ class SitePagesTests(TestCase):
 
 class CostsTests(TestCase):
     """Wartości policzone ręcznie z § 3 i § 6 rozporządzenia o taksie (stan po 5.11.2026)."""
+
+    def test_loan_plan(self):
+        equal = costs.loan_plan(600_000, 25, 6.0)
+        self.assertEqual(len(equal), 300)
+        self.assertAlmostEqual(equal[0]["pay"], costs.annuity(600_000, 6.0, 25), places=6)
+        self.assertAlmostEqual(equal[-1]["pay"], equal[0]["pay"], places=4)
+        self.assertAlmostEqual(sum(r["cap"] for r in equal), 600_000, places=2)
+        falling = costs.loan_plan(600_000, 25, 6.0, kind="malejace")
+        self.assertAlmostEqual(falling[0]["pay"], 5000)  # 2000 kapitału + 3000 odsetek
+        self.assertAlmostEqual(sum(r["int"] for r in falling), 600_000 * 0.005 * 301 / 2, places=2)
+
+    def test_loan_overpayments(self):
+        def interest(rows):
+            return sum(r["int"] for r in rows)
+        base = costs.loan_plan(600_000, 25, 6.0)
+        for kind in ("rowne", "malejace"):
+            base = costs.loan_plan(600_000, 25, 6.0, kind=kind)
+            shorter = costs.loan_plan(600_000, 25, 6.0, kind=kind, over=500)
+            lower = costs.loan_plan(600_000, 25, 6.0, kind=kind, over=500, keep="rata")
+            self.assertLess(len(shorter), 300)
+            self.assertLess(interest(shorter), interest(lower))  # skrócenie okresu oszczędza więcej
+            self.assertLess(interest(lower), interest(base))
+            for rows in (shorter, lower):
+                self.assertAlmostEqual(sum(r["cap"] + r["over"] for r in rows), 600_000, places=2)
+        once = costs.loan_plan(600_000, 25, 6.0, once=100_000, once_year=3)
+        self.assertEqual([r["m"] for r in once if r["over"]], [36])
+        self.assertAlmostEqual(once[40]["pay"], once[0]["pay"], places=6)  # rata z umowy bez zmian
+
+    def test_loan_rate_change(self):
+        rows = costs.loan_plan(600_000, 25, 6.0, fix=5, rate2=8.0)
+        self.assertAlmostEqual(rows[59]["pay"], rows[0]["pay"], places=6)
+        self.assertAlmostEqual(rows[60]["pay"], costs.annuity(rows[59]["bal"], 8.0, 20), places=4)
+        self.assertAlmostEqual(rows[-1]["bal"], 0)
+
+    def test_rrso(self):
+        rows = costs.loan_plan(600_000, 25, 6.0)
+        self.assertAlmostEqual(costs.rrso(rows, 600_000), ((1 + 0.005) ** 12 - 1) * 100, places=4)
+        self.assertGreater(costs.rrso(rows, 600_000, 2, 100), 6.5)
 
     def test_taksa(self):
         from pages.costs import taksa
@@ -586,7 +627,7 @@ class CostsTests(TestCase):
                     "/kalkulatory/oplacalnosc-najmu/"):
             self.assertContains(r, f'href="{url}"')
         # przykłady na kartach liczone tymi samymi funkcjami co kalkulatory (cena domyślna 750 tys. bez danych)
-        self.assertContains(r, "<b>4241 zł/mies.</b>")
+        self.assertContains(r, "<b>3866 zł/mies.</b>")
         self.assertContains(r, "<b>679 137 zł</b>")
         self.assertContains(r, "Policz koszty")
         r = self.client.get("/kalkulatory/zdolnosc-kredytowa/?dochod=abc")  # zły parametr – wartość domyślna

@@ -276,23 +276,38 @@ def param(key, default):
 
 
 MORTGAGE_DOWN, MORTGAGE_YEARS = 20, 25  # wartości startowe suwaków (calc_mortgage.html)
+MORTGAGE_RATE = 6.0  # start kalkulatora raty: średnia NBP dla nowych kredytów w XI 2026 to 6,03% (dane z 12.2026)
+MORTGAGE_AMOUNTS, MORTGAGE_TERMS = (300_000, 400_000, 500_000, 600_000, 800_000, 1_000_000), (15, 20, 25, 30)
 
 MORTGAGE_FAQ = [
     {"q": "Jak obliczyć ratę kredytu hipotecznego?",
      "a": "Przy ratach równych rata = kwota kredytu × r / (1 − (1 + r)^−n), gdzie r to oprocentowanie roczne "
-          "podzielone przez 12, a n – liczba miesięcy. Przy 600 tys. zł na 25 lat i 7% rocznie wychodzi ok. "
-          "4240 zł miesięcznie. Kalkulator liczy to samo dla Twoich danych."},
+          "podzielone przez 12, a n – liczba miesięcy. Przy 600 tys. zł na 25 lat i 6% rocznie wychodzi ok. "
+          "3870 zł miesięcznie. Kalkulator liczy to samo dla Twoich danych."},
     {"q": "Raty równe czy malejące?",
      "a": "Raty równe są na początku niższe, więc łatwiej o zdolność kredytową, ale łącznie płacisz więcej "
           "odsetek. W ratach malejących część kapitałowa jest stała – pierwsza rata jest wyższa, a każda kolejna "
           "niższa, i suma odsetek jest mniejsza. Większość kredytów w Polsce spłaca się w ratach równych."},
+    {"q": "Co się opłaca przy nadpłacie: skrócić okres czy zmniejszyć ratę?",
+     "a": "Skrócenie okresu daje większą oszczędność na odsetkach, bo nadal płacisz ratę z umowy i szybciej oddajesz "
+          "kapitał. Zmniejszenie raty oszczędza mniej, ale co miesiąc zostaje Ci więcej pieniędzy. W kalkulatorze "
+          "możesz przełączać obie strategie i porównać kwoty."},
+    {"q": "Czy bank może pobrać opłatę za nadpłatę kredytu?",
+     "a": "Przy zmiennym oprocentowaniu tylko w ciągu 36 miesięcy od zawarcia umowy. Opłata nie może być wyższa niż 3% "
+          "spłacanej kwoty ani niż roczne odsetki od niej (art. 40 ustawy o kredycie hipotecznym). Przy stałej "
+          "stopie bank może ją pobierać przez cały okres jej obowiązywania, ale nie więcej, niż wynoszą jego koszty "
+          "związane z wcześniejszą spłatą. Zajrzyj do umowy, bo bank może z tej opłaty zrezygnować."},
+    {"q": "Co się dzieje z ratą, gdy kończy się okres stałego oprocentowania?",
+     "a": "Stałe oprocentowanie obowiązuje zwykle przez 5 lat. Potem bank proponuje nową stałą stopę albo przechodzisz "
+          "na zmienną, a rata jest liczona od nowa. W kalkulatorze zaznacz „Oprocentowanie zmieni się w trakcie "
+          "spłaty” i sprawdź, jaka będzie rata przy wyższym i niższym oprocentowaniu."},
+    {"q": "Czym różni się RRSO od oprocentowania?",
+     "a": "Oprocentowanie mówi tylko o odsetkach. RRSO (rzeczywista roczna stopa oprocentowania) uwzględnia też prowizję, "
+          "ubezpieczenia i to, że płacisz co miesiąc, dlatego nawet bez opłat jest trochę wyższe: przy 6% wynosi "
+          "ok. 6,17%. Nasze RRSO jest orientacyjne – bank dolicza jeszcze inne koszty, np. wycenę nieruchomości."},
     {"q": "Ile wynosi wkład własny przy kredycie hipotecznym?",
      "a": "Zwykle co najmniej 20% ceny mieszkania. Część banków przyjmuje 10%, jeśli kredyt jest dodatkowo "
           "ubezpieczony albo objęty gwarancją. Wyższy wkład oznacza niższą kwotę kredytu, a często też lepszą marżę."},
-    {"q": "Co jeszcze kosztuje kredyt poza ratą?",
-     "a": "Prowizja banku, ubezpieczenia (nieruchomości, czasem na życie), wycena nieruchomości i wpis hipoteki "
-          "do księgi wieczystej. Te koszty pokazuje RRSO w ofercie banku – warto porównywać oferty po RRSO, "
-          "a nie tylko po oprocentowaniu."},
 ]
 
 
@@ -307,22 +322,29 @@ def calc_mortgage(request):
             raise ValueError
     except ValueError:
         cena = price
-    rate = float(param("mortgage_rate_example", 7.0))
-    # wynik startowy liczony na serwerze (ten sam wzór co calc.js) – widoczny bez JavaScriptu
+    rate = MORTGAGE_RATE
+    # wynik startowy liczony na serwerze (ten sam algorytm co loan.js) – widoczny bez JavaScriptu
     loan = cena * (1 - MORTGAGE_DOWN / 100)
-    inst = costs.annuity(loan, rate, MORTGAGE_YEARS)
-    total = inst * MORTGAGE_YEARS * 12
-    res = {"loan": loan, "inst": inst, "interest": total - loan, "total": total,
-           "int_pct": round((total - loan) / total * 100) if total else 0, "down_amt": cena * MORTGAGE_DOWN / 100}
+    rows = costs.loan_plan(loan, MORTGAGE_YEARS, rate)
+    total = sum(r["pay"] for r in rows)
+    res = {"loan": loan, "inst": rows[0]["pay"], "interest": total - loan, "total": total,
+           "int_pct": round((total - loan) / total * 100), "down_amt": cena * MORTGAGE_DOWN / 100,
+           "rrso": costs.rrso(rows, loan)}
+    amounts = [{"loan": a, "terms": [{"y": y, "inst": costs.annuity(a, rate, y)} for y in MORTGAGE_TERMS]}
+               for a in MORTGAGE_AMOUNTS]
     ctx = {"price": cena, "rate": rate, "city_median": median, "city": city, "price_50": price, "res": res,
            "down": MORTGAGE_DOWN, "years": MORTGAGE_YEARS, "partner_url": settings.PARTNER_MORTGAGE_URL,
+           "plan": costs.plan_years(rows), "first": rows[0], "amounts": amounts, "terms": MORTGAGE_TERMS,
            "faq": MORTGAGE_FAQ,
-           "meta": calc_meta("/kalkulatory/rata-kredytu/", "Kalkulator raty kredytu hipotecznego",
-                             "Policz ratę kredytu hipotecznego, łączny koszt odsetek i harmonogram spłaty. "
-                             "Cenę mieszkania podpowiedzą mediany z aktów notarialnych.", MORTGAGE_FAQ)}
+           "meta": calc_meta("/kalkulatory/rata-kredytu/", "Kalkulator kredytu hipotecznego: rata i nadpłaty",
+                             "Policz ratę kredytu hipotecznego, raty równe i malejące, oszczędność z nadpłat, RRSO "
+                             "i pełny harmonogram spłaty. Sprawdź też, o ile wzrośnie rata po zmianie stóp.",
+                             MORTGAGE_FAQ)}
     if city:
         site = data.Site(city, is_preview(request))
         ctx["area_links"] = data.city_cards(is_preview(request))
+        for c in ctx["area_links"]:
+            c["m2"] = cena / c["stat"].median
         ctx["city_url"] = site.link(data.area_path(city))
     return render(request, "site/calc_mortgage.html", ctx)
 
@@ -403,8 +425,8 @@ def calculators(price):
                                   rent["other"])
     return [
         {"url": "/kalkulatory/rata-kredytu/", "icon": "rata", "t": "Rata kredytu", "cta": "Policz ratę",
-         "d": "Miesięczna rata, odsetki i harmonogram spłaty kredytu hipotecznego.",
-         "ex": f"{fmt_int(costs.annuity(price * 0.8, rate, 25))} zł/mies.",
+         "d": "Raty równe i malejące, nadpłaty, zmiana oprocentowania i harmonogram spłaty.",
+         "ex": f"{fmt_int(costs.annuity(price * 0.8, MORTGAGE_RATE, 25))} zł/mies.",
          "ex_d": f"mieszkanie za {tys} tys. zł, wkład 20%, 25 lat"},
         {"url": "/kalkulatory/zdolnosc-kredytowa/", "icon": "zdolnosc", "t": "Zdolność kredytowa", "cta": "Sprawdź zdolność",
          "d": "Ile możesz pożyczyć i ile m² kupisz za tę kwotę w poszczególnych dzielnicach.",
