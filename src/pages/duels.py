@@ -139,11 +139,20 @@ def square(pts):
     return "🟩" if pts >= 75 else "🟨" if pts >= 50 else "🟧" if pts > 0 else "⬜"
 
 
+def frame(d):
+    """Kwadratowy viewBox wokół obrysu okolicy (ścieżka ma same pary współrzędnych bezwzględnych)."""
+    n = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", d)]
+    xs, ys = n[::2], n[1::2]
+    size = max(max(xs) - min(xs), max(ys) - min(ys), 1) * 1.08
+    return f"{(min(xs) + max(xs) - size) / 2:.1f} {(min(ys) + max(ys) - size) / 2:.1f} {size:.1f} {size:.1f}"
+
+
 def side(duel, key):
     guesses = getattr(duel, f"{key}_guesses")
     pts = [points(g, r["median"]) for g, r in zip(guesses, duel.rounds)] if guesses else []
     return {"key": key, "name": getattr(duel, f"{key}_name"), "guesses": guesses or [], "pts": pts, "sum": sum(pts),
-            "squares": "".join(map(square, pts))}
+            "squares": "".join(map(square, pts)),
+            "shapes": [{"d": r["d"], "box": frame(r["d"]), "pts": p} for r, p in zip(duel.rounds, pts)]}
 
 
 def winner(duel):
@@ -195,7 +204,7 @@ def result(duel):
     rows = [{"r": r, "a": ga, "b": gb, "pa": pa, "pb": pb, "w": "a" if pa > pb else "b" if pb > pa else ""}
             for r, ga, gb, pa, pb in zip(duel.rounds, a["guesses"], b["guesses"], a["pts"], b["pts"])]
     child = Duel.objects.filter(parent=duel).first()
-    return {"code": duel.code, "mode": duel.mode, "a": a, "b": b, "w": w, "rows": rows, "series": series(duel),
+    return {"code": duel.code, "mode": duel.mode, "a": a, "b": b, "w": w, "win_a": w == "a", "win_b": w == "b", "rows": rows, "series": series(duel),
             "match": match(duel), "going": going(duel),
             "winner": {"a": a, "b": b}[w]["name"] if w else "", "gap": abs(a["sum"] - b["sum"]),
             "won_a": sum(r["w"] == "a" for r in rows), "won_b": sum(r["w"] == "b" for r in rows), "next": child}

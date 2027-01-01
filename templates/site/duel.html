@@ -10,8 +10,8 @@
 <main class="wrap qz" data-duel-code="{{ d.code }}" data-done data-win="{{ d.w }}" data-match="{% if m.over %}over{% elif m %}on{% endif %}"{% if d.next %} data-next{% endif %}>
   <section class="qz-card dl" aria-label="Wynik pojedynku">
     <div class="dl-board">
-      <div class="dl-side{% if d.w == 'a' %} win{% endif %}"><span class="dl-n">{{ d.a.name }}<em data-you="a" hidden>Ty</em></span><b>{{ d.a.sum }}</b><span class="dl-sq" aria-hidden="true">{{ d.a.squares }}</span></div>
-      <div class="dl-side{% if d.w == 'b' %} win{% endif %}"><span class="dl-n">{{ d.b.name }}<em data-you="b" hidden>Ty</em></span><b>{{ d.b.sum }}</b><span class="dl-sq" aria-hidden="true">{{ d.b.squares }}</span></div>
+      {% include "site/inc/duel_side.html" with s=d.a name=d.a.name you="a" win=d.win_a only %}
+      {% include "site/inc/duel_side.html" with s=d.b name=d.b.name you="b" win=d.win_b only %}
     </div>
     {% if m %}{% include "site/inc/duel_match.html" %}{% endif %}
     {% if d.series %}<p class="dl-series">Stan serii po {{ d.series.n }} pojedynkach: <b>{{ d.a.name }} {{ d.series.a }}&nbsp;:&nbsp;{{ d.series.b }} {{ d.b.name }}</b></p>{% endif %}
@@ -29,7 +29,7 @@
       <tbody>{% for x in d.rows %}<tr><th scope="row"><a href="{{ x.r.url }}">{{ x.r.name }}</a><small>{% if d.mode == mix %}{{ x.r.city_name }} · {% endif %}{{ x.r.median|pl_int }} zł/m²</small></th>
         <td{% if x.w == 'a' %} class="w"{% endif %}><b>{{ x.pa }}<span class="sr-only"> punktów{% if x.w == 'a' %}, bliżej{% endif %}</span></b><small>{{ x.a|pl_int }} zł</small></td>
         <td{% if x.w == 'b' %} class="w"{% endif %}><b>{{ x.pb }}<span class="sr-only"> punktów{% if x.w == 'b' %}, bliżej{% endif %}</span></b><small>{{ x.b|pl_int }} zł</small></td></tr>{% endfor %}</tbody></table>
-      <p class="cap">Mediany z 12 miesięcy, stan z dnia utworzenia pojedynku. Trafienie w medianę to 100 pkt, każdy 1% różnicy kosztuje 4 pkt. Pojedynek kasujemy po 30 dniach.</p>
+      <p class="cap">Kształty pod wynikiem to okolice z gry: im pełniejszy, tym bliżej była odpowiedź. Mediany z 12 miesięcy, stan z dnia utworzenia pojedynku. Trafienie w medianę to 100 pkt, każdy 1% różnicy kosztuje 4 pkt. Pojedynek kasujemy po 30 dniach.</p>
     </div>
   </section>
 </main>

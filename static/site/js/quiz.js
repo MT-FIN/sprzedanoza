@@ -324,6 +324,13 @@
       var d = s - friend.score, a = Math.abs(d);
       duel.textContent = d ? (d > 0 ? 'Wygrywasz ze znajomym o ' : 'Znajomy wygrywa o ') + a + ' ' + plural(a, 'punkt', 'punkty', 'punktów') + ' (' + s + ' : ' + friend.score + ').' : 'Remis ze znajomym: ' + s + ' : ' + s + '.';
     }
+    var ok = $('[data-okol]');  // kształty okolic wypełnione tym bardziej, im bliżej była odpowiedź (jak w inc/duel_side.html)
+    ok.textContent = '';
+    rounds.forEach(function (r, n) {
+      var v = svg('svg', {}), g = svg('linearGradient', { id: 'ok-q' + n, x1: 0, y1: 1, x2: 0, y2: 0 }), p = svg('path', { d: shape(r.c, r.p), fill: 'url(#ok-q' + n + ')' });
+      g.appendChild(svg('stop', { offset: r.pts + '%', 'class': 'on' })); g.appendChild(svg('stop', { offset: r.pts + '%', 'class': 'off' }));
+      v.appendChild(g); v.appendChild(p); ok.appendChild(v);
+    });
     var body = $('[data-rows]');
     body.textContent = '';
     rounds.forEach(function (r) {
@@ -355,6 +362,10 @@
     menu(false);
     $('[data-manual]').hidden = true;
     show(end, $('[data-end-h]'));
+    Array.prototype.forEach.call(ok.childNodes, function (v) {  // getBBox działa dopiero na widocznym elemencie
+      var b = v.lastChild.getBBox(), w = Math.max(b.width, b.height, 1) * 1.08;
+      v.setAttribute('viewBox', [b.x + (b.width - w) / 2, b.y + (b.height - w) / 2, w, w].join(' '));
+    });
   }
 
   /* --- pojedynek: tworzy go pierwszy gracz po swojej grze --- */

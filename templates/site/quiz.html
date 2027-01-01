@@ -12,7 +12,7 @@
   {% if notice %}<p class="qz-friend dl-note" role="status">{{ notice }}</p>{% endif %}
   <section class="qz-card" data-card>
     {% if duel %}<div class="dl-wait" data-wait hidden>
-      <div class="dl-board"><div class="dl-side"><span class="dl-n">{{ a.name }}<em>Ty</em></span><b>{{ a.sum }}</b><span class="dl-sq" aria-hidden="true">{{ a.squares }}</span></div><div class="dl-side idle"><span class="dl-n">{{ duel.b_name|default:"Rywal" }}</span><b>?</b><span class="dl-sq">jeszcze bez wyniku</span></div></div>
+      <div class="dl-board">{% include "site/inc/duel_side.html" with s=a name=a.name you="a" show=1 only %}{% firstof duel.b_name "Rywal" as rival_name %}{% include "site/inc/duel_side.html" with s=a name=rival_name idle=1 only %}</div>
       {% if m %}{% include "site/inc/duel_match.html" %}{% endif %}
       <div class="dl-rounds"><h2>Wyślij link rywalowi</h2><p>{% if duel.b_name %}{{ duel.b_name }} dostanie te same okolice. {% else %}Kto otworzy go pierwszy i zagra, ten jest Twoim rywalem. {% endif %}Nie musicie grać jednocześnie.</p>
       {% include "site/inc/duel_send.html" with label="Wyślij wyzwanie" copy="Kopiuj link" text=share_text %}
@@ -80,7 +80,8 @@
         <div class="qz-end-l">
           <div class="qz-score">
             <div class="qz-brand">{% include "site/inc/logo.svg" with size=26 %}<span class="logo-word">SprzedanoZa<span>.pl</span></span><span class="eyebrow" data-eyebrow></span></div>
-            <h2 tabindex="-1" data-end-h><span class="s">Mój wynik</span><span class="v"><span data-score></span><small>/{{ full }}</small></span><span class="t" data-title></span></h2>
+            <h2 tabindex="-1" data-end-h><span class="s">Mój wynik</span><span class="mtk"><b data-score></b><small>/ {{ full }}</small></span><span class="t" data-title></span></h2>
+            <div class="okol" aria-hidden="true" data-okol></div>
             <div class="pr" aria-hidden="true"><i data-score-w></i></div>
             <p data-more></p>
           </div>

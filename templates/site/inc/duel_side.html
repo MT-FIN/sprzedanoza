@@ -1,0 +1,5 @@
+<div class="dl-side{% if win %} win{% endif %}{% if idle %} idle{% endif %}">
+  <span class="dl-n">{{ name }}{% if you %}<em{% if not show %} data-you="{{ you }}" hidden{% endif %}>Ty</em>{% endif %}</span>
+  <div class="mtk{% if you == 'b' or idle %} r{% endif %}"><b>{% if idle %}?{% else %}{{ s.sum }}{% endif %}</b><small>{% if idle %}czeka{% else %}pkt{% endif %}</small></div>
+  <div class="okol" aria-hidden="true">{% for x in s.shapes %}<svg viewBox="{{ x.box }}"><defs><linearGradient id="ok-{{ you|default:'x' }}{{ forloop.counter }}" x1="0" y1="1" x2="0" y2="0"><stop offset="{% if idle %}0{% else %}{{ x.pts }}{% endif %}%" class="on"/><stop offset="{% if idle %}0{% else %}{{ x.pts }}{% endif %}%" class="off"/></linearGradient></defs><path d="{{ x.d }}" fill="url(#ok-{{ you|default:'x' }}{{ forloop.counter }})"/></svg>{% endfor %}</div>
+</div>
