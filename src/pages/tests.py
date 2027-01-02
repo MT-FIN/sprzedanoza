@@ -600,6 +600,24 @@ class CostsTests(TestCase):
         self.assertEqual(r["total"], 975 + 362 + 75 + 1950 + 369 + 354 + 300)
         self.assertNotIn("PCC 2% od ceny", str(r))
 
+    def test_start_plan(self):
+        from pages.costs import purchase_costs, start_plan
+        for market in ("wtorny", "pierwotny"):
+            for mortgage in (True, False):
+                for first in (True, False):
+                    p = start_plan(613_457, market, first, mortgage, down=10, agent_pct=1.5, notary_off=30,
+                                   bank_pct=2, reno=25_000)
+                    self.assertEqual(sum(s["sum"] for s in p["stages"]), p["cash"])  # kroki = cała gotówka
+                    self.assertEqual(sum(g["sum"] for g in p["groups"]), p["fees"])
+                    self.assertEqual(p["cash"] + p["loan"], 613_457 + p["fees"] + 25_000)
+        p = start_plan(600_000, agent_pct=2, bank_pct=2)
+        self.assertEqual((p["own"], p["bank"], p["buy"]), (120_000, 9_600 + 800, 29_852))
+        self.assertEqual(p["stages"][0]["sum"], 60_000 + 14_760)
+        # zniżka obejmuje taksę (1950 zł z VAT), a nie wypisy i wniosek
+        self.assertEqual(purchase_costs(600_000, notary_off=100)["total"], 14_873 - 1950)
+        # zwolnienie z PCC działa tylko na rynku wtórnym
+        self.assertEqual(start_plan(600_000, "pierwotny", True)["fees"], start_plan(600_000, "pierwotny")["fees"])
+
     def test_rent(self):
         from pages.costs import rent_metrics, rent_tax
         self.assertEqual(rent_tax(120_000), 11_000)
@@ -639,7 +657,9 @@ class CostsTests(TestCase):
     @override_settings(SITE_PUBLIC=True)
     def test_pages(self):
         r = self.client.get("/kalkulatory/koszty-zakupu/?cena=600000")
-        self.assertContains(r, "29 633")  # domyślnie z prowizją 2% + VAT: 14 873 + 14 760
+        self.assertContains(r, "30 652")  # 14 873 + prowizja 14 760 + hipoteka 219 + bank 800
+        self.assertContains(r, "180 652")  # + wkład 120 000 + remont 30 000
+        self.assertContains(r, "js/costs.js")
         self.assertContains(r, '"FAQPage"')
         r = self.client.get("/kalkulatory/koszty-zakupu/?cena=600000&rynek=pierwotny")
         self.assertContains(r, "Założenie księgi wieczystej")

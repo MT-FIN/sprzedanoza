@@ -1,21 +1,10 @@
-/* Kalkulator kosztów zakupu (purchaseCosts także dla rent.js). Stawki (RULES) przychodzą z serwera – pages/costs.py;
+/* Koszty zakupu: window.purchaseCosts dla costs.js i rent.js. Stawki (RULES) przychodzą z serwera – pages/costs.py;
    wzory muszą być takie same jak tam. */
 (function () {
   'use strict';
   var rulesEl = document.getElementById('calc-rules');
   if (!rulesEl) return;
   var R = JSON.parse(rulesEl.textContent);
-  var NBSP = ' ', MINUS = '−';
-  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
-  function fmt(n) {
-    n = Math.round(n);
-    var s = String(Math.abs(n));
-    if (s.length > 4) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
-    return (n < 0 ? MINUS : '') + s;
-  }
-  function dec(n, d) { return (n < 0 ? MINUS : '') + Math.abs(n).toFixed(d === undefined ? 1 : d).replace('.', ','); }
-  function out(name, val) { $$('[data-out="' + name + '"]').forEach(function (el) { el.textContent = val; }); }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   function taksa(v) {
     var fee = 100;
@@ -23,95 +12,39 @@
     return Math.min(fee, R.cap);
   }
 
-  function purchaseCosts(price, market, first, mortgage, agent) {
-    var vat = 1 + R.vat, half = taksa(price) / 2, copies = R.copies * R.pages * R.copy_page, groups = [], court;
+  function purchaseCosts(price, market, first, mortgage, agent, off) {
+    var vat = 1 + R.vat, half = taksa(price) / 2 * (1 - (off || 0) / 100), copies = R.copies * R.pages * R.copy_page, groups = [], court;
+    var stawka = 'połowa stawki maks.' + (off ? ' − ' + String(off).replace('.', ',') + '%' : '');
     var wyp = 'Wypisy aktu (' + R.copies + ' × ok. ' + R.pages + ' str.)';
     if (market === 'wtorny') {
-      groups.push(['Podatek', [['PCC 2% od ceny' + (first ? ' – zwolnienie: pierwsze mieszkanie' : ''), first ? 0 : Math.round(price * R.pcc)]]]);
-      groups.push(['Notariusz (z VAT 23%)', [
-        ['Taksa za umowę sprzedaży (połowa stawki maks.)', half * vat],
+      groups.push(['tax', 'Podatek', [['PCC 2% od ceny' + (first ? ' – zwolnienie: pierwsze mieszkanie' : ''), first ? 0 : Math.round(price * R.pcc)]]]);
+      groups.push(['notary', 'Notariusz (z VAT 23%)', [
+        ['Taksa za umowę sprzedaży (' + stawka + ')', half * vat],
         ['Wniosek do księgi wieczystej', R.kw_request * vat],
         [wyp, copies * vat]]]);
       court = [['Wpis własności', R.court_ownership]];
     } else {
-      groups.push(['Umowa deweloperska – Twoja połowa (z VAT)', [
-        ['Taksa (połowa stawki maks.) ÷ 2', half * vat / 2],
+      groups.push(['dev', 'Umowa deweloperska – Twoja połowa (z VAT)', [
+        ['Taksa (' + stawka + ') ÷ 2', half * vat / 2],
         ['Wniosek i wypisy ÷ 2', (R.kw_request + copies) * vat / 2],
         ['Wpis roszczenia do księgi ÷ 2', R.court_claim / 2]]]);
-      groups.push(['Umowa przeniesienia własności (z VAT)', [
-        ['Taksa (połowa stawki maks.)', half * vat],
+      groups.push(['notary', 'Umowa przeniesienia własności (z VAT)', [
+        ['Taksa (' + stawka + ')', half * vat],
         ['Wniosek do księgi wieczystej', R.kw_request * vat],
         [wyp, copies * vat]]]);
       court = [['Założenie księgi wieczystej', R.court_new_kw], ['Wpis własności', R.court_ownership]];
     }
     if (mortgage) court.push(['Wpis hipoteki', R.court_mortgage]);
-    groups.push(['Sąd – księga wieczysta', court]);
-    if (mortgage) groups.push(['Podatek od hipoteki', [['PCC od hipoteki', R.pcc_mortgage]]]);
-    if (agent) groups.push(['Pośrednik', [['Prowizja ' + String(agent).replace('.', ',') + '% + VAT', price * agent / 100 * vat]]]);
+    groups.push(['court', 'Sąd – księga wieczysta', court]);
+    if (mortgage) groups.push(['mtax', 'Podatek od hipoteki', [['PCC od hipoteki', R.pcc_mortgage]]]);
+    if (agent) groups.push(['agent', 'Pośrednik', [['Prowizja ' + String(agent).replace('.', ',') + '% + VAT', price * agent / 100 * vat]]]);
     var total = 0;
     groups = groups.map(function (g) {
-      var items = g[1].map(function (i) { var a = Math.round(i[1]); total += a; return { label: i[0], amount: a }; });
-      return { name: g[0], items: items, sum: Math.round(g[1].reduce(function (s, i) { return s + i[1]; }, 0)) };
+      var items = g[2].map(function (i) { var a = Math.round(i[1]); total += a; return { label: i[0], amount: a }; });
+      return { key: g[0], name: g[1], items: items, sum: items.reduce(function (s, i) { return s + i.amount; }, 0) };
     });
     return { groups: groups, total: total, pct: price ? total / price * 100 : 0 };
   }
 
   window.purchaseCosts = purchaseCosts;  // korzysta z tego rent.js
-
-  /* wspólne: pola, linki z ceną */
-  function bindInputs(s, render) {
-    var seen = {};
-    $$('[data-in]').forEach(function (el) {
-      // wartość startowa z pierwszego pola (liczba); suwak zaokrągla do swojego kroku, np. 749 000 → 750 000
-      if (!seen[el.dataset.in]) {
-        seen[el.dataset.in] = true;
-        s[el.dataset.in] = el.type === 'checkbox' ? el.checked : +el.value;
-      }
-      el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', function () {
-        var v = el.type === 'checkbox' ? el.checked : +el.value;
-        if (el.type !== 'checkbox' && (el.value === '' || isNaN(v))) return;
-        s[el.dataset.in] = v;
-        if (el.type !== 'checkbox') $$('[data-in="' + el.dataset.in + '"]').forEach(function (o) { if (o !== el) o.value = v; });
-        render(el.dataset.in);
-      });
-    });
-  }
-  function priceLinks(price) {
-    var map = { rata: '/kalkulatory/rata-kredytu/', najem: '/kalkulatory/oplacalnosc-najmu/', koszty: '/kalkulatory/koszty-zakupu/' };
-    $$('[data-link]').forEach(function (a) { a.href = map[a.dataset.link] + '?cena=' + Math.round(price); });
-  }
-
-  /* koszty zakupu */
-  var costsRoot = document.querySelector('[data-costs]');
-  if (costsRoot) {
-    var s = { market: 'wtorny' }, agentTouched = false;
-    var opts = $$('[data-market-opt]');
-    opts.forEach(function (b) { if (b.getAttribute('aria-pressed') === 'true') s.market = b.dataset.marketOpt; });
-    var box = costsRoot.querySelector('[data-breakdown]');
-    var render = function (changed) {
-      if (changed === 'agent') agentTouched = true;
-      var r = purchaseCosts(s.price, s.market, s.market === 'wtorny' && s.first, s.mortgage, s.agent);
-      out('total', fmt(r.total)); out('pct', dec(r.pct)); out('all', fmt(s.price + r.total));
-      out('agentTxt', dec(s.agent) + '%');
-      box.innerHTML = r.groups.map(function (g) {
-        return '<div class="brk-g"><h3><span>' + esc(g.name) + '</span><span>' + fmt(g.sum) + ' zł</span></h3><ul>' +
-          g.items.map(function (i) { return '<li><span>' + esc(i.label) + '</span><span>' + fmt(i.amount) + ' zł</span></li>'; }).join('') + '</ul></div>';
-      }).join('');
-      $$('[data-only-market]').forEach(function (el) { el.hidden = el.dataset.onlyMarket !== s.market; });
-      priceLinks(s.price);
-    };
-    bindInputs(s, render);
-    opts.forEach(function (b) {
-      b.addEventListener('click', function () {
-        opts.forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
-        s.market = b.dataset.marketOpt;
-        if (!agentTouched) {  // deweloper zwykle bez pośrednika
-          s.agent = s.market === 'wtorny' ? 2 : 0;
-          $$('[data-in="agent"]').forEach(function (o) { o.value = s.agent; });
-        }
-        render('market');
-      });
-    });
-    render();
-  }
 })();

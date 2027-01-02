@@ -454,8 +454,8 @@ def calculators(price):
          "ex": f"{fmt_int(round(costs.credit_capacity(12000, rate=MORTGAGE_RATE)['loan'], -3))} zł",
          "ex_d": "kredytu dla 2 osób z dochodem 12 000 zł netto"},
         {"url": "/kalkulatory/koszty-zakupu/", "icon": "koszty", "t": "Koszty zakupu", "cta": "Policz koszty",
-         "d": "Podatek PCC, taksa notarialna, wpisy do księgi wieczystej i prowizja pośrednika.",
-         "ex": f"{fmt_int(costs.purchase_costs(price, 'wtorny', agent_pct=2.0)['total'])} zł",
+         "d": "Podatek, notariusz, pośrednik i bank oraz ile gotówki potrzebujesz i kiedy.",
+         "ex": f"{fmt_int(costs.start_plan(price, agent_pct=COSTS_AGENT)['fees'])} zł",
          "ex_d": f"ponad cenę mieszkania za {tys} tys. zł (rynek wtórny, z prowizją)"},
         {"url": "/kalkulatory/oplacalnosc-najmu/", "icon": "najem", "t": "Opłacalność najmu", "cta": "Policz rentowność",
          "d": "Rentowność netto, wynik po racie i zysk po latach w porównaniu z obligacjami.",
@@ -505,7 +505,13 @@ def calc_common(request, price):
     return ctx
 
 
+COSTS_AGENT = 2  # prowizja pośrednika na rynku wtórnym, % netto
+COSTS_SHEET = (300_000, 400_000, 500_000, 600_000, 700_000, 800_000, 1_000_000, 1_250_000, 1_500_000)
+
 COSTS_FAQ = [
+    {"q": "Ile gotówki trzeba mieć na zakup mieszkania?",
+     "a": "Wkład własny, czyli zwykle 20% ceny (niektóre banki przyjmują 10%), do tego koszty zakupu i pieniądze na "
+          "remont. Bank nie pożycza na podatek, notariusza ani pośrednika, dlatego te kwoty musisz mieć odłożone."},
     {"q": "Ile kosztuje notariusz przy zakupie mieszkania?",
      "a": "Przy sprzedaży mieszkania notariusz może pobrać najwyżej połowę stawki maksymalnej z rozporządzenia "
           "o taksie notarialnej, plus 23% VAT. Przy cenie 600 tys. zł to 1585 zł netto (1950 zł z VAT). Do tego "
@@ -519,13 +525,19 @@ COSTS_FAQ = [
           "nie mieliście wcześniej własności mieszkania, domu ani spółdzielczego własnościowego prawa do lokalu. "
           "Wyjątkiem jest udział do 50% nabyty w spadku. Nie ma limitu wieku ani metrażu. Szczegóły warto "
           "potwierdzić u notariusza."},
+    {"q": "Kupujemy razem, ale tylko dla jednej osoby to pierwsze mieszkanie. Co z PCC?",
+     "a": "Urząd skarbowy uważa, że zwolnienia wtedy nie ma i trzeba zapłacić 2% od całej ceny (interpretacja "
+          "Dyrektora KIS z 14 grudnia 2026 r.). Naczelny Sąd Administracyjny orzekł w 2026 r. inaczej: zwolnienie "
+          "przysługuje od części, którą kupuje osoba spełniająca warunki (wyroki III FSK 281/25 i III FSK 525/25). "
+          "Notariusz zwykle pobierze pełny podatek, a o zwrot można wystąpić do urzędu. W małżeństwie ze wspólnym "
+          "majątkiem sprawa jest trudniejsza, więc zapytaj doradcę podatkowego."},
     {"q": "Jakie koszty są przy zakupie od dewelopera?",
      "a": "Koszty notarialne i sądowe umowy deweloperskiej dzielicie z deweloperem po połowie. Za umowę "
           "przeniesienia własności płacisz sam: połowę stawki maksymalnej taksy, wniosek, wypisy oraz opłaty "
           "sądowe za założenie księgi wieczystej (100 zł) i wpis własności (200 zł)."},
     {"q": "Ile kosztuje wpis hipoteki przy kredycie?",
-     "a": "Opłata sądowa za wpis hipoteki wynosi 200 zł, a podatek PCC od hipoteki zwykle 19 zł. Bank może "
-          "doliczyć własne opłaty, np. za wycenę nieruchomości – tych kalkulator nie obejmuje."},
+     "a": "Opłata sądowa za wpis hipoteki wynosi 200 zł, a podatek PCC od hipoteki zwykle 19 zł. Bank "
+          "dolicza własne opłaty, np. za wycenę mieszkania. Wpiszesz je w polu „Opłaty w banku”."},
 ]
 
 # Stawki najmu z ogłoszeń, zł za m² miesięcznie, VI 2026 (https://cenacheck.pl/poradnik/ceny-wynajmu-mieszkan).
@@ -557,16 +569,44 @@ RENT_FAQ = [
 def calc_costs(request):
     if not site_open(request):
         raise Http404
-    price = price_param(request, default_price()[0])
+    default, median, _ = default_price()
+    price = price_param(request, default)
     market = "pierwotny" if request.GET.get("rynek") == "pierwotny" else "wtorny"
-    agent = 2.0 if market == "wtorny" else 0.0
+    agent = COSTS_AGENT if market == "wtorny" else 0
+    m2 = min(200, max(15, round(price / float(median)))) if median else data.DEFAULT_M2
+    reno = {"wtorny": costs.RENOVATION, "pierwotny": m2 * costs.FINISH_PER_M2}
+    plan = costs.start_plan(price, market, agent_pct=agent, down=MORTGAGE_DOWN, reno=reno[market])
+    both = [costs.start_plan(price, k, agent_pct=a, down=MORTGAGE_DOWN, reno=reno[k])
+            for k, a in (("wtorny", COSTS_AGENT), ("pierwotny", 0))]
+    compare = [("Podatek PCC", *(p["part"]["tax"] for p in both)),
+               ("Notariusz, sąd i hipoteka", *(p["buy"] - p["part"]["tax"] - p["part"]["agent"] for p in both)),
+               ("Pośrednik", *(p["part"]["agent"] for p in both)), ("Bank", *(p["bank"] for p in both)),
+               ("Remont lub wykończenie", *(p["reno"] for p in both)),
+               ("Razem ponad cenę", *(p["fees"] + p["reno"] for p in both))]
+    stages, upto = [], 0
+    for x in plan["stages"]:
+        upto += x["sum"]
+        stages.append({**x, "upto": upto})
     ctx = calc_common(request, price)
-    ctx.update({"price": price, "market": market, "agent": agent,
-                "result": costs.purchase_costs(price, market, agent_pct=agent), "faq": COSTS_FAQ,
-                "meta": calc_meta("/kalkulatory/koszty-zakupu/", "Koszty zakupu mieszkania 2026: PCC, notariusz, "
+    cities = []
+    for c in ctx["area_links"]:
+        cost = int(round(float(c["stat"].median) * 50, -3))
+        p = costs.start_plan(cost, down=20)
+        cities.append({**c, "median": round(float(c["stat"].median)), "price": cost, "own": p["own"],
+                       "fees": p["fees"], "cash": p["cash"]})
+    ctx.update({"price": price, "market": market, "agent": agent, "agent_default": f"{COSTS_AGENT:g}", "m2": m2,
+                "down": MORTGAGE_DOWN, "finish": costs.FINISH_PER_M2, "renovation": costs.RENOVATION,
+                "valuation": costs.BANK_VALUATION, "insurance": costs.BANK_INSURANCE, "plan": plan,
+                "w": {k: plan[k] / plan["cash"] * 100 for k in ("own", "fees", "reno")}, "stages": stages,
+                "compare": compare, "cities": sorted(cities, key=lambda c: c["cash"]),
+                "sheet": [{"price": n, "sec": costs.purchase_costs(n, mortgage=True)["total"],
+                           "first": costs.purchase_costs(n, first_home=True, mortgage=True)["total"],
+                           "dev": costs.purchase_costs(n, "pierwotny", mortgage=True)["total"]}
+                          for n in COSTS_SHEET], "faq": COSTS_FAQ,
+                "meta": calc_meta("/kalkulatory/koszty-zakupu/", "Koszty zakupu mieszkania 2027: PCC, notariusz, "
                                   "księga wieczysta – kalkulator",
-                                  "Policz koszty zakupu mieszkania: podatek PCC, taksę notarialną, wpisy do księgi "
-                                  "wieczystej i prowizję. Stawki po zmianach z 5 listopada 2026 r.", COSTS_FAQ)})
+                                  "Policz koszty zakupu mieszkania i gotówkę na start: podatek PCC, notariusz, sąd, "
+                                  "prowizja, bank i remont. Rynek wtórny i deweloper, krok po kroku.", COSTS_FAQ)})
     return render(request, "site/calc_costs.html", ctx)
 
 

@@ -17,6 +17,7 @@ a serwer wylicza wynik startowy, widoczny także bez JavaScriptu.
   mieszkaniu (art. 9 pkt 17); hipoteka o wysokości nieustalonej 19 zł (art. 7 ust. 1 pkt 7 lit. b).
 - Ryczałt od najmu prywatnego: 8,5% do 100 000 zł przychodu rocznie, 12,5% od nadwyżki.
 """
+import math
 
 RULES = {
     # [od wartości, stała kwota, stawka od nadwyżki] – § 3, ostatni próg z nowelizacji 2026
@@ -50,30 +51,32 @@ def taksa(value, rules=RULES):
     return min(fee, rules["cap"])
 
 
-def purchase_costs(price, market="wtorny", first_home=False, mortgage=False, agent_pct=0.0, rules=RULES):
-    """Koszty zakupu po stronie kupującego. Zwraca listę grup z pozycjami i sumę."""
+def purchase_costs(price, market="wtorny", first_home=False, mortgage=False, agent_pct=0.0, notary_off=0, rules=RULES):
+    """Koszty zakupu po stronie kupującego. Zwraca listę grup z pozycjami i sumę.
+    `notary_off`: o ile procent notariusz obniżył taksę (wypisy i wniosek bez zmian)."""
     vat = 1 + rules["vat"]
-    half = taksa(price, rules) / 2
+    half = taksa(price, rules) / 2 * (1 - notary_off / 100)
+    stawka = "połowa stawki maks." + (f" − {notary_off:g}%" if notary_off else "")
     copies = rules["copies"] * rules["pages"] * rules["copy_page"]
     groups = []
     if market == "wtorny":
-        pcc = 0 if first_home else round(price * rules["pcc"])
-        groups.append(("Podatek", [
+        pcc = 0 if first_home else half_up(price * rules["pcc"])
+        groups.append(("tax", "Podatek", [
             ("PCC 2% od ceny" + (" – zwolnienie: pierwsze mieszkanie" if first_home else ""), pcc)]))
-        groups.append(("Notariusz (z VAT 23%)", [
-            ("Taksa za umowę sprzedaży (połowa stawki maks.)", half * vat),
+        groups.append(("notary", "Notariusz (z VAT 23%)", [
+            (f"Taksa za umowę sprzedaży ({stawka})", half * vat),
             ("Wniosek do księgi wieczystej", rules["kw_request"] * vat),
             (f"Wypisy aktu ({rules['copies']} × ok. {rules['pages']} str.)", copies * vat),
         ]))
         court = [("Wpis własności", rules["court_ownership"])]
     else:
-        groups.append(("Umowa deweloperska – Twoja połowa (z VAT)", [
-            ("Taksa (połowa stawki maks.) ÷ 2", half * vat / 2),
+        groups.append(("dev", "Umowa deweloperska – Twoja połowa (z VAT)", [
+            (f"Taksa ({stawka}) ÷ 2", half * vat / 2),
             ("Wniosek i wypisy ÷ 2", (rules["kw_request"] + copies) * vat / 2),
             ("Wpis roszczenia do księgi ÷ 2", rules["court_claim"] / 2),
         ]))
-        groups.append(("Umowa przeniesienia własności (z VAT)", [
-            ("Taksa (połowa stawki maks.)", half * vat),
+        groups.append(("notary", "Umowa przeniesienia własności (z VAT)", [
+            (f"Taksa ({stawka})", half * vat),
             ("Wniosek do księgi wieczystej", rules["kw_request"] * vat),
             (f"Wypisy aktu ({rules['copies']} × ok. {rules['pages']} str.)", copies * vat),
         ]))
@@ -81,16 +84,72 @@ def purchase_costs(price, market="wtorny", first_home=False, mortgage=False, age
                  ("Wpis własności", rules["court_ownership"])]
     if mortgage:
         court.append(("Wpis hipoteki", rules["court_mortgage"]))
-    groups.append(("Sąd – księga wieczysta", court))
+    groups.append(("court", "Sąd – księga wieczysta", court))
     if mortgage:
-        groups.append(("Podatek od hipoteki", [("PCC od hipoteki", rules["pcc_mortgage"])]))
+        groups.append(("mtax", "Podatek od hipoteki", [("PCC od hipoteki", rules["pcc_mortgage"])]))
     if agent_pct:
-        groups.append(("Pośrednik", [(f"Prowizja {agent_pct:g}% + VAT".replace(".", ","),
-                                      price * agent_pct / 100 * vat)]))
-    out = [{"name": g, "items": [{"label": label, "amount": round(a)} for label, a in items],
-            "sum": round(sum(a for _, a in items))} for g, items in groups]
+        groups.append(("agent", "Pośrednik", [(f"Prowizja {agent_pct:g}% + VAT".replace(".", ","),
+                                               price * agent_pct / 100 * vat)]))
+    out = [{"key": key, "name": g, "items": [{"label": label, "amount": half_up(a)} for label, a in items],
+            "sum": sum(half_up(a) for _, a in items)} for key, g, items in groups]
     total = sum(i["amount"] for g in out for i in g["items"])
     return {"groups": out, "total": total, "pct": total / price * 100 if price else 0}
+
+
+# Założenia startowe kalkulatora kosztów (nie stawki z przepisów) – źródła i daty w docs/strony.md
+BANK_VALUATION = 400     # wycena mieszkania dla banku, zł
+BANK_INSURANCE = 400     # ubezpieczenie mieszkania, pierwszy rok, zł
+FINISH_PER_M2 = 2200     # wykończenie nowego mieszkania, zł/m²
+RENOVATION = 30000       # odświeżenie używanego mieszkania, zł
+DEPOSIT = 10             # zadatek przy umowie przedwstępnej, % ceny
+
+
+def half_up(x):
+    """Zaokrąglenie jak Math.round w przeglądarce."""
+    return math.floor(x + 0.5)
+
+
+def start_plan(price, market="wtorny", first_home=False, mortgage=True, down=20, agent_pct=0.0, notary_off=0,
+               bank_pct=0.0, valuation=BANK_VALUATION, insurance=BANK_INSURANCE, reno=0, rules=RULES):
+    """Ile gotówki trzeba mieć i kiedy: wkład własny, koszty zakupu, opłaty w banku i remont.
+    `fees`: wszystko ponad cenę oprócz remontu. Ten sam algorytm liczy static/site/js/costs.js – zmieniać razem."""
+    res = purchase_costs(price, market, first_home and market == "wtorny", mortgage, agent_pct, notary_off, rules)
+    part = {k: sum(i["amount"] for g in res["groups"] if g["key"] == k for i in g["items"])
+            for k in ("tax", "notary", "dev", "court", "mtax", "agent")}
+    own = half_up(price * down / 100) if mortgage else price
+    commission = half_up((price - own) * bank_pct / 100)
+    bank = commission + valuation + insurance if mortgage else 0
+    court = ("Sąd i hipoteka" if mortgage else "Sąd", part["court"] + part["mtax"])
+    agent = ("Pośrednik", part["agent"])
+    credit = ("Kredyt w banku", "przed aktem" if market == "wtorny" else "po umowie z deweloperem",
+              [("Wycena mieszkania", valuation), ("Prowizja banku", commission),
+               ("Ubezpieczenie mieszkania na rok", insurance)] if mortgage else [])
+    if market == "wtorny":
+        dep = min(half_up(price * DEPOSIT / 100), own)
+        stages = [("Umowa przedwstępna", "na początku", [(f"Zadatek {DEPOSIT}% ceny", dep), agent]), credit,
+                  ("Akt notarialny", "zwykle po 1–3 miesiącach",
+                   [("Reszta wkładu własnego" if mortgage else "Reszta ceny", own - dep), ("Podatek PCC", part["tax"]),
+                    ("Notariusz", part["notary"]), court]),
+                  ("Po odbiorze kluczy", "przed przeprowadzką", [("Remont i meble", reno)])]
+    else:
+        stages = [("Umowa deweloperska", "na początku", [("Notariusz i wpis – Twoja połowa", part["dev"]), agent]),
+                  credit,
+                  ("Wpłaty dla dewelopera", "według harmonogramu",
+                   [("Wkład własny" if mortgage else "Cena mieszkania", own)]),
+                  ("Odbiór mieszkania", "po zakończeniu budowy", [("Wykończenie i meble", reno)]),
+                  ("Przeniesienie własności", "po odbiorze", [("Notariusz", part["notary"]), court])]
+    out = []
+    for name, when, items in stages:
+        items = [{"label": label, "amount": a} for label, a in items if a > 0]
+        if items:
+            out.append({"name": name, "when": when, "items": items, "sum": sum(i["amount"] for i in items)})
+    groups = list(res["groups"])
+    if bank:
+        groups.append({"key": "bank", "name": "Bank", "sum": bank, "items": [
+            {"label": label, "amount": a} for label, a in credit[2] if a > 0]})
+    fees = res["total"] + bank
+    return {"groups": groups, "buy": res["total"], "bank": bank, "fees": fees, "pct": fees / price * 100,
+            "part": part, "own": own, "loan": price - own, "reno": reno, "cash": own + fees + reno, "stages": out}
 
 
 def rent_tax(income, rules=RULES):
