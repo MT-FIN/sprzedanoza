@@ -11,25 +11,33 @@
 
   // Najwyższa cena: kredyt ≤ zdolność (i ≤ najwyższa rata), a gotówka starcza na wkład, koszty, remont i rezerwę
   function solve(p, env) {
-    var C = env.conf, sec = p.market !== 'pierwotny', cap = 0, byInst = false;
-    if (p.income > 0) {
-      cap = env.credit.capacity({ income: p.income, adults: p.adults, kids: p.kids, debts: p.debts, limits: 0, rate: p.rate, years: p.years, share: C.share, buffer: C.buffer, live: 0 }, env.cap).loan;
-      if (p.inst) { var byRate = p.inst / env.credit.annuity(1, p.rate, p.years * 12); if (byRate < cap) { cap = byRate; byInst = true; } }
+    var C = env.conf, sec = p.market !== 'pierwotny', base = capAt(p.rate), low = p.down < 20 ? capAt(p.rate + C.low) : base;
+    // zdolność przy danym oprocentowaniu, z uwzględnieniem najwyższej raty
+    function capAt(rate) {
+      if (!(p.income > 0)) return { loan: 0, rate: rate };
+      var c = env.credit.capacity({ income: p.income, adults: p.adults, kids: p.kids, debts: p.debts, limits: 0, rate: rate, years: p.years, share: C.share, buffer: C.buffer, live: 0 }, env.cap).loan;
+      var byRate = p.inst ? p.inst / env.credit.annuity(1, rate, p.years * 12) : Infinity;
+      return { loan: Math.min(c, byRate), rate: rate, byInst: byRate < c };
     }
     var reno = p.reno === null ? (sec ? C.reno : Math.round(p.m2 * C.finish)) : p.reno, have = Math.max(0, p.savings - p.reserve);
     function at(price) {
-      var loan = Math.floor(Math.min(cap, price * (1 - p.down / 100)));
+      // kredyt do 80% ceny po zwykłej stopie; większy (wkład od 10%) drożej o C.low
+      var k = base, loan = Math.min(base.loan, price * 0.8), more = p.down < 20 ? Math.min(low.loan, price * (1 - p.down / 100)) : 0;
+      if (more > loan) { loan = more; k = low; }
+      loan = Math.floor(loan);
       if (loan < 1) loan = 0;
       var fees = env.buy(price, sec ? 'wtorny' : 'pierwotny', sec && !!p.first, loan > 0, sec ? p.agent : 0, 0).total + (loan ? C.bank : 0);
-      return { price: price, loan: loan, own: price - loan, fees: fees, reno: reno, cash: price - loan + fees + reno };
+      return { price: price, loan: loan, own: price - loan, fees: fees, reno: reno, cash: price - loan + fees + reno, k: k };
     }
     var lo = 0, hi = 50000;  // w tysiącach złotych
     while (lo < hi) { var mid = Math.ceil((lo + hi) / 2); if (at(mid * 1000).cash <= have) lo = mid; else hi = mid - 1; }
     var r = at(lo * 1000);
     if (!lo) { r.fees = 0; r.cash = 0; r.reno = reno; }
-    r.cap = cap; r.have = have; r.left = Math.max(0, have - r.cash); r.byInst = byInst; r.years = p.years;
-    r.inst = r.loan ? env.credit.annuity(r.loan, p.rate, p.years * 12) : 0;
-    r.limit = !lo ? 'none' : !cap ? 'cash' : r.loan < cap - 2000 ? 'own' : byInst ? 'inst' : 'both';
+    var cap = r.k.loan;
+    r.cap = cap; r.have = have; r.left = Math.max(0, have - r.cash); r.years = p.years;
+    r.rate = Math.round(r.k.rate * 100) / 100; r.dear = r.k.rate > p.rate;
+    r.inst = r.loan ? env.credit.annuity(r.loan, r.k.rate, p.years * 12) : 0;
+    r.limit = !lo ? 'none' : !cap ? 'cash' : r.loan < cap - 2000 ? 'own' : r.k.byInst ? 'inst' : 'both';
     return r;
   }
   function rate(areas, price, p) {
@@ -64,6 +72,7 @@
   }
   function zl(n) { return fmt(n) + NB + 'zł'; }
   function tys(n) { return fmt(n / 1000) + NB + 'tys.' + NB + 'zł'; }
+  function pct(n) { return String(n).replace('.', ',') + '%'; }
   function rata(n) { return 'ok. ' + zl(Math.round(n / 10) * 10); }
   function form(n, one, few, many) { var d = n % 10, h = n % 100; return n + NB + (n === 1 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many); }
   function out(k, v) { $$('[data-out="' + k + '"]').forEach(function (e) { e.textContent = v; }); }
@@ -123,15 +132,18 @@
   function renderBudget() {
     out('price', res.price ? zl(res.price) : '–'); out('price2', res.price ? tys(res.price) : 'swój budżet');
     var parts = [['own', res.loan ? 'wkład własny' : 'cena mieszkania', res.own], ['fees', 'koszty zakupu', res.fees], ['reno', s.market === 'pierwotny' ? 'wykończenie i meble' : 'remont i meble', res.reno], ['left', 'zostaje', res.left]];
-    $('[data-flow]').innerHTML = !res.price ? '' : '<div class="pz-two"><div><span>Kredyt</span><b>' + zl(res.loan) + '</b><small>' + (res.loan ? 'rata ' + rata(res.inst) + ' przez ' + form(s.years, 'rok', 'lata', 'lat') : 'kupujesz za gotówkę') + '</small></div><div><span>Twoja gotówka</span><b>' + zl(res.cash) + '</b><small>z ' + zl(res.have) + (s.reserve ? ' bez rezerwy' : ' oszczędności') + '</small></div></div>' +
+    $('[data-flow]').innerHTML = !res.price ? '' : '<div class="pz-two"><div><span>Kredyt</span><b>' + zl(res.loan) + '</b><small>' + (res.loan ? 'rata ' + rata(res.inst) + ' przez ' + form(s.years, 'rok', 'lata', 'lat') + (res.dear ? ', oprocentowanie ' + pct(res.rate) : '') : 'kupujesz za gotówkę') + '</small></div><div><span>Twoja gotówka</span><b>' + zl(res.cash) + '</b><small>z ' + zl(res.have) + (s.reserve ? ' bez rezerwy' : ' oszczędności') + '</small></div></div>' +
       '<div class="pz-bar" aria-hidden="true">' + parts.map(function (x) { return '<i class="' + x[0] + '" style="width:' + (x[2] / Math.max(res.have, 1) * 100).toFixed(2) + '%"></i>'; }).join('') + '</div>' +
       '<ul class="pz-leg">' + parts.filter(function (x) { return x[2] >= 1; }).map(function (x) { return '<li><i class="' + x[0] + '"></i>' + x[1] + ' <b>' + zl(x[2]) + '</b></li>'; }).join('') + '</ul>';
+    $('[data-down]').hidden = res.limit === 'none' || res.limit === 'cash';
+    [10, 20].forEach(function (d) { var r = solve(withS({ down: d }), ENV); out('down' + d, r.price ? 'do ' + tys(r.price) : 'za mało gotówki'); });
+    out('whyT', { none: 'Brakuje gotówki na koszty.', cash: 'Zakup za gotówkę.', own: 'Ogranicza Cię gotówka, nie dochód.', inst: 'Ogranicza Cię najwyższa rata.', both: 'Ogranicza Cię zdolność kredytowa.' }[res.limit]);
     out('why', {
       none: 'Przy tych danych oszczędności nie wystarczą na koszty zakupu i ' + (s.market === 'pierwotny' ? 'wykończenie' : 'remont') + ' (' + zl(res.reno) + '). Zmień kwotę remontu w dokładniejszych ustawieniach albo zwiększ oszczędności.',
       cash: s.income ? 'Przy tym dochodzie nie zostaje nic na ratę, więc liczymy zakup za gotówkę.' : 'Liczymy zakup za gotówkę, bez kredytu.',
-      own: 'Ogranicza Cię gotówka: bank mógłby pożyczyć więcej, ok. ' + tys(Math.round(res.cap / 1e4) * 1e4) + ', ale zabraknie na wkład ' + s.down + '%.',
-      inst: 'Ogranicza Cię najwyższa rata, którą wpisujesz: ' + zl(s.inst) + '.',
-      both: 'Wykorzystujesz całą zdolność kredytową i oszczędności. Jeśli wolisz niższą ratę, ustaw ją w dokładniejszych ustawieniach.'
+      own: 'Po kosztach zakupu i remoncie zostaje Ci ' + zl(res.own) + ', czyli ' + fmt(res.own / res.price * 100) + '% ceny. ' + (s.down === 20 ? 'Przy wkładzie 20% wyższy dochód nie podniesie budżetu. Zrobi to wkład 10%, większe oszczędności albo tańszy remont.' : (res.dear ? 'To najniższy wkład, jaki przyjmują banki. ' : '') + 'Budżet podniosą większe oszczędności albo tańszy remont.'),
+      inst: 'W ustawieniach wpisujesz najwyżej ' + zl(s.inst) + ' miesięcznie.',
+      both: 'Przy tym dochodzie bank pożyczy ok. ' + tys(Math.round(res.cap / 1e4) * 1e4) + '. Budżet podniesie wyższy dochód, spłata innych rat albo większe oszczędności. Jeśli wolisz niższą ratę, ustaw ją w dokładniejszych ustawieniach.'
     }[res.limit]);
   }
 
@@ -172,7 +184,7 @@
     var base = yes(rows), have = {}, list = [], c = [];
     base.forEach(function (r) { have[r.a.k] = 1; });
     [5, 10].forEach(function (d) { if (s.m2 - d >= 20) c.push([d + ' m² mniej', 'czyli ' + (s.m2 - d) + ' m²', { m2: s.m2 - d }]); });
-    if (s.down === 20 && res.limit === 'own') c.push(['Wkład 10% zamiast 20%', 'mniej banków do wyboru, zwykle droższy kredyt', { down: 10 }]);
+    if (s.down === 20 && res.limit === 'own') c.push(['Wkład 10% zamiast 20%', 'większość banków się zgadza, ale zwykle drożej', { down: 10 }]);
     if (res.reno >= 10000 && s.market !== 'pierwotny') c.push(['Remont odłożony na później', 'mieszkanie gotowe do zamieszkania', { reno: 0 }]);
     if (s.agent && s.market !== 'pierwotny') c.push(['Zakup bez pośrednika', 'oferty bezpośrednie', { agent: 0 }]);
     if (s.debts) c.push(['Spłata innych rat', zl(s.debts) + ' miesięcznie', { debts: 0 }]);
@@ -226,7 +238,7 @@
     src = Object.keys(until).map(function (k) { return k + ' do ' + until[k]; }).join(', ');
     var html = '<header><div><div class="pz-brand">SprzedanoZa<span>.pl</span></div><h3>Plan zakupu mieszkania</h3></div><time>' + day + '</time></header>';
     html += '<dl class="pz-key">' + (hide ? '' : kv('Cena mieszkania do', res.price ? zl(res.price) : '–')) + kv('Metraż', 'ok. ' + s.m2 + ' m²') + kv('Rodzaj', MK[s.market]) + kv('Miasto', esc(c.name)) + '</dl>';
-    if (!hide && res.price) html += '<section><h4>Pieniądze</h4><table><tbody>' + [['Kredyt', res.loan, res.loan ? 'rata ' + rata(res.inst) + ' przez ' + form(s.years, 'rok', 'lata', 'lat') + ', oprocentowanie ' + String(s.rate).replace('.', ',') + '%' : 'zakup za gotówkę'], [res.loan ? 'Wkład własny' : 'Cena z własnych pieniędzy', res.own, res.loan ? fmt(res.own / res.price * 100) + '% ceny' : ''],
+    if (!hide && res.price) html += '<section><h4>Pieniądze</h4><table><tbody>' + [['Kredyt', res.loan, res.loan ? 'rata ' + rata(res.inst) + ' przez ' + form(s.years, 'rok', 'lata', 'lat') + ', oprocentowanie ' + pct(res.rate) : 'zakup za gotówkę'], [res.loan ? 'Wkład własny' : 'Cena z własnych pieniędzy', res.own, res.loan ? fmt(res.own / res.price * 100) + '% ceny' : ''],
       ['Koszty zakupu', res.fees, s.market === 'pierwotny' ? 'notariusz, sąd' + (res.loan ? ', bank' : '') : (s.first ? 'notariusz, sąd' : 'podatek PCC, notariusz, sąd') + (res.loan ? ', bank' : '') + (s.agent ? ', pośrednik' : '')], [s.market === 'pierwotny' ? 'Wykończenie i meble' : 'Remont i meble', res.reno, '']].map(function (x) { return '<tr><th scope="row">' + x[0] + '</th><td>' + zl(x[1]) + '</td><td>' + x[2] + '</td></tr>'; }).join('') +
       '<tr class="sum"><th scope="row">Gotówka na start</th><td>' + zl(res.cash) + '</td><td>wkład, koszty i remont</td></tr></tbody></table></section>';
     html += '<section><h4>Okolice</h4>' + (p.length ? '<table class="pz-ar"><thead><tr><th scope="col">Okolica</th><th scope="col">Typowa cena za ' + s.m2 + ' m²</th><th scope="col">Cena metra</th>' + (hide ? '' : '<th scope="col">W Twoim budżecie</th>') + '</tr></thead><tbody>' + p.map(function (x) {
@@ -327,7 +339,7 @@
 
   var m = /^#krok-([1-5])$/.exec(location.hash);
   if (m) step = +m[1];
-  if (s.debts || s.inst || s.reserve || s.reno !== null || s.down !== 20 || s.rate !== CONF.rate || s.years !== CONF.years || s.agent !== CONF.agent) $('[data-more]').open = true;
+  if (s.debts || s.inst || s.reserve || s.reno !== null || s.rate !== CONF.rate || s.years !== CONF.years || s.agent !== CONF.agent) $('[data-more]').open = true;
   $('[data-nav-steps]').hidden = false;
   show(step, false);
 })();

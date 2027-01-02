@@ -274,6 +274,7 @@ Kreator: budżet → metraż → okolica → kompromisy → „Twój plan” (ar
 - Kod: `src/pages/plan.py` (tabela cen okolic, tylko agregaty n ≥ 10), widok `plan_page`, `templates/site/plan.html`, `static/site/js/plan.js`, style `.pz-*`.
 - Liczy wyłącznie przeglądarka. Zdolność bierze z `capacity.js`, koszty z `calc-tools.js`. Przy zmianie stawek w `costs.py` nic tu nie trzeba poprawiać.
 - Budżet: najwyższa cena (co 1000 zł), przy której kredyt mieści się w zdolności, a oszczędności bez rezerwy starczają na wkład, koszty, opłaty banku i remont. „Wszystko jedno” liczymy jak rynek wtórny.
+- Wkład 10% albo 20%: oba budżety widać obok siebie, startujemy od 20%. Kredyt powyżej 80% ceny liczymy drożej o `LOW_DOWN_MARGIN` = 0,3 p.p. (także w porównywarce). To założenie: PKO BP +0,25, Pekao +0,2/+0,4, mBank +0,36/+0,45, BPS +0,25 p.p. do spadku długu do 80% wartości. Przyjmuje go 10 z 14 banków, 20% wymagają Millennium, BNP Paribas, ING i UniCredit (kredytpolska.pl, 2.01.2027). Limity 80% i 90%: Rekomendacja S KNF, pkt 15.5. Sprawdzać co kwartał.
 - Statusy okolic jak w „Gdzie mnie stać?”: mediana w budżecie, na styk (od dolnego kwartyla), za drogo.
 - Stan w localStorage `sz-plan`, zapisywany dopiero po zmianie. W PDF nie ma dochodu, a budżet można ukryć.
 - Druk: nazwana strona `@page plan`, reguły działają tylko na stronie z `.pz`. Pełny plan z 5 okolicami mieści się na jednej stronie.

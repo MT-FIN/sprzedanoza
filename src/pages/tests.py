@@ -248,6 +248,7 @@ class SitePagesTests(TestCase):
         self.client.force_login(self.staff)
         r = self.client.get("/plan-zakupu/")
         self.assertContains(r, "Ile możesz wydać?")
+        self.assertContains(r, "liczymy 0,3 pkt proc. drożej")
         city = json.loads(r.context["data_json"].replace("<\\/", "</"))[0]
         self.assertEqual((city["slug"], city["until"]), ("krakow", "30.09.2026"))
         rows = {a["t"]: a for a in city["areas"]}

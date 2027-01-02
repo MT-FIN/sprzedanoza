@@ -1323,9 +1323,10 @@ def offers_page(request):
     if not site_open(request):
         raise Http404
     conf = {"rate": MORTGAGE_RATE, "years": MORTGAGE_YEARS, "down": MORTGAGE_DOWN, "agent": COSTS_AGENT,
-            "share": costs.CAPACITY_SHARE, "buffer": costs.CAPACITY_BUFFER,
+            "share": costs.CAPACITY_SHARE, "buffer": costs.CAPACITY_BUFFER, "low": costs.LOW_DOWN_MARGIN,
             "bank": costs.BANK_VALUATION + costs.BANK_INSURANCE, "reno": costs.RENOVATION, "finish": costs.FINISH_PER_M2}
     return render(request, "site/offers.html", {
+        "low": costs.LOW_DOWN_MARGIN,
         "conf_json": json.dumps(conf), "cap_json": json.dumps(costs.CAPACITY), "rules_json": json.dumps(costs.RULES),
         "conditions": {m: [{"k": k, "t": t} for k, t, _ in c] for m, c in checker.CONDITIONS.items()},
         "conf": conf, "faq": OFFERS_FAQ, "min_n": checker.MIN_N,
@@ -1365,6 +1366,10 @@ PLAN_FAQ = [
     {"q": "Jak obliczyć, na jakie mieszkanie mnie stać?",
      "a": "Liczą się dwie rzeczy naraz: ile pożyczy bank i ile masz gotówki. Z oszczędności płacisz nie tylko wkład "
           "własny, ale też podatek, notariusza, pośrednika i remont. Plan odejmuje te koszty, zanim pokaże cenę."},
+    {"q": "Czy wystarczy 10% wkładu własnego?",
+     "a": "W większości banków tak, ale część wymaga 20%. Przy niższym wkładzie bank chce dodatkowego zabezpieczenia, zwykle "
+          "ubezpieczenia, i często podnosi oprocentowanie, aż dług spadnie do 80% wartości mieszkania. Pamiętaj, że "
+          "koszty zakupu płacisz osobno, ponad wkład."},
     {"q": "Skąd plan wie, w których okolicach się zmieszczę?",
      "a": "Porównuje Twój budżet z cenami z aktów notarialnych z ostatnich 12 miesięcy. „W budżecie” znaczy, że co "
           "najmniej połowa mieszkań sprzedała się za tyle albo taniej. „Na styk” – że było ich od jednej czwartej do połowy."},
@@ -1389,7 +1394,7 @@ def plan_page(request):
         raise Http404
     default = default_price()[2]
     conf = {"rate": MORTGAGE_RATE, "years": MORTGAGE_YEARS, "share": costs.CAPACITY_SHARE,
-            "buffer": costs.CAPACITY_BUFFER, "agent": COSTS_AGENT, "bank": costs.BANK_VALUATION + costs.BANK_INSURANCE,
+            "low": costs.LOW_DOWN_MARGIN, "buffer": costs.CAPACITY_BUFFER, "agent": COSTS_AGENT, "bank": costs.BANK_VALUATION + costs.BANK_INSURANCE,
             "reno": costs.RENOVATION, "finish": costs.FINISH_PER_M2,
             "city": default.slug if default and any(c["slug"] == default.slug for c in cities) else cities[0]["slug"]}
 

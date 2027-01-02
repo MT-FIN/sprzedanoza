@@ -34,7 +34,7 @@
           <div class="field"><div class="fl"><span id="p-dz">Dzieci</span></div><div class="quick cp-kids" role="group" aria-labelledby="p-dz">{% for k in "01234" %}<button type="button" data-set="kids" data-val="{{ k }}">{{ k }}</button>{% endfor %}</div></div>
         </div>
         <label class="pz-check"><input type="checkbox" data-in="first"><span><b>To nasze pierwsze mieszkanie</b><small>Żaden z kupujących nie miał wcześniej mieszkania ani domu. Nie płacisz wtedy 2% podatku PCC na rynku wtórnym.</small></span></label>
-        <div class="ln-opts"><details data-more><summary><b>Dokładniejsze ustawienia</b><span>inne raty, wkład, rezerwa, remont</span></summary>
+        <div class="ln-opts"><details data-more><summary><b>Dokładniejsze ustawienia</b><span>inne raty, rezerwa, remont, oprocentowanie</span></summary>
           <div class="ln-opt">
             <div class="two">
               <div class="field"><label for="p-raty">Inne raty miesięcznie</label><div class="num sm"><input id="p-raty" type="number" inputmode="numeric" min="0" step="any" placeholder="0" data-in="debts"><span>zł</span></div></div>
@@ -45,18 +45,20 @@
               <div class="field"><label for="p-rem">Remont i meble</label><div class="num sm"><input id="p-rem" type="number" inputmode="numeric" min="0" step="any" placeholder="liczymy sami" data-in="reno"><span>zł</span></div><div class="cap">Puste pole: {{ conf.reno|pl_int }} zł, a od dewelopera {{ conf.finish|pl_int }} zł za m².</div></div>
             </div>
             <div class="two">
-              <div class="field"><div class="fl"><span id="p-wk">Wkład własny co najmniej</span></div><div class="quick" role="group" aria-labelledby="p-wk"><button type="button" data-set="down" data-val="10">10%</button><button type="button" data-set="down" data-val="20">20%</button></div><div class="cap">Przy 10% wybór banków jest mniejszy, a kredyt zwykle droższy.</div></div>
               <div class="field"><label for="p-opr">Oprocentowanie</label><div class="num sm"><input id="p-opr" type="number" inputmode="decimal" min="0.1" max="25" step="any" data-in="rate"><span>%</span></div></div>
-            </div>
-            <div class="two">
               <div class="field"><label for="p-lata">Lata spłaty</label><div class="num sm"><input id="p-lata" type="number" inputmode="numeric" min="5" max="35" step="1" data-in="years"><span>lat</span></div></div>
               <div class="field"><label for="p-prow">Prowizja pośrednika</label><div class="num sm"><input id="p-prow" type="number" inputmode="decimal" min="0" max="10" step="any" placeholder="0" data-in="agent"><span>% + VAT</span></div><div class="cap">Liczymy ją tylko na rynku wtórnym.</div></div>
             </div>
           </div></details></div>
         <div class="pz-res" aria-live="polite">
           <div class="pz-big"><span>Szukaj mieszkania do</span><b data-out="price"></b></div>
+          <div class="pz-why"><p><b data-out="whyT"></b> <span data-out="why"></span></p></div>
+          <div class="field" data-down><div class="fl"><span id="p-wk">Wkład własny co najmniej</span></div>
+            <div class="pz-opt" role="group" aria-labelledby="p-wk">
+              <button type="button" data-set="down" data-val="20"><b>20% <em data-out="down20"></em></b><span>największy wybór banków, niższe oprocentowanie</span></button>
+              <button type="button" data-set="down" data-val="10"><b>10% <em data-out="down10"></em></b><span>większość banków, liczymy {{ conf.low|pl_dec }} pkt proc. drożej</span></button>
+            </div></div>
           <div class="pz-flow" data-flow></div>
-          <p data-out="why"></p>
         </div>
       </section>
 
@@ -114,6 +116,7 @@
   <div class="pz-more">
     <section class="card" aria-labelledby="jak-h"><h2 id="jak-h" class="h2 sm">Jak to liczymy</h2>
       <div class="prose"><p>Szukamy najwyższej ceny, przy której kredyt mieści się w Twojej zdolności, a oszczędności wystarczają na wkład własny, koszty zakupu i remont. Zdolność liczymy tak jak w <a href="/kalkulatory/zdolnosc-kredytowa/">kalkulatorze zdolności</a>, a koszty tak jak w <a href="/kalkulatory/koszty-zakupu/">kalkulatorze kosztów zakupu</a>.</p>
+        <p>Nadzór finansowy zaleca bankom kredyt do 80% wartości mieszkania, a do 90% tylko z dodatkowym zabezpieczeniem, np. ubezpieczeniem (<a href="https://bip.knf.gov.pl/knf/pl/komponenty/img/Rekomendacja_S_nowelizacja_czerwiec_2023_82872.pdf" rel="nofollow">Rekomendacja S</a>, punkt 15.5). W <a href="https://kredytpolska.pl/porownanie-bankow/wklad-wlasny-10-procent/" rel="nofollow">zestawieniu kredytpolska.pl</a> z 2.01.2027 wkład 10% przyjmuje 10 z 14 banków. Gdy kredyt przekracza 80% ceny, doliczamy {{ conf.low|pl_dec }} pkt proc. do oprocentowania. To nasze założenie, a stawki banków się różnią.</p>
         <p>Ceny okolic pochodzą z aktów notarialnych z ostatnich 12 miesięcy dostępnych w rejestrze{% for c in cities %}{% if forloop.first %}: {% else %}, {% endif %}{{ c.name }} do {{ c.until }}{% endfor %}. Gdy pozwala na to liczba transakcji, porównujemy mieszkania o podobnym metrażu. Metraż przy liczbie pokoi jest orientacyjny. Plan to szacunek, a nie oferta ani porada kredytowa.</p></div></section>
     {% include "site/inc/faq.html" with num="Plan" %}
   </div>

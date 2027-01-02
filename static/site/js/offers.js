@@ -7,11 +7,15 @@
   }
   // P: {down, rate, years, agent, first, have, cap}; have/cap = null, gdy nie ma planu
   function cost(o, P, env) {
-    var sec = o.market === 'wtorny', want = o.price * (1 - P.down / 100), loan = Math.floor(P.cap === null ? want : Math.min(want, P.cap));
+    var sec = o.market === 'wtorny', want = o.price * (1 - P.down / 100), rate = P.rate, lim = P.cap === null ? Infinity : P.cap;
+    // kredyt powyżej 80% ceny jest droższy o conf.low, tak jak w plan.js
+    var loan = Math.min(want, lim, o.price * 0.8), more = want > o.price * 0.8 ? Math.min(want, P.cap === null ? Infinity : P.capLow) : 0;
+    if (more > loan) { loan = more; rate += env.conf.low; }
+    loan = Math.floor(loan);
     if (loan < 1) loan = 0;
     var fees = env.buy(o.price, o.market, sec && !!P.first, loan > 0, sec && !o.noagent ? P.agent : 0, 0).total + (loan ? env.conf.bank : 0);
     var reno = o.reno === null || o.reno === undefined ? autoReno(o, env.conf) : o.reno, cash = o.price - loan + fees + reno;
-    var inst = loan ? env.credit.annuity(loan, P.rate, P.years * 12) : 0;
+    var inst = loan ? env.credit.annuity(loan, rate, P.years * 12) : 0;
     return { loan: loan, fees: fees, reno: reno, total: o.price + fees + reno, cash: cash, inst: inst, month: inst + (o.rent || 0), miss: P.have === null ? null : cash - P.have };
   }
   function copy(o, x) { var r = {}, k; for (k in o) r[k] = o[k]; for (k in x) r[k] = x[k]; return r; }
@@ -68,13 +72,16 @@
     try { if (offers.length) localStorage.setItem(KEY, JSON.stringify({ list: offers, opt: own })); else localStorage.removeItem(KEY); } catch (e) { /* bez zapisu też działa */ }
   }
   function params() {
-    var P = { down: opt.down, rate: opt.rate, years: opt.years, agent: opt.agent, first: opt.first, have: null, cap: null };
+    var P = { down: opt.down, rate: opt.rate, years: opt.years, agent: opt.agent, first: opt.first, have: null, cap: null, capLow: null };
     if (plan && !demo && okNum(plan.savings, 0, 2e7)) {
       P.have = Math.max(0, plan.savings - (okNum(plan.reserve, 0, 2e7) ? plan.reserve : 0));
       if (okNum(plan.income, 1, 1e6)) {
-        P.cap = window.creditCapacity.capacity({ income: plan.income, adults: plan.adults === 1 ? 1 : 2, kids: okNum(plan.kids, 0, 4) ? plan.kids : 0, debts: okNum(plan.debts, 0, 1e6) ? plan.debts : 0, limits: 0, rate: opt.rate, years: opt.years, share: C.share, buffer: C.buffer, live: 0 }, JSON.parse(document.getElementById('cap-rules').textContent)).loan;
-        if (okNum(plan.inst, 1, 1e6)) P.cap = Math.min(P.cap, plan.inst / window.creditCapacity.annuity(1, opt.rate, opt.years * 12));
-      } else P.cap = 0;
+        var rules = JSON.parse(document.getElementById('cap-rules').textContent), capAt = function (rate) {
+          var c = window.creditCapacity.capacity({ income: plan.income, adults: plan.adults === 1 ? 1 : 2, kids: okNum(plan.kids, 0, 4) ? plan.kids : 0, debts: okNum(plan.debts, 0, 1e6) ? plan.debts : 0, limits: 0, rate: rate, years: opt.years, share: C.share, buffer: C.buffer, live: 0 }, rules).loan;
+          return okNum(plan.inst, 1, 1e6) ? Math.min(c, plan.inst / window.creditCapacity.annuity(1, rate, opt.years * 12)) : c;
+        };
+        P.cap = capAt(opt.rate); P.capLow = capAt(opt.rate + C.low);
+      } else P.cap = P.capLow = 0;
     }
     return P;
   }
@@ -149,7 +156,7 @@
       say = (t.length === 1 ? 'Najniższy pełny koszt ma oferta ' + L[t[0]] + '. ' : '') + (near.length !== 1 ? '' : diffs[near[0]] < 1 ? 'Na tle aktów najtańsza jest oferta ' + L[near[0]] + '.' : 'Wszystkie ceny są wyższe od mediany z aktów, najmniej w ofercie ' + L[near[0]] + '.');
     }
     $('[data-say]').textContent = (demo ? 'To przykład z wymyślonymi ofertami. ' : '') + say;
-    $('[data-opts-say]').textContent = 'wkład ' + dot(opt.down) + '%, ' + opt.years + ' lat, ' + dot(opt.rate) + '%';
+    $('[data-opts-say]').textContent = 'wkład ' + dot(opt.down) + '%, ' + opt.years + ' lat, ' + dot(opt.rate) + '%' + (opt.down < 20 ? ' + ' + dot(C.low) + ' pkt proc.' : '');
     $('[data-notes]').textContent = 'Niższa cena na tle aktów nie znaczy, że mieszkanie jest lepsze. Rejestr nie zna widoku, układu ani wykończenia.' + (P.cap !== null ? ' Kredyt ograniczamy do zdolności z Twojego planu.' : '');
     $('[data-plan-link]').textContent = plan ? 'Wróć do planu zakupu' : 'Ułóż plan zakupu';
     $('[data-wipe]').textContent = demo ? 'Zamknij przykład' : 'Usuń wszystkie oferty';

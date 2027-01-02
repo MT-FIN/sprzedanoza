@@ -222,6 +222,7 @@ def plan_years(rows):
 CAPACITY = {"single": 2054, "couple": [3445, 5200, 6523, 8058], "extra": 1535, "limit_share": 0.05, "max_years": 25,
             "down": 0.2, "min_down": 0.1, "low": 0.8, "high": 1.1}
 CAPACITY_SHARE, CAPACITY_BUFFER = 50, 2.5
+LOW_DOWN_MARGIN = 0.3   # o ile drożej przy wkładzie poniżej 20%, p.p. (założenie, źródła w docs/strony.md)
 
 
 def living_costs(adults, kids, rules=CAPACITY):

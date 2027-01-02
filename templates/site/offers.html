@@ -20,7 +20,7 @@
     <div class="po-scroll" tabindex="0" role="region" aria-label="Tabela porównania, przewijana w bok"><table class="po-t" data-table></table></div>
     <details class="po-opts"><summary><b>Kredyt i Twoja sytuacja</b><span data-opts-say></span></summary>
       <div class="po-of">
-        <div class="field"><label for="po-down">Wkład własny</label><div class="num sm"><input id="po-down" type="number" inputmode="numeric" min="0" max="100" step="1" data-opt="down"><span>%</span></div><div class="cap">100% oznacza zakup za gotówkę.</div></div>
+        <div class="field"><label for="po-down">Wkład własny</label><div class="num sm"><input id="po-down" type="number" inputmode="numeric" min="0" max="100" step="1" data-opt="down"><span>%</span></div><div class="cap">Poniżej 20% doliczamy {{ low|pl_dec }} pkt proc. do oprocentowania. 100% to zakup za gotówkę.</div></div>
         <div class="field"><label for="po-rate">Oprocentowanie</label><div class="num sm"><input id="po-rate" type="number" inputmode="decimal" min="0.1" max="25" step="any" data-opt="rate"><span>%</span></div></div>
         <div class="field"><label for="po-years">Lata spłaty</label><div class="num sm"><input id="po-years" type="number" inputmode="numeric" min="5" max="35" step="1" data-opt="years"><span>lat</span></div></div>
         <div class="field"><label for="po-agent">Prowizja pośrednika</label><div class="num sm"><input id="po-agent" type="number" inputmode="decimal" min="0" max="10" step="any" data-opt="agent"><span>% + VAT</span></div></div>
