@@ -129,7 +129,7 @@
     }
     function col(f) { return offers.map(function (o, i) { return f(o, K[i]); }); }
     var h = '<thead><tr><td></td>' + offers.map(function (o, i) {
-      return '<th scope="col"><div class="po-tag"><i>' + L[i] + '</i><b>' + esc(o.name) + '</b><span>' + (o.res ? esc(o.res.city) : '') + '</span></div><div class="po-lnk">' + (o.link ? '<a href="' + esc(o.link) + '" target="_blank" rel="noopener noreferrer nofollow">Ogłoszenie</a>' : '') + (demo ? '' : '<button type="button" data-edit="' + i + '" aria-label="Popraw ofertę ' + L[i] + '">Popraw</button><button type="button" data-del="' + i + '" aria-label="Usuń ofertę ' + L[i] + '">Usuń</button>') + '</div></th>';
+      return '<th scope="col"><div class="po-tag"><i>' + L[i] + '</i><b>' + esc(o.name) + '</b><span>' + (o.res ? esc(o.res.city) : '') + '</span></div><div class="po-lnk">' + (o.link ? '<a href="' + esc(o.link) + '" target="_blank" rel="noopener noreferrer nofollow">Ogłoszenie</a>' : '') + (demo ? '' : '<button type="button" data-edit="' + i + '" aria-label="Popraw ofertę ' + L[i] + '">Popraw</button><button type="button" data-del="' + i + '" aria-label="Usuń ofertę ' + L[i] + '"><i aria-hidden="true">×</i>Usuń</button>') + '</div></th>';
     }).join('') + '</tr></thead><tbody>';
     h += row('Mieszkanie', '', null, function (o) { return '<b>' + dot(o.m2) + NB + 'm²</b><small>' + [rooms(o.rooms), floorTxt(o.floor), cond(o).toLowerCase()].filter(Boolean).join(', ') + '</small>'; });
     h += row('Cena', '', col(function (o) { return o.price; }), function (o) { return '<b>' + zl(o.price) + '</b><small>' + zl((o.price - (o.extras || 0)) / o.m2) + '/m²</small>'; });
@@ -159,7 +159,9 @@
     $('[data-opts-say]').textContent = 'wkład ' + dot(opt.down) + '%, ' + opt.years + ' lat, ' + dot(opt.rate) + '%' + (opt.down < 20 ? ' + ' + dot(C.low) + ' pkt proc.' : '');
     $('[data-notes]').textContent = 'Niższa cena na tle aktów nie znaczy, że mieszkanie jest lepsze. Rejestr nie zna widoku, układu ani wykończenia.' + (P.cap !== null ? ' Kredyt ograniczamy do zdolności z Twojego planu.' : '');
     $('[data-plan-link]').textContent = plan ? 'Wróć do planu zakupu' : 'Ułóż plan zakupu';
-    $('[data-wipe]').textContent = demo ? 'Zamknij przykład' : 'Usuń wszystkie oferty';
+    $('[data-wipe]').hidden = !demo;
+    $('[data-rm]').hidden = demo || !offers.length;
+    $('[data-rm]').innerHTML = demo ? '' : '<span id="po-rm-t">Usuń z porównania</span>' + offers.map(function (o, i) { return '<button type="button" data-del="' + i + '"><i aria-hidden="true">×</i>' + L[i] + ': ' + esc(o.name) + '</button>'; }).join('') + (offers.length > 1 ? '<button type="button" class="all" data-del="all">Wszystkie</button>' : '');
     renderNeg();
     $$('[data-opt]').forEach(function (e) { var k = e.dataset.opt; if (e.type === 'checkbox') e.checked = !!opt[k]; else if (e !== document.activeElement) e.value = opt[k]; });
   }
@@ -295,6 +297,7 @@
     errs(bad);
     if (bad.length) { $('[data-errs]').scrollIntoView({ block: 'center' }); return; }
     o.err = '';
+    gone = null; undoBar('');  // po zmianie listy cofnięcie skasowałoby nową ofertę
     if (edit >= 0) offers[edit] = o; else offers.push(o);
     own_txt = false; edit = -1; rate(o).then(save); save(); render(); focus('#po-h');
   });
@@ -304,15 +307,31 @@
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.deal) { cur = +b.dataset.deal; own_txt = false; renderNeg(); focus('#ng-h'); }
     else if (b.dataset.edit) { open(+b.dataset.edit); focus('#po-fh'); }
-    else if (b.dataset.del) { offers.splice(+b.dataset.del, 1); cur = 0; own_txt = false; save(); if (offers.length) { edit = -1; render(); focus('#po-h'); } else { open(-1); focus('#po-fh'); } }
+    else if (b.dataset.del) remove(b.dataset.del);
+  });
+  $('[data-rm]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) remove(b.dataset.del); });
+  // usuwa jedną ofertę albo wszystkie; do następnej zmiany można to cofnąć
+  var gone = null;
+  function undoBar(t) { $('[data-undo-box]').hidden = !t; $('[data-undo-say]').textContent = t || ''; }
+  function remove(k) {
+    gone = offers.slice();
+    undoBar(k === 'all' ? 'Usunęliśmy wszystkie oferty.' : 'Usunęliśmy ofertę ' + L[+k] + ': ' + offers[+k].name + '.');
+    if (k === 'all') offers = []; else offers.splice(+k, 1);
+    cur = 0; own_txt = false; save();
+    if (offers.length) { edit = -1; render(); } else open(-1);
+    focus('[data-undo]');
+  }
+  $('[data-undo]').addEventListener('click', function () {
+    if (!gone) return;
+    offers = gone; gone = null; undoBar(''); cur = 0; own_txt = false; edit = -1; save(); render(); focus('#po-h');
   });
   $('[data-wipe]').addEventListener('click', function () {
     cur = 0; own_txt = false;
-    if (demo) { demo = false; offers = (Array.isArray((read(KEY) || {}).list) ? read(KEY).list : []).map(clean).filter(Boolean).slice(0, MAX); } else { offers = []; save(); }
+    demo = false; offers = (Array.isArray((read(KEY) || {}).list) ? read(KEY).list : []).map(clean).filter(Boolean).slice(0, MAX);
     open(-1); focus(offers.length ? '#po-h' : '#po-fh');
   });
   $('[data-demo]').addEventListener('click', function () {
-    demo = true; cur = 0; own_txt = false;
+    demo = true; gone = null; undoBar(''); cur = 0; own_txt = false;
     offers = [{ name: 'Dębniki', path: '/krakow/dzielnica/debniki/', price: 865000, m2: 52, market: 'wtorny', cond: 'po-remoncie', floor: 2, rooms: 3, rent: 820 },
       { name: 'Prądnik Biały', path: '/krakow/dzielnica/pradnik-bialy/', price: 729000, m2: 50, market: 'wtorny', cond: 'remont', floor: 4, rooms: 2, rent: 690, noagent: true },
       { name: 'Bieżanów-Prokocim', path: '/krakow/dzielnica/biezanow-prokocim/', price: 698000, m2: 54, market: 'pierwotny', cond: 'deweloperski', floor: 1, rooms: 3, rent: 560 }].map(clean);

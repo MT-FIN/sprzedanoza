@@ -14,6 +14,7 @@
 <main class="wrap calc-main po" data-offers>
   <noscript><div class="card"><p>Porównywarka potrzebuje JavaScriptu. Bez niego sprawdzisz pojedynczą ofertę w narzędziu <a href="/sprawdz-cene/">Sprawdź cenę</a>.</p></div></noscript>
 
+  <div class="po-undo" role="status" data-undo-box hidden><span data-undo-say></span><button type="button" data-undo>Cofnij</button></div>
   <section class="card flush po-cmp" data-cmp aria-labelledby="po-h" hidden>
     <div class="po-head"><div><h2 class="h2" id="po-h" tabindex="-1">Twoje oferty</h2><p data-say aria-live="polite"></p></div>
       <button type="button" class="btn" data-new>Dodaj ofertę</button></div>
@@ -26,7 +27,8 @@
         <div class="field"><label for="po-agent">Prowizja pośrednika</label><div class="num sm"><input id="po-agent" type="number" inputmode="decimal" min="0" max="10" step="any" data-opt="agent"><span>% + VAT</span></div></div>
         <label class="pz-check"><input type="checkbox" data-opt="first"><span><b>To nasze pierwsze mieszkanie</b><small>Bez podatku PCC na rynku wtórnym.</small></span></label>
       </div></details>
-    <div class="po-foot"><p class="cap-13" data-notes></p><div class="po-act"><a class="btn-o" href="/plan-zakupu/" data-plan-link>Ułóż plan zakupu</a><button type="button" class="btn-o" data-wipe>Usuń wszystkie oferty</button></div></div>
+    <div class="po-foot"><p class="cap-13" data-notes></p><div class="po-act"><a class="btn-o" href="/plan-zakupu/" data-plan-link>Ułóż plan zakupu</a><button type="button" class="btn-o" data-wipe hidden>Zamknij przykład</button></div></div>
+    <div class="po-rm" role="group" aria-labelledby="po-rm-t" data-rm hidden></div>
   </section>
 
   <section class="card po-neg" data-neg id="negocjacje" aria-labelledby="ng-h" hidden>
