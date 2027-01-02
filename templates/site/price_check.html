@@ -93,6 +93,7 @@
         </div>
         <div class="cap-dark">Środkowa połowa podobnych transakcji (Q1–Q3){% if res.extras %}, z doliczonym miejscem postojowym lub komórką ({{ res.extras|pl_int }} zł){% endif %}. To nie jest wycena – rejestr nie zna stanu, widoku ani wykończenia konkretnego lokalu.</div>
       </section>
+      <a class="ccard" href="/porownaj-oferty/" data-offer="{{ res.offer_json }}"><span class="t">Dodaj do porównania ofert</span><span class="d">Zestaw ją z innymi: pełny koszt, remont, rata i czynsz.</span></a>
       {% if res.page %}<a class="ccard" href="{{ res.page }}"><span class="t">Ceny {{ res.place.phrase }}</span><span class="d">Mediany, trend i ulice w okolicy.</span></a>{% endif %}
       {% else %}
       <section class="card chk-how" aria-labelledby="jak-dziala-h">
@@ -138,4 +139,4 @@
 </main>
 {{ conditions|json_script:"chk-cond" }}
 {% endblock %}
-{% block scripts %}<script src="{% static 'site/js/check.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/ad-tools.js' %}" defer></script><script src="{% static 'site/js/check.js' %}" defer></script>{% endblock %}

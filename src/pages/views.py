@@ -1123,7 +1123,7 @@ def sitemap_entries():
     if not settings.SITE_PUBLIC:
         return []
     fixed = ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/", "/kalkulatory/zdolnosc-kredytowa/",
-             "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/", "/sprawdz-cene/", "/plan-zakupu/", "/gdzie-mnie-stac/",
+             "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/", "/sprawdz-cene/", "/porownaj-oferty/", "/plan-zakupu/", "/gdzie-mnie-stac/",
              "/porownaj/", "/zgadnij-cene/") + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ()) + guides.sitemap_paths() + (
         (press.PATH,) if press.PUBLISHED and operator_ready() else ())
     entries = [(absolute(p), None) for p in fixed]
@@ -1248,14 +1248,14 @@ def check_input(request):
     return f, val, errors, ok
 
 
-def check_places(request, q, limit):
+def check_places(request, q, limit, city_slug=""):
     q = norm(q.strip().removeprefix("ul. ").removeprefix("al. ").removeprefix("os. "))
     if len(q) < 2:
         return []
     hits = []
     for city in data.visible_cities(is_preview(request)):
         until = data.data_until(city)
-        if not until:
+        if not until or (city_slug and city.slug != city_slug):
             continue
         for e in checker.place_index(city, until):
             k = norm(e["name"].removeprefix("ul. ").removeprefix("al. ").removeprefix("pl. "))
@@ -1273,7 +1273,8 @@ def check_suggest(request):
     if not site_open(request):
         raise Http404
     return JsonResponse({"results": [{k: e[k] for k in ("name", "type", "parent", "path")}
-                                     for e in check_places(request, request.GET.get("q", ""), 8)]})
+                                     for e in check_places(request, request.GET.get("q", ""), 8,
+                                                           request.GET.get("miasto", "")[:40])]})
 
 
 AFFORD_FAQ = [
@@ -1297,6 +1298,67 @@ def int_param(request, name, limits):
     lo, default, hi = limits
     raw = "".join(ch for ch in request.GET.get(name, "")[:20] if ch.isascii() and ch.isdigit())
     return min(max(int(raw), lo), hi) if raw else default
+
+
+OFFERS_FAQ = [
+    {"q": "Dlaczego nie wystarczy sam link do ogłoszenia?",
+     "a": "Portale ogłoszeniowe nie pozwalają na automatyczne odczytywanie stron. Dlatego wklejasz treść ogłoszenia, "
+          "a cenę, metraż i adres odczytujemy w Twojej przeglądarce. Link możesz dodać, żeby łatwo wrócić do oferty."},
+    {"q": "Jak porównać dwa mieszkania o różnej wielkości i stanie?",
+     "a": "Sama cena nie wystarczy. Każdą ofertę porównujemy z aktami notarialnymi podobnych mieszkań z okolicy, a do ceny "
+          "dodajemy podatek, notariusza, pośrednika i remont. Widać wtedy, ile naprawdę kosztuje każde z nich."},
+    {"q": "Czy oferta powyżej mediany jest zła?",
+     "a": "Nie musi być. Ceny w ogłoszeniach są zwykle wyższe niż w aktach, bo kupujący negocjują. Rejestr nie zna też "
+          "widoku, układu ani wykończenia. Różnica mówi, o co warto zapytać i od czego zacząć rozmowę o cenie."},
+    {"q": "Skąd bierze się kwota remontu?",
+     "a": "To nasz szacunek według stanu mieszkania. Możesz wpisać własną kwotę w danych oferty."},
+    {"q": "Czy zapisujecie moje oferty?",
+     "a": "Oferty zapisują się tylko w Twojej przeglądarce. Do porównania wysyłamy na serwer miejsce, cenę, metraż, piętro, "
+          "rynek i stan, bez treści ogłoszenia i linku. Nie zapisujemy ich poza dziennikami serwera."},
+]
+
+
+@require_safe
+def offers_page(request):
+    if not site_open(request):
+        raise Http404
+    conf = {"rate": MORTGAGE_RATE, "years": MORTGAGE_YEARS, "down": MORTGAGE_DOWN, "agent": COSTS_AGENT,
+            "share": costs.CAPACITY_SHARE, "buffer": costs.CAPACITY_BUFFER,
+            "bank": costs.BANK_VALUATION + costs.BANK_INSURANCE, "reno": costs.RENOVATION, "finish": costs.FINISH_PER_M2}
+    return render(request, "site/offers.html", {
+        "conf_json": json.dumps(conf), "cap_json": json.dumps(costs.CAPACITY), "rules_json": json.dumps(costs.RULES),
+        "conditions": {m: [{"k": k, "t": t} for k, t, _ in c] for m, c in checker.CONDITIONS.items()},
+        "conf": conf, "faq": OFFERS_FAQ, "min_n": checker.MIN_N,
+        "meta": calc_meta("/porownaj-oferty/", "Porównywarka ofert mieszkań: cena, pełny koszt i rata",
+                          "Wklej ogłoszenia i porównaj mieszkania obok siebie: cena na tle aktów notarialnych, koszty zakupu, "
+                          "remont, rata i czynsz. Bez zakładania konta.", OFFERS_FAQ)})
+
+
+@require_safe
+def offer_result(request):
+    """Ocena jednej oferty dla porównywarki: te same obliczenia co „Sprawdź cenę”, same statystyki zbiorcze."""
+    if not site_open(request):
+        raise Http404
+    f, val, errors, ok = check_input(request)
+    res = {}
+    if ok:
+        target = val["target"]
+        city = target if isinstance(target, Area) and target.kind == Area.Kind.CITY else target.city
+        res = checker.check(target=target, until=data.data_until(city), market=val["market"], price=val["price"],
+                            m2=val["m2"], floor=val["floor"], condition=val["condition"], extras=val["extras"])
+        if "error" in res:
+            errors, ok = [res["error"]], False
+    if not ok:
+        r = JsonResponse({"errors": errors or ["Uzupełnij cenę, metraż i miejsce."]})
+    else:
+        r = JsonResponse({"name": f["miejsce"], "path": f["gdzie"], "city": city.label,
+                          "verdict": res["verdict"], "verdict_txt": res["verdict_txt"], "diff": round(res["diff"], 1),
+                          "pct_below": round(res["pct_below"]), "median": res["median_price"],
+                          "lo": res["range_lo"], "hi": res["range_hi"], "n_txt": res["n_txt"],
+                          "where": res["place"].phrase, "until": fmt_date(res["until"])})
+    r["X-Robots-Tag"] = "noindex"
+    r["Cache-Control"] = "private, no-store"
+    return r
 
 
 PLAN_FAQ = [
@@ -1467,6 +1529,9 @@ def price_check(request):
                           "ww": pos[90] - pos[10], "w": pos[75] - pos[25],
                           "offer": (res["offer_ppm"] - lo) / (hi - lo) * 100}
             res["page"] = data.Site(city, is_preview(request)).link(f["gdzie"])
+            res["offer_json"] = json.dumps({
+                "name": f["miejsce"], "path": f["gdzie"], "price": val["price"], "m2": val["m2"], "market": val["market"],
+                "cond": val["condition"], "floor": val["floor"], "extras": val["extras"] or None}, ensure_ascii=False)
     conditions = {m: [{"k": k, "t": t, "v": v} for k, t, v in c] for m, c in checker.CONDITIONS.items()}
     meta_ = calc_meta("/sprawdz-cene/", "Sprawdź cenę mieszkania z ogłoszenia – porównanie z cenami transakcyjnymi",
                       "Wpisz cenę, metraż i adres z ogłoszenia, a pokażemy, jak wypada na tle cen, za które faktycznie "

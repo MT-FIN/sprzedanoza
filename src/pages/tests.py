@@ -977,6 +977,28 @@ class PriceCheckTests(TestCase):
         names = [x["name"] for x in self.client.get("/sprawdz-cene/miejsca?q=zab").json()["results"]]
         self.assertEqual(names, ["Zabłocie"])
 
+    def test_suggest_city_filter(self):
+        self.assertEqual(len(self.client.get("/sprawdz-cene/miejsca?q=zab&miasto=krakow").json()["results"]), 1)
+        self.assertEqual(self.client.get("/sprawdz-cene/miejsca?q=zab&miasto=warszawa").json()["results"], [])
+
+    def test_offers(self):
+        r = self.client.get("/porownaj-oferty/")
+        self.assertContains(r, "Porównaj oferty mieszkań")
+        self.assertContains(r, 'content="index, follow"')
+        q = "/porownaj-oferty/wynik?gdzie=/krakow/ulica/mysliwska/&rynek=wtorny&metraz=50&stan=dobry&cena="
+        r = self.client.get(q + "750000")
+        d = r.json()
+        self.assertEqual((d["name"], d["city"], d["verdict"], d["n_txt"]), ("ul. Myśliwska", "Kraków", "typical", "30 transakcji"))
+        self.assertLess(abs(d["diff"]), 3)
+        self.assertEqual(r["X-Robots-Tag"], "noindex")
+        self.assertNotIn("X-Page-Cache", r)
+        self.assertIn("errors", self.client.get(q + "abc").json())
+        self.assertIn("errors", self.client.get("/porownaj-oferty/wynik").json())
+        self.assertIn("Za mało", self.client.get((q + "750000").replace("wtorny", "pierwotny")).json()["errors"][0])
+        r = self.client.get("/sprawdz-cene/?gdzie=/krakow/ulica/mysliwska/&rynek=wtorny&cena=750000&metraz=50")
+        self.assertEqual(json.loads(r.context["res"]["offer_json"])["path"], "/krakow/ulica/mysliwska/")
+        self.assertContains(r, "Dodaj do porównania ofert")
+
     def test_capacity_city_param_ignores_hidden_city(self):
         r = self.client.get("/kalkulatory/zdolnosc-kredytowa/?miasto=warszawa")
         self.assertEqual(r.status_code, 200)
@@ -997,6 +1019,8 @@ class PriceCheckTests(TestCase):
     def test_hidden_before_launch(self):
         self.assertEqual(self.client.get("/sprawdz-cene/").status_code, 404)
         self.assertEqual(self.client.get("/sprawdz-cene/miejsca?q=zab").status_code, 404)
+        self.assertEqual(self.client.get("/porownaj-oferty/").status_code, 404)
+        self.assertEqual(self.client.get("/porownaj-oferty/wynik").status_code, 404)
 
 
 class AdminApproveTests(TestCase):

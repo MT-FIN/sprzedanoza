@@ -278,7 +278,18 @@ Kreator: budżet → metraż → okolica → kompromisy → „Twój plan” (ar
 - Stan w localStorage `sz-plan`, zapisywany dopiero po zmianie. W PDF nie ma dochodu, a budżet można ukryć.
 - Druk: nazwana strona `@page plan`, reguły działają tylko na stronie z `.pz`. Pełny plan z 5 okolicami mieści się na jednej stronie.
 - Kod QR (`static/site/img/qr-plan.svg`) prowadzi na `https://sprzedanoza.pl/plan-zakupu/`.
-- Etap 2: porównanie ofert z wklejonego tekstu ogłoszenia, negocjacje, formalności (do sprawdzenia przez eksperta).
+- Oferty z porównywarki (`sz-oferty`) pokazuje w „Twoim planie” i w PDF, chyba że budżet jest ukryty.
+- Dalej: negocjacje i formalności (do sprawdzenia przez eksperta).
+
+## Porównywarka ofert (`/porownaj-oferty/`, 2.01.2027)
+
+Do 4 ofert obok siebie: cena na tle aktów, typowy przedział, koszty zakupu, remont, pełny koszt, gotówka na start, rata z czynszem.
+- Użytkownik wkleja treść ogłoszenia. Stron portali nie pobieramy: blokują automaty i zabraniają tego w regulaminach.
+- `static/site/js/ad-tools.js`: odczyt ogłoszenia i pole miejsca, wspólne z „Sprawdź cenę”. Cena: najpierw „cena …”, potem pierwsza kwota od 100 tys. zł (dalej bywają „podobne ogłoszenia”). Miejsce tylko przy pełnej zgodności nazwy; `miejsca?miasto=` zawęża do miasta z ogłoszenia.
+- `static/site/js/offers.js`: tabela i koszty. Ocena z `/porownaj-oferty/wynik` (`views.offer_result`), czyli `checker.check`, same statystyki zbiorcze, bez pamięci podręcznej.
+- Oszczędności, dochód i kredyt bierze z planu (`sz-plan`), jeśli jest. Oferty zapisuje w localStorage `sz-oferty`.
+- Remont: generalny i deweloperski `FINISH_PER_M2` × m², odświeżenie `RENOVATION`, pozostałe stany 0 zł. Szacunek redakcyjny.
+- „Sprawdź cenę” ma przy wyniku przycisk „Dodaj do porównania ofert”.
 
 ## Statystyki odwiedzin
 

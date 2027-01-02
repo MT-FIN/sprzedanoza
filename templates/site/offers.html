@@ -1,0 +1,88 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><span aria-current="page">Porównaj oferty</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Narzędzie</div>
+      <h1 id="h1" class="h1">Porównaj oferty mieszkań</h1>
+      <p class="calc-lead">Wklej ogłoszenia, które Ci się podobają. Zestawimy je z cenami z aktów notarialnych i policzymy, ile naprawdę kosztuje każde mieszkanie.</p>
+    </div>
+  </div>
+</section>
+
+<main class="wrap calc-main po" data-offers>
+  <noscript><div class="card"><p>Porównywarka potrzebuje JavaScriptu. Bez niego sprawdzisz pojedynczą ofertę w narzędziu <a href="/sprawdz-cene/">Sprawdź cenę</a>.</p></div></noscript>
+
+  <section class="card flush po-cmp" data-cmp aria-labelledby="po-h" hidden>
+    <div class="po-head"><div><h2 class="h2" id="po-h" tabindex="-1">Twoje oferty</h2><p data-say aria-live="polite"></p></div>
+      <button type="button" class="btn" data-new>Dodaj ofertę</button></div>
+    <div class="po-scroll" tabindex="0" role="region" aria-label="Tabela porównania, przewijana w bok"><table class="po-t" data-table></table></div>
+    <details class="po-opts"><summary><b>Kredyt i Twoja sytuacja</b><span data-opts-say></span></summary>
+      <div class="po-of">
+        <div class="field"><label for="po-down">Wkład własny</label><div class="num sm"><input id="po-down" type="number" inputmode="numeric" min="0" max="100" step="1" data-opt="down"><span>%</span></div><div class="cap">100% oznacza zakup za gotówkę.</div></div>
+        <div class="field"><label for="po-rate">Oprocentowanie</label><div class="num sm"><input id="po-rate" type="number" inputmode="decimal" min="0.1" max="25" step="any" data-opt="rate"><span>%</span></div></div>
+        <div class="field"><label for="po-years">Lata spłaty</label><div class="num sm"><input id="po-years" type="number" inputmode="numeric" min="5" max="35" step="1" data-opt="years"><span>lat</span></div></div>
+        <div class="field"><label for="po-agent">Prowizja pośrednika</label><div class="num sm"><input id="po-agent" type="number" inputmode="decimal" min="0" max="10" step="any" data-opt="agent"><span>% + VAT</span></div></div>
+        <label class="pz-check"><input type="checkbox" data-opt="first"><span><b>To nasze pierwsze mieszkanie</b><small>Bez podatku PCC na rynku wtórnym.</small></span></label>
+      </div></details>
+    <div class="po-foot"><p class="cap-13" data-notes></p><div class="po-act"><a class="btn-o" href="/plan-zakupu/" data-plan-link>Ułóż plan zakupu</a><button type="button" class="btn-o" data-wipe>Usuń wszystkie oferty</button></div></div>
+  </section>
+
+  <div class="po-add" data-add>
+    <form class="calc-in" data-form novalidate aria-labelledby="po-fh">
+      <h2 class="h2" id="po-fh" tabindex="-1" data-form-title>Dodaj pierwszą ofertę</h2>
+      <div class="field paste">
+        <label for="po-ad">Wklej treść ogłoszenia</label>
+        <textarea id="po-ad" rows="6" placeholder="Zaznacz całą stronę ogłoszenia, skopiuj i wklej tutaj"></textarea>
+        <div class="paste-row"><button type="button" class="btn-o" data-read>Odczytaj dane</button>
+          <span class="cap" data-read-msg aria-live="polite">Treść zostaje w Twojej przeglądarce. Możesz też od razu wypełnić pola.</span></div>
+      </div>
+      <div class="field place"><label for="po-place">Gdzie jest mieszkanie</label>
+        <input id="po-place" class="txt" type="text" autocomplete="off" placeholder="Ulica, osiedle albo dzielnica" role="combobox" aria-expanded="false" aria-controls="po-sugg" aria-autocomplete="list" data-f="name">
+        <input type="hidden" data-f="path"><ul class="sugg" id="po-sugg" role="listbox" hidden></ul></div>
+      <div class="two">
+        <div class="field"><label for="po-price">Cena</label><div class="num sm"><input id="po-price" type="text" inputmode="numeric" data-f="price"><span>zł</span></div></div>
+        <div class="field"><label for="po-m2">Metraż</label><div class="num sm"><input id="po-m2" type="text" inputmode="decimal" data-f="m2"><span>m²</span></div></div>
+      </div>
+      <fieldset class="field"><legend class="fl">Rynek</legend><div class="opts"><label><input type="radio" name="po-market" value="wtorny" checked><span>Używane</span></label><label><input type="radio" name="po-market" value="pierwotny"><span>Od dewelopera</span></label></div></fieldset>
+      <fieldset class="field"><legend class="fl">Stan mieszkania</legend>{% for m, opts in conditions.items %}<div class="opts" data-cond="{{ m }}"{% if not forloop.first %} hidden{% endif %}>{% for o in opts %}<label><input type="radio" name="po-cond" value="{{ o.k }}"><span>{{ o.t }}</span></label>{% endfor %}</div>{% endfor %}</fieldset>
+      <div class="ln-opts"><details data-more><summary><b>Więcej danych</b><span>piętro, czynsz, remont, garaż, link</span></summary><div class="ln-opt">
+        <div class="two">
+          <div class="field"><label for="po-floor">Piętro <small>0 = parter</small></label><div class="num sm"><input id="po-floor" type="text" inputmode="numeric" data-f="floor"></div></div>
+          <div class="field"><label for="po-rooms">Liczba pokoi</label><div class="num sm"><input id="po-rooms" type="text" inputmode="numeric" data-f="rooms"></div></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="po-rent">Czynsz administracyjny</label><div class="num sm"><input id="po-rent" type="text" inputmode="numeric" data-f="rent"><span>zł / mies.</span></div></div>
+          <div class="field"><label for="po-reno">Remont i meble</label><div class="num sm"><input id="po-reno" type="text" inputmode="numeric" placeholder="liczymy sami" data-f="reno"><span>zł</span></div></div>
+        </div>
+        <div class="two">
+          <div class="field"><label for="po-extras">Garaż lub komórka <small>ile z ceny</small></label><div class="num sm"><input id="po-extras" type="text" inputmode="numeric" placeholder="0" data-f="extras"><span>zł</span></div></div>
+          <div class="field"><label for="po-link">Link do ogłoszenia</label><input id="po-link" class="txt" type="url" data-f="link"></div>
+        </div>
+        <label class="pz-check"><input type="checkbox" data-f="noagent"><span><b>Bez prowizji pośrednika</b></span></label>
+      </div></details></div>
+      <div class="errs" role="alert" data-errs hidden></div>
+      <div class="po-act"><button type="submit" class="btn" data-save>Dodaj do porównania</button><button type="button" class="btn-o" data-cancel hidden>Anuluj</button></div>
+    </form>
+    <aside class="po-how" data-how aria-labelledby="po-how-h">
+      <h2 class="h2 sm" id="po-how-h">Jak skopiować ogłoszenie</h2>
+      <ol><li>Otwórz ogłoszenie na portalu.</li><li>Zaznacz całą stronę (Ctrl+A) i skopiuj (Ctrl+C). Na telefonie przytrzymaj opis i wybierz „Zaznacz wszystko”.</li><li>Wklej tutaj i sprawdź odczytane pola.</li></ol>
+      <p>Porównasz do 4 ofert w Krakowie, Warszawie, Wrocławiu, Poznaniu i Gdańsku.</p>
+      <button type="button" class="btn-o" data-demo>Zobacz przykład</button>
+    </aside>
+  </div>
+
+  <div class="pz-more">
+    <section class="card" aria-labelledby="jak-h"><h2 id="jak-h" class="h2 sm">Jak to liczymy</h2>
+      <div class="prose"><p><strong>Cena na tle aktów:</strong> tak jak w narzędziu <a href="/sprawdz-cene/">Sprawdź cenę</a>. Bierzemy co najmniej {{ min_n }} podobnych transakcji z okolicy i przeliczamy je na metraż, piętro i stan oferty.</p>
+        <p><strong>Pełny koszt:</strong> cena, podatek, notariusz, sąd, pośrednik, opłaty w banku i remont. Koszty liczymy jak w <a href="/kalkulatory/koszty-zakupu/">kalkulatorze kosztów zakupu</a>.</p>
+        <p><strong>Remont:</strong> {{ conf.finish|pl_int }} zł za m² przy generalnym remoncie i stanie deweloperskim, {{ conf.reno|pl_int }} zł przy odświeżeniu, zero w pozostałych stanach. To szacunek, więc wpisz własną kwotę, jeśli ją znasz.</p></div></section>
+    {% include "site/inc/faq.html" with num="Oferty" %}
+  </div>
+  <script type="application/json" id="po-conf">{{ conf_json|safe }}</script>
+  <script type="application/json" id="calc-rules">{{ rules_json|safe }}</script>
+  <script type="application/json" id="cap-rules">{{ cap_json|safe }}</script>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/ad-tools.js' %}" defer></script><script src="{% static 'site/js/capacity.js' %}" defer></script><script src="{% static 'site/js/calc-tools.js' %}" defer></script><script src="{% static 'site/js/offers.js' %}" defer></script>{% endblock %}

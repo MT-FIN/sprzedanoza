@@ -210,7 +210,16 @@
   /* krok 5 i PDF */
   var TODO = ['Sprawdź zdolność w co najmniej dwóch bankach, zanim wpłacisz zadatek.', 'Porównaj cenę każdej oferty z cenami z aktów: sprzedanoza.pl/sprawdz-cene', 'Zapytaj o czynsz, fundusz remontowy i planowane remonty budynku.',
     'Obejrzyj mieszkanie drugi raz, o innej porze dnia.', 'Przeczytaj księgę wieczystą: właściciel, hipoteki, roszczenia.', 'Ustal na piśmie, co stanie się z zadatkiem, jeśli bank odmówi kredytu.'];
+  // oferty z porównywarki (offers.js, „sz-oferty”) – tylko do odczytu
+  function readOffers() {
+    try {
+      var l = (JSON.parse(localStorage.getItem('sz-oferty') || 'null') || {}).list;
+      return Array.isArray(l) ? l.filter(function (o) { return o && o.price > 0 && o.m2 > 0 && o.name; }).slice(0, 4) : [];
+    } catch (e) { return []; }
+  }
   function renderSheet() {
+    var offers = readOffers();
+    $('[data-off-say]').textContent = offers.length ? 'W planie ' + (offers.length === 1 ? 'jest 1 oferta' : 'są ' + offers.length + ' oferty') + ' z porównywarki.' + (hide ? ' Przy ukrytym budżecie nie pokazujemy ich w pliku.' : '') : 'Masz już ogłoszenia na oku? Wklej je, a zestawimy ceny i pełny koszt. Oferty trafią też do planu.';
     var p = picked(), c = city(), d = new Date(), day = ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
     function kv(k, v, n) { return '<div><dt>' + k + '</dt><dd>' + v + (n ? '<small>' + n + '</small>' : '') + '</dd></div>'; }
     var until = {}, src; p.forEach(function (x) { until[x.c.name] = x.c.until; }); if (!p.length) until[c.name] = c.until;
@@ -224,6 +233,10 @@
       var m = x.pr && !hide ? fits(x.a, res.price, s.market, 200) : 0;
       return '<tr><th scope="row">' + esc(x.a.t) + '<small>' + esc(x.a.o ? x.a.o + ', ' + x.c.name : x.c.name) + '</small></th>' + (x.pr ? '<td>' + zl(Math.round(x.cost / 1000) * 1000) + '<small>co czwarte poniżej ' + tys(x.low) + '</small></td><td>' + zl(x.pr[0]) + '</td>' + (hide ? '' : '<td>' + (m ? 'ok. ' + m + ' m²' : 'mniej niż 15 m²') + '<small>' + ST[x.st] + '</small></td>') : '<td colspan="' + (hide ? 2 : 3) + '">za mało transakcji</td>') + '</tr>';
     }).join('') + '</tbody></table>' : '<p>Nie wybrano jeszcze okolic. Zaznacz je w kroku „Okolica”.</p>') + '</section>';
+    if (!hide && offers.length) html += '<section><h4>Oferty</h4><table class="pz-ar"><thead><tr><th scope="col">Oferta</th><th scope="col">Cena</th><th scope="col">Cena metra</th><th scope="col">Na tle aktów</th></tr></thead><tbody>' + offers.map(function (o) {
+      var d = o.res && typeof o.res.diff === 'number' ? Math.round(o.res.diff) : null, over = o.price - res.price;
+      return '<tr><th scope="row">' + esc(o.name) + '<small>' + String(o.m2).replace('.', ',') + ' m²' + (o.res && o.res.city ? ', ' + esc(o.res.city) : '') + '</small></th><td>' + zl(o.price) + '<small>' + (!res.price ? '' : over > 0 ? 'ponad budżet o ' + tys(Math.max(1000, over)) : 'w budżecie') + '</small></td><td>' + zl(o.price / o.m2) + '</td><td>' + (d === null ? 'brak porównania' : d === 0 ? 'jak mediana' : (d > 0 ? '+' : '−') + Math.abs(d) + '%<small>' + (d > 0 ? 'powyżej mediany' : 'poniżej mediany') + '</small>') + '</td></tr>';
+    }).join('') + '</tbody></table></section>';
     if (!hide && res.price) {
       var good = options().filter(function (o) { return o.gain > 0; }).slice(0, 3);
       if (good.length) html += '<section><h4>Co powiększy wybór</h4><ul class="pz-li">' + good.map(function (o) { return '<li><b>' + o.t + '</b>: ' + form(o.gain, 'okolica', 'okolice', 'okolic') + ' więcej w budżecie' + (o.fresh.length ? ', np. ' + o.fresh.slice(0, 2).map(function (z) { return esc(z.a.t); }).join(' i ') : '') + '</li>'; }).join('') + '</ul></section>';
