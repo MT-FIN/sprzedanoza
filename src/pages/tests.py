@@ -1,3 +1,4 @@
+import json
 from django.test import SimpleTestCase, TestCase, override_settings
 
 
@@ -241,6 +242,20 @@ class SitePagesTests(TestCase):
 
     def test_afford_hidden_before_launch(self):
         self.assertEqual(self.client.get("/gdzie-mnie-stac/").status_code, 404)
+
+    def test_plan(self):
+        self.assertEqual(self.client.get("/plan-zakupu/").status_code, 404)  # przed startem
+        self.client.force_login(self.staff)
+        r = self.client.get("/plan-zakupu/")
+        self.assertContains(r, "Ile możesz wydać?")
+        city = json.loads(r.context["data_json"].replace("<\\/", "</"))[0]
+        self.assertEqual((city["slug"], city["until"]), ("krakow", "30.09.2026"))
+        rows = {a["t"]: a for a in city["areas"]}
+        self.assertEqual(rows["Podgórze"]["a"], [15892, 14892])
+        self.assertEqual(rows["Podgórze"]["p"], 0)  # brak statystyki rynku pierwotnego
+        self.assertNotIn("Dębniki", rows)  # za mało transakcji
+        self.assertEqual(rows["Zabłocie"]["d"], 0)
+        self.assertEqual(json.loads(r.context["conf_json"])["city"], "krakow")
 
     def test_compare(self):
         self.client.force_login(self.staff)

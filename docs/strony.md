@@ -268,6 +268,18 @@ Lista A–Z wszystkich widocznych ulic miasta (`data.street_index`), w mapie str
 - **Zmiany rok do roku:** dwa wykresy (miasta; dzielnice z największą zmianą). Rynek wtórny na pierwszym miejscu, brak wartości = „brak porównania”. Korzystają z `sec_yoy`, `yoy` i `movers_*` raportu.
 - **Grafiki:** `press.GRAPHICS`. Parametr `v` zmienia się z przeliczeniem raportu. Wykresu kwartałów celowo nie ma: mediana obu rynków razem skacze po zmianie zestawu nowych inwestycji (Warszawa, IV kw. 2025: +10%, rynek wtórny bez zmian). Można go dodać, gdy raport będzie zawierał kwartały rynku wtórnego.
 
+## Plan zakupu mieszkania (`/plan-zakupu/`, 2.01.2027)
+
+Kreator: budżet → metraż → okolica → kompromisy → „Twój plan” (arkusz A4, zapis do PDF przez druk w przeglądarce).
+- Kod: `src/pages/plan.py` (tabela cen okolic, tylko agregaty n ≥ 10), widok `plan_page`, `templates/site/plan.html`, `static/site/js/plan.js`, style `.pz-*`.
+- Liczy wyłącznie przeglądarka. Zdolność bierze z `capacity.js`, koszty z `calc-tools.js`. Przy zmianie stawek w `costs.py` nic tu nie trzeba poprawiać.
+- Budżet: najwyższa cena (co 1000 zł), przy której kredyt mieści się w zdolności, a oszczędności bez rezerwy starczają na wkład, koszty, opłaty banku i remont. „Wszystko jedno” liczymy jak rynek wtórny.
+- Statusy okolic jak w „Gdzie mnie stać?”: mediana w budżecie, na styk (od dolnego kwartyla), za drogo.
+- Stan w localStorage `sz-plan`, zapisywany dopiero po zmianie. W PDF nie ma dochodu, a budżet można ukryć.
+- Druk: nazwana strona `@page plan`, reguły działają tylko na stronie z `.pz`. Pełny plan z 5 okolicami mieści się na jednej stronie.
+- Kod QR (`static/site/img/qr-plan.svg`) prowadzi na `https://sprzedanoza.pl/plan-zakupu/`.
+- Etap 2: porównanie ofert z wklejonego tekstu ogłoszenia, negocjacje, formalności (do sprawdzenia przez eksperta).
+
 ## Statystyki odwiedzin
 
 Cloudflare Web Analytics, włączone w panelu Cloudflare 2.01.2027 (skrypt dokleja Cloudflare, w kodzie serwisu go nie ma). Opis w polityce prywatności, sekcja „Statystyki odwiedzin”. Przy wyłączeniu albo zmianie narzędzia trzeba poprawić politykę i jej datę. „Unique visitors” w Cloudflare liczy też boty, więc do oceny ruchu służą Web Analytics i kliknięcia w Search Console.

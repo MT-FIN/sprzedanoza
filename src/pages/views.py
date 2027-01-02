@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from config.middleware import page_cache
 from geo.models import Area, Street
-from pages import buildings, afford, checker, compare, costs, data, duels, favs, guides, nearby, news, og, poland, press, quiz, rankings, streetmap
+from pages import buildings, afford, checker, compare, costs, data, duels, favs, guides, nearby, news, og, plan, poland, press, quiz, rankings, streetmap
 from pages.models import Duel, Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -1123,7 +1123,7 @@ def sitemap_entries():
     if not settings.SITE_PUBLIC:
         return []
     fixed = ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/", "/kalkulatory/zdolnosc-kredytowa/",
-             "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/", "/sprawdz-cene/", "/gdzie-mnie-stac/",
+             "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/", "/sprawdz-cene/", "/plan-zakupu/", "/gdzie-mnie-stac/",
              "/porownaj/", "/zgadnij-cene/") + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ()) + guides.sitemap_paths() + (
         (press.PATH,) if press.PUBLISHED and operator_ready() else ())
     entries = [(absolute(p), None) for p in fixed]
@@ -1297,6 +1297,49 @@ def int_param(request, name, limits):
     lo, default, hi = limits
     raw = "".join(ch for ch in request.GET.get(name, "")[:20] if ch.isascii() and ch.isdigit())
     return min(max(int(raw), lo), hi) if raw else default
+
+
+PLAN_FAQ = [
+    {"q": "Jak obliczyć, na jakie mieszkanie mnie stać?",
+     "a": "Liczą się dwie rzeczy naraz: ile pożyczy bank i ile masz gotówki. Z oszczędności płacisz nie tylko wkład "
+          "własny, ale też podatek, notariusza, pośrednika i remont. Plan odejmuje te koszty, zanim pokaże cenę."},
+    {"q": "Skąd plan wie, w których okolicach się zmieszczę?",
+     "a": "Porównuje Twój budżet z cenami z aktów notarialnych z ostatnich 12 miesięcy. „W budżecie” znaczy, że co "
+          "najmniej połowa mieszkań sprzedała się za tyle albo taniej. „Na styk” – że było ich od jednej czwartej do połowy."},
+    {"q": "Czy widzicie moje zarobki i oszczędności?",
+     "a": "Nie. Plan liczy się w Twojej przeglądarce i tam się zapisuje. Dochód i oszczędności nie trafiają na nasz "
+          "serwer. Plan usuniesz przyciskiem „Wyczyść plan”."},
+    {"q": "Jak zapisać plan w PDF?",
+     "a": "W ostatnim kroku wybierz „Zapisz PDF”, a w oknie drukowania drukarkę „Zapisz jako PDF”. W pliku nie ma "
+          "dochodu. Możesz też ukryć budżet, zanim pokażesz plan pośrednikowi."},
+    {"q": "Czy bank na pewno da mi taki kredyt?",
+     "a": "Nie. To szacunek według typowych zasad. Bank sprawdza też rodzaj umowy i historię w BIK, a wyniki banków "
+          "potrafią się różnić o kilkaset tysięcy złotych. Zanim wpłacisz zadatek, sprawdź zdolność w banku."},
+]
+
+
+@require_safe
+def plan_page(request):
+    if not site_open(request):
+        raise Http404
+    cities = plan.plan_data(is_preview(request))
+    if not cities:
+        raise Http404
+    default = default_price()[2]
+    conf = {"rate": MORTGAGE_RATE, "years": MORTGAGE_YEARS, "share": costs.CAPACITY_SHARE,
+            "buffer": costs.CAPACITY_BUFFER, "agent": COSTS_AGENT, "bank": costs.BANK_VALUATION + costs.BANK_INSURANCE,
+            "reno": costs.RENOVATION, "finish": costs.FINISH_PER_M2,
+            "city": default.slug if default and any(c["slug"] == default.slug for c in cities) else cities[0]["slug"]}
+
+    def js(x):
+        return json.dumps(x, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+    return render(request, "site/plan.html", {
+        "data_json": js(cities), "conf_json": js(conf), "cap_json": js(costs.CAPACITY), "rules_json": js(costs.RULES),
+        "conf": conf, "cities": cities, "faq": PLAN_FAQ,
+        "meta": calc_meta("/plan-zakupu/", "Plan zakupu mieszkania krok po kroku: budżet, metraż, okolica",
+                          "Ułóż plan zakupu pierwszego mieszkania: policz budżet, wybierz metraż i zobacz okolice, na które "
+                          "Cię stać. Ceny z aktów notarialnych, gotowy plan w PDF.", PLAN_FAQ)})
 
 
 @require_safe

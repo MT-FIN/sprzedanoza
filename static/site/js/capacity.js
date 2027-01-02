@@ -25,6 +25,7 @@
   }
   if (typeof module !== 'undefined' && module.exports) { module.exports = { capacity: capacity, budget: budget }; return; }
 
+  window.creditCapacity = { capacity: capacity, annuity: annuity };  // korzysta z tego plan.js
   var root = document.querySelector('[data-cap]');
   if (!root) return;
   var C = JSON.parse(document.getElementById('cap-rules').textContent), cityMedian = +root.dataset.cityMedian || 0, NB = '\u00a0';

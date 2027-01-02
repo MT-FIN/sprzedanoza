@@ -14,6 +14,7 @@
   <div class="nv{% if m.active == 'tools' %} on{% endif %}">
     <button type="button" class="nv-b" aria-expanded="false" aria-controls="nv-narz">Narzędzia{% include "site/inc/menu_caret.svg" %}</button>
     <div class="nv-p" id="nv-narz">
+      <a class="mi" href="/plan-zakupu/">{% include "site/inc/menu_icon.html" with i="plan" only %}<b>Plan zakupu mieszkania</b><span>Od budżetu do okolicy, krok po kroku</span></a>
       <a class="mi" href="/sprawdz-cene/">{% include "site/inc/menu_icon.html" with i="cena" only %}<b>Sprawdź cenę</b><span>Czy cena z ogłoszenia jest typowa</span></a>
       <a class="mi" href="/gdzie-mnie-stac/">{% include "site/inc/menu_icon.html" with i="stac" only %}<b>Gdzie mnie stać?</b><span>Dzielnice w Twoim budżecie na mapie</span></a>
       <a class="mi" href="/porownaj/">{% include "site/inc/menu_icon.html" with i="porownaj" only %}<b>Porównaj okolice</b><span>Do czterech miejsc obok siebie</span></a>

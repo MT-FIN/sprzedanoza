@@ -28,6 +28,7 @@ urlpatterns = [
     path("kalkulatory/zdolnosc-kredytowa/", site.calc_capacity, name="calc_capacity"),
     path("kalkulatory/koszty-zakupu/", site.calc_costs, name="calc_costs"),
     path("kalkulatory/oplacalnosc-najmu/", site.calc_rent, name="calc_rent"),
+    path("plan-zakupu/", site.plan_page, name="plan"),
     path("gdzie-mnie-stac/", site.afford_page, name="afford"),
     path("porownaj/", site.compare_page, name="compare"),
     path("moje-okolice/", site.favs_page, name="favs"),
