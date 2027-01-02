@@ -4,6 +4,7 @@ Widoczność: lokalnie (DEBUG) i dla zalogowanej obsługi (is_staff) – wszystk
 Dla pozostałych – tylko zatwierdzone strony i dopiero po starcie publicznym (SITE_PUBLIC=1).
 """
 import json
+import re
 import unicodedata
 from urllib.parse import urlencode
 
@@ -1249,11 +1250,24 @@ def check_input(request):
 
 
 def check_places(request, q, limit, city_slug=""):
-    q = norm(q.strip().removeprefix("ul. ").removeprefix("al. ").removeprefix("os. "))
+    """Najpierw wpis dosłownie. Bez wyniku: miasto jako filtr („Wrocław Krzyki”) i odmiana („Kleczkowskiej”)."""
+    words = [w for w in norm(q).replace(",", " ").split() if w not in ("ul.", "al.", "os.", "pl.", "ul")]
+    q, cities = " ".join(words), data.visible_cities(is_preview(request))
     if len(q) < 2:
         return []
+    hits = place_hits(cities, q, limit, city_slug)
+    named = next((c for c in cities if norm(c.label) in words), None) if not hits and len(words) > 1 else None
+    if named:
+        words.remove(norm(named.label))
+        q, city_slug = " ".join(words), named.slug
+        hits = place_hits(cities, q, limit, city_slug) if len(q) > 1 else []
+    stem = re.sub(r"i?ej$", "", q)
+    return hits or (place_hits(cities, stem, limit, city_slug) if stem != q and len(stem) > 3 else [])
+
+
+def place_hits(cities, q, limit, city_slug):
     hits = []
-    for city in data.visible_cities(is_preview(request)):
+    for city in cities:
         until = data.data_until(city)
         if not until or (city_slug and city.slug != city_slug):
             continue

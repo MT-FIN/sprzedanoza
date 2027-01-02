@@ -225,7 +225,7 @@ def place_index(city, until):
     n_street = defaultdict(int)
     for sid in clean.values_list("street_id", flat=True):
         n_street[sid] += 1
-    out = [{"name": city.label, "type": "miasto", "parent": "", "path": area_path(city), "n": len(clean)}]
+    out = [{"name": city.label, "type": "miasto", "parent": "", "path": area_path(city), "n": sum(n_street.values())}]
     for a in (Area.objects.filter(city=city, kind__in=[Area.Kind.DISTRICT, Area.Kind.NEIGHBOURHOOD])
               .select_related("parent").defer("geom", "parent__geom")):
         parent = a.parent.label if a.parent and a.parent.kind == Area.Kind.DISTRICT else ""

@@ -978,6 +978,13 @@ class PriceCheckTests(TestCase):
         names = [x["name"] for x in self.client.get("/sprawdz-cene/miejsca?q=zab").json()["results"]]
         self.assertEqual(names, ["Zabłocie"])
 
+    def test_suggest_inflected_and_city(self):
+        for q in ("Cichej", "Kraków Cicha", "ul. Cichej, Kraków", "krakow zabł"):
+            r = self.client.get("/sprawdz-cene/miejsca", {"q": q}).json()["results"]
+            self.assertEqual(len(r), 1, q)
+        self.assertEqual(self.client.get("/sprawdz-cene/miejsca?q=krak").json()["results"][0]["path"], "/krakow/")
+        self.assertEqual(self.client.get("/sprawdz-cene/miejsca", {"q": "Warszawa Cicha"}).json()["results"], [])
+
     def test_suggest_city_filter(self):
         self.assertEqual(len(self.client.get("/sprawdz-cene/miejsca?q=zab&miasto=krakow").json()["results"]), 1)
         self.assertEqual(self.client.get("/sprawdz-cene/miejsca?q=zab&miasto=warszawa").json()["results"], [])

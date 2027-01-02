@@ -71,9 +71,11 @@
 
   function search(q, city) {
     return fetch('/sprawdz-cene/miejsca?q=' + encodeURIComponent(q) + (city ? '&miasto=' + city : ''), { headers: { 'Accept': 'application/json' } })
-      .then(function (r) { return r.ok ? r.json() : { results: [] }; }).then(function (d) { return d.results || []; });
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { return d.results || []; });
   }
   function bare(s) { return s.toLowerCase().replace(/^(ul|al|os|pl)\.\s*/, ''); }
+  // „Kleczkowskiej” → „kleczkowska”, „Średniej” → „średnia”
+  function forms(q) { q = bare(q); return /ej$/.test(q) ? [q, q.replace(/i?ej$/, 'a'), q.replace(/ej$/, 'a')] : [q]; }
   // pierwsze pewne miejsce z ogłoszenia albo null. Bez nazwy miasta bierzemy tylko nazwę, która jest w jednym mieście
   function findPlace(t, ad) {
     return placeNames(t, ad).reduce(function (chain, q) {
@@ -82,7 +84,7 @@
         return search(q, ad.miasto).then(function (rs) {
           // cała nazwa albo nazwisko patrona („Dietla” → „Józefa Dietla”) – podobnie brzmiących nie zgadujemy
           rs = rs.filter(function (r) { return r.type !== 'miasto'; });
-          var same = rs.filter(function (r) { return bare(r.name) === bare(q); }), list = same.length ? same : rs.filter(function (r) { return bare(r.name).split(' ').pop() === bare(q); });
+          var f = forms(q), same = rs.filter(function (r) { return f.indexOf(bare(r.name)) >= 0; }), list = same.length ? same : rs.filter(function (r) { return f.indexOf(bare(r.name).split(' ').pop()) >= 0; });
           if (!list.length) return null;
           var city = list[0].path.split('/')[1];
           return ad.miasto || list.every(function (r) { return r.path.split('/')[1] === city; }) ? list[0] : null;
@@ -109,9 +111,15 @@
       list.hidden = !items.length;
       input.setAttribute('aria-expanded', items.length ? 'true' : 'false');
     }
+    // komunikat zamiast pustej listy: szukamy, brak wyniku albo błąd połączenia
+    function note(t) {
+      items = []; active = -1; list.innerHTML = '';
+      var li = document.createElement('li'); li.className = 's-head'; li.setAttribute('role', 'option'); li.setAttribute('aria-disabled', 'true'); li.textContent = t;
+      list.appendChild(li); list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    }
     function setActive(i) {
       var lis = list.querySelectorAll('li');
-      if (!lis.length) return;
+      if (!items.length) return;
       active = (i + lis.length) % lis.length;
       Array.prototype.forEach.call(lis, function (li, j) { li.setAttribute('aria-selected', j === active ? 'true' : 'false'); });
       input.setAttribute('aria-activedescendant', lis[active].id);
@@ -121,7 +129,12 @@
       clearTimeout(timer);
       var q = input.value.trim(), my = ++seq;
       if (q.length < 2) { items = []; close(); return; }
-      timer = setTimeout(function () { search(q).then(function (r) { if (my === seq) { items = r; active = -1; render(); } }, function () {}); }, 150);
+      timer = setTimeout(function () {
+        var slow = setTimeout(function () { if (my === seq) note('Szukam…'); }, 400);
+        function done(fn) { clearTimeout(slow); if (my === seq && document.activeElement === input) fn(); }
+        search(q).then(function (r) { done(function () { items = r; active = -1; if (r.length) render(); else note('Nie mamy takiego miejsca. Wpisz ulicę, osiedle albo dzielnicę.'); }); },
+          function () { done(function () { note('Nie udało się pobrać podpowiedzi. Spróbuj ponownie za chwilę.'); }); });
+      }, 150);
     });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
