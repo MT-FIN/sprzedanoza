@@ -44,6 +44,7 @@ urlpatterns = [
     path("sprawdz-cene/miejsca", site.check_suggest, name="check_suggest"),
     path("porownaj-oferty/", site.offers_page, name="offers"),
     path("porownaj-oferty/wynik", site.offer_result, name="offer_result"),
+    path("formalnosci-zakupu/", site.formalities_page, name="formalities"),
     path("poradniki/", site.guides_index, name="guides"),
     path("poradniki/<slug:slug>/", site.guide_page, name="guide"),
     path("dla-mediow/", site.press_page, name="press"),

@@ -1,0 +1,52 @@
+{% extends "site/base.html" %}{% load pl static %}
+{% block body %}
+<section class="hero calc-hero" aria-labelledby="h1">
+  <div class="wrap hero-in stack" style="gap:20px">
+    <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><a href="/plan-zakupu/">Plan zakupu mieszkania</a></li><li><span aria-current="page">Formalności</span></li></ol></nav>
+    <div class="stack">
+      <div class="eyebrow">Od oględzin do kluczy</div>
+      <h1 id="h1" class="h1">Formalności przy zakupie mieszkania</h1>
+      <p class="calc-lead">Sześć etapów, w każdym lista rzeczy do sprawdzenia i jedna granica, której lepiej nie przekraczać. Odhaczaj to, co już masz za sobą.</p>
+    </div>
+  </div>
+</section>
+
+<main class="wrap calc-main fm" data-fm>
+  <div class="fm-grid"><p class="fm-print"><b>Formalności przy zakupie mieszkania</b>sprzedanoza.pl, stan prawny {{ law_date|pl_date }}. Lista pomocnicza, nie porada prawna.</p>
+    <div class="calc-in fm-list">
+      <div class="fm-set" data-set-box hidden>
+        <div class="seg light" role="group" aria-label="Jakie mieszkanie kupujesz"><button type="button" data-market="w">Używane</button><button type="button" data-market="p">Od dewelopera</button></div>
+        <div class="seg light" role="group" aria-label="Jak płacisz"><button type="button" data-loan="1">Z kredytem</button><button type="button" data-loan="0">Za gotówkę</button></div>
+      </div>
+      <ol class="fm-stages">{% for s in stages %}
+        <li id="{{ s.id }}" data-stage{% if s.loan %} data-loan-only{% endif %}>
+          <div class="fm-h"><h2><span{% if s.name.w != s.name.p %} data-m="w"{% endif %}>{{ s.name.w }}</span>{% if s.name.w != s.name.p %}<span data-m="p" hidden>{{ s.name.p }}</span>{% endif %}</h2>
+            <p><span{% if s.when.w != s.when.p %} data-m="w"{% endif %}>{{ s.when.w }}</span>{% if s.when.w != s.when.p %}<span data-m="p" hidden>{{ s.when.p }}</span>{% endif %}<span class="fm-n" data-n></span></p></div>
+          <p class="fm-stop"><span{% if s.stop.w != s.stop.p %} data-m="w"{% endif %}>{{ s.stop.w }}</span>{% if s.stop.w != s.stop.p %}<span data-m="p" hidden>{{ s.stop.p }}</span>{% endif %}</p>
+          <ul>{% for i in s.items %}<li{% if i.m %} data-m="{{ i.m }}"{% endif %}{% if i.loan %} data-loan-only{% endif %}{% if i.off %} hidden{% endif %}><label><input type="checkbox" data-k="{{ i.k }}"><span><b>{{ i.t }}</b><small>{{ i.d }}</small></span></label></li>{% endfor %}</ul>
+        </li>{% endfor %}
+      </ol>
+    </div>
+
+    <aside class="calc-res fm-side" aria-label="Twoje terminy" data-side hidden>
+      <div><div class="res-k">Zrobione</div><p class="fm-sum"><b data-done></b><span data-of></span></p><div class="fm-bar" aria-hidden="true"><i data-bar></i></div></div>
+      <div class="fm-dates"><div class="res-k">Twoje terminy</div>
+        <div data-loan-only><label for="fm-d1">Bank dostał wniosek</label><input id="fm-d1" type="date" data-date="wniosek"><p data-out="wniosek" aria-live="polite">Policzymy, kiedy minie termin decyzji.</p></div>
+        <div data-m="p" hidden><label for="fm-d2">Podpisujesz protokół odbioru</label><input id="fm-d2" type="date" data-date="odbior"><p data-out="odbior" aria-live="polite">Policzymy terminy dewelopera na wady.</p></div>
+        <div><label for="fm-d3">Podpisujesz akt notarialny</label><input id="fm-d3" type="date" data-date="akt"><p data-out="akt" aria-live="polite">Policzymy termin w urzędzie gminy.</p></div>
+      </div>
+      <div class="fm-act"><button type="button" class="btn" data-print>Zapisz PDF</button><button type="button" data-clear>Wyczyść listę</button></div>
+      <p class="fm-priv">Lista i daty zapisują się tylko w tej przeglądarce.</p>
+    </aside>
+  </div>
+
+  <div class="pz-more">
+    <section class="card" aria-labelledby="prawo-h"><h2 id="prawo-h" class="h2 sm">Skąd to wiemy</h2>
+      <div class="prose"><p>Terminy i zasady sprawdziliśmy w tekstach ustaw. Stan prawny: {{ law_date|pl_date }}.</p>
+        <ul>{% for n, a, u in laws %}<li><a href="{{ u }}" rel="nofollow">{{ n }}</a>, {{ a }}</li>{% endfor %}</ul>
+        <p>To lista pomocnicza, a nie porada prawna. Każda umowa jest inna, dlatego wątpliwości wyjaśnij z notariuszem albo prawnikiem, zanim podpiszesz. Kwoty policzysz w <a href="/kalkulatory/koszty-zakupu/">kalkulatorze kosztów zakupu</a>.</p></div></section>
+    {% include "site/inc/faq.html" with num="Formalności" %}
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/formalnosci.js' %}" defer></script>{% endblock %}

@@ -258,6 +258,28 @@ class SitePagesTests(TestCase):
         self.assertEqual(rows["Zabłocie"]["d"], 0)
         self.assertEqual(json.loads(r.context["conf_json"])["city"], "krakow")
 
+    def test_formalities(self):
+        from unittest.mock import patch
+
+        from config.middleware import page_cache
+        from pages import formalities
+        keys = [i[0] for s in formalities.STAGES for i in s["items"]]
+        self.assertEqual(len(keys), len(set(keys)))  # klucze są w zapisach użytkowników
+        with override_settings(SITE_PUBLIC=True):
+            self.assertEqual(self.client.get(formalities.PATH).status_code, 404)  # do zatwierdzenia przez prawnika
+            self.assertNotContains(self.client.get("/sitemap.xml"), formalities.PATH)
+            Page.objects.filter(path="/krakow/").update(status="approved", eligible=True)
+            self.assertNotContains(self.client.get("/plan-zakupu/"), formalities.PATH)  # szkic bez linków
+            page_cache().clear()  # mapa strony z poprzedniego zapytania
+            with patch.object(formalities, "PUBLISHED", date(2027, 2, 1)):
+                self.assertContains(self.client.get(formalities.PATH), 'content="index, follow"')
+                self.assertContains(self.client.get("/sitemap.xml"), formalities.PATH)
+        self.client.force_login(self.staff)
+        r = self.client.get(formalities.PATH)
+        self.assertContains(r, "nie jest jeszcze zatwierdzona")
+        self.assertContains(r, 'data-k="kw-wzmianka"')
+        self.assertContains(self.client.get("/plan-zakupu/"), formalities.PATH)
+
     def test_compare(self):
         self.client.force_login(self.staff)
         base = "/porownaj/?o=krakow/dzielnica/podgorze&o=krakow"

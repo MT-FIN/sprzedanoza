@@ -282,6 +282,13 @@ Kreator: budżet → metraż → okolica → kompromisy → „Twój plan” (ar
 - Oferty z porównywarki (`sz-oferty`) pokazuje w „Twoim planie” i w PDF, chyba że budżet jest ukryty.
 - Dalej: negocjacje i formalności (do sprawdzenia przez eksperta).
 
+## Formalności (`/formalnosci-zakupu/`, 2.01.2027, szkic)
+Lista kroków od sprawdzenia księgi wieczystej do spraw po zakupie. Warianty: używane/od dewelopera, z kredytem/za gotówkę.
+- **Nieopublikowana.** Treść musi przejrzeć notariusz albo prawnik. Potem wpisać datę w `formalities.PUBLISHED`: pojawi się strona, link w planie i wpis w mapie strony. Link w menu dodać osobno, a w polityce prywatności dopisać `sz-formalnosci`.
+- Kod: `src/pages/formalities.py` (treść), `templates/site/formalities.html`, `static/site/js/formalnosci.js`, style `.fm-*`. Stan w localStorage `sz-formalnosci`; przy pierwszym wejściu rynek i kredyt z `sz-plan`.
+- Terminy: decyzja 21 dni od wniosku i co najmniej 14 dni związania (ustawa o kredycie, art. 14), wady 14 i 30 dni (ustawa deweloperska, art. 41), IN-1 14 dni (gov.pl). Sprawdzone w tekstach ustaw 2.01.2027.
+- Do pilnowania: rządowy projekt zmian w ustawie deweloperskiej (zakaz podnoszenia ceny, wyższy zwrot opłaty rezerwacyjnej; druk 3530, 2.01.2027 w Sejmie) oraz projekt logowania do ksiąg wieczystych.
+
 ## Porównywarka ofert (`/porownaj-oferty/`, 2.01.2027)
 
 Do 4 ofert obok siebie: cena na tle aktów, typowy przedział, koszty zakupu, remont, pełny koszt, gotówka na start, rata z czynszem.

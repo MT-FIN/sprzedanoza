@@ -5,7 +5,7 @@ from pages.models import Page, Report
 
 SECTIONS = {
     "kalkulatory": "calc",
-    "plan-zakupu": "tools", "gdzie-mnie-stac": "tools", "porownaj": "tools", "porownaj-oferty": "tools", "sprawdz-cene": "tools", "zgadnij-cene": "tools",
+    "plan-zakupu": "tools", "formalnosci-zakupu": "tools", "gdzie-mnie-stac": "tools", "porownaj": "tools", "porownaj-oferty": "tools", "sprawdz-cene": "tools", "zgadnij-cene": "tools",
     "poradniki": "know", "raporty": "know", "metodologia": "know", "o-serwisie": "know",
     "dla-mediow": "know",
 }

@@ -19,7 +19,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from config.middleware import page_cache
 from geo.models import Area, Street
-from pages import buildings, afford, checker, compare, costs, data, duels, favs, guides, nearby, news, og, plan, poland, press, quiz, rankings, streetmap
+from pages import buildings, afford, checker, compare, costs, data, duels, favs, formalities, guides, nearby, news, og, plan, poland, press, quiz, rankings, streetmap
 from pages.models import Duel, Page, Parameter, Report
 from pages.templatetags.pl import fmt_date, fmt_int, fmt_pct, plural_form
 
@@ -1126,6 +1126,7 @@ def sitemap_entries():
     fixed = ("/", "/metodologia/", "/kalkulatory/", "/kalkulatory/rata-kredytu/", "/kalkulatory/zdolnosc-kredytowa/",
              "/kalkulatory/koszty-zakupu/", "/kalkulatory/oplacalnosc-najmu/", "/sprawdz-cene/", "/porownaj-oferty/", "/plan-zakupu/", "/gdzie-mnie-stac/",
              "/porownaj/", "/zgadnij-cene/") + (("/polityka-prywatnosci/", "/kontakt/") if operator_ready() else ()) + guides.sitemap_paths() + (
+        (formalities.PATH,) if formalities.PUBLISHED else ()) + (
         (press.PATH,) if press.PUBLISHED and operator_ready() else ())
     entries = [(absolute(p), None) for p in fixed]
     entries += [(absolute(data.streets_path(c)), None) for c in data.visible_cities(False)
@@ -1418,9 +1419,24 @@ def plan_page(request):
     return render(request, "site/plan.html", {
         "data_json": js(cities), "conf_json": js(conf), "cap_json": js(costs.CAPACITY), "rules_json": js(costs.RULES),
         "conf": conf, "cities": cities, "faq": PLAN_FAQ,
+        "formalities": formalities.PATH if is_preview(request) or formalities.PUBLISHED else "",
         "meta": calc_meta("/plan-zakupu/", "Plan zakupu mieszkania krok po kroku: budżet, metraż, okolica",
                           "Ułóż plan zakupu pierwszego mieszkania: policz budżet, wybierz metraż i zobacz okolice, na które "
                           "Cię stać. Ceny z aktów notarialnych, gotowy plan w PDF.", PLAN_FAQ)})
+
+
+@require_safe
+def formalities_page(request):
+    if not site_open(request) or not (is_preview(request) or formalities.PUBLISHED):
+        raise Http404
+    meta = calc_meta(formalities.PATH, "Formalności przy zakupie mieszkania: lista krok po kroku",
+                     "Co sprawdzić przed zakupem mieszkania: księga wieczysta, umowa przedwstępna i zadatek, kredyt, akt "
+                     "notarialny, odbiór i podatek. Lista do odhaczania z terminami.", formalities.FAQ)
+    if not formalities.PUBLISHED:
+        meta.update(draft=True, robots="noindex, follow")
+    return render(request, "site/formalities.html", {
+        "stages": formalities.stages(), "laws": formalities.LAWS, "law_date": formalities.LAW_DATE,
+        "faq": formalities.FAQ, "meta": meta})
 
 
 @require_safe

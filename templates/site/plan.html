@@ -98,7 +98,8 @@
           <label class="pz-check"><input type="checkbox" data-hide><span><b>Ukryj mój budżet</b><small>Włącz, zanim pokażesz plan pośrednikowi albo sprzedającemu.</small></span></label>
           <div class="pz-act"><button type="button" class="btn" data-print>Zapisz PDF</button><button type="button" class="btn-o" data-clear>Wyczyść plan</button></div>
           <p class="cap">W oknie drukowania wybierz „Zapisz jako PDF”. Dochodu nie ma w pliku.</p>
-          <div class="pz-off"><p data-off-say></p><a class="btn-o" href="/porownaj-oferty/">Porównaj oferty</a></div></div>
+          <div class="pz-off"><p data-off-say></p><a class="btn-o" href="/porownaj-oferty/">Porównaj oferty</a></div>{% if formalities %}
+          <div class="pz-off"><p>Masz już wybrane mieszkanie? Sprawdź, co załatwić od księgi wieczystej do kluczy.</p><a class="btn-o" href="{{ formalities }}">Lista formalności</a></div>{% endif %}</div>
         <article class="pz-sheet" data-sheet aria-label="Podgląd planu"></article>
       </section>
 
