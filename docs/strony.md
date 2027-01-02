@@ -267,3 +267,7 @@ Lista A–Z wszystkich widocznych ulic miasta (`data.street_index`), w mapie str
 - **Slider:** do 959 px każdy wykres jest osobną kartą, następna wystaje z prawej, a strzałki są nad wykresem (na dole karty nikt ich nie widział). Szerzej: jedna karta, miniatury pod spodem.
 - **Zmiany rok do roku:** dwa wykresy (miasta; dzielnice z największą zmianą). Rynek wtórny na pierwszym miejscu, brak wartości = „brak porównania”. Korzystają z `sec_yoy`, `yoy` i `movers_*` raportu.
 - **Grafiki:** `press.GRAPHICS`. Parametr `v` zmienia się z przeliczeniem raportu. Wykresu kwartałów celowo nie ma: mediana obu rynków razem skacze po zmianie zestawu nowych inwestycji (Warszawa, IV kw. 2025: +10%, rynek wtórny bez zmian). Można go dodać, gdy raport będzie zawierał kwartały rynku wtórnego.
+
+## Statystyki odwiedzin
+
+Cloudflare Web Analytics, włączone w panelu Cloudflare 2.01.2027 (skrypt dokleja Cloudflare, w kodzie serwisu go nie ma). Opis w polityce prywatności, sekcja „Statystyki odwiedzin”. Przy wyłączeniu albo zmianie narzędzia trzeba poprawić politykę i jej datę. „Unique visitors” w Cloudflare liczy też boty, więc do oceny ruchu służą Web Analytics i kliknięcia w Search Console.
