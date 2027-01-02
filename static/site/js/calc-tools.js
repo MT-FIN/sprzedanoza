@@ -1,4 +1,4 @@
-/* Kalkulatory kosztów zakupu i opłacalności najmu. Stawki (RULES) przychodzą z serwera – pages/costs.py;
+/* Kalkulator kosztów zakupu (purchaseCosts także dla rent.js). Stawki (RULES) przychodzą z serwera – pages/costs.py;
    wzory muszą być takie same jak tam. */
 (function () {
   'use strict';
@@ -56,14 +56,7 @@
     return { groups: groups, total: total, pct: price ? total / price * 100 : 0 };
   }
 
-  function rentTax(income) {
-    return Math.min(income, R.rent_tax_limit) * R.rent_tax_low + Math.max(income - R.rent_tax_limit, 0) * R.rent_tax_high;
-  }
-  function annuity(L, ratePct, years) {
-    var i = ratePct / 1200, n = years * 12;
-    return i > 0 ? L * i / (1 - Math.pow(1 + i, -n)) : L / n;
-  }
-  function lata(n) { var d = n % 10, h = n % 100; return n === 1 ? 'rok' : (d >= 2 && d <= 4 && (h < 12 || h > 14) ? 'lata' : 'lat'); }
+  window.purchaseCosts = purchaseCosts;  // korzysta z tego rent.js
 
   /* wspólne: pola, linki z ceną */
   function bindInputs(s, render) {
@@ -120,38 +113,5 @@
       });
     });
     render();
-  }
-
-  /* opłacalność najmu */
-  var rentRoot = document.querySelector('[data-rent]');
-  if (rentRoot) {
-    var t = {}, buyTouched = false;
-    var renderRent = function (changed) {
-      if (changed === 'buy') buyTouched = true;
-      if (changed === 'price' && !buyTouched) {
-        t.buy = purchaseCosts(t.price, 'wtorny', false, false, 0).total;
-        $$('[data-in="buy"]').forEach(function (o) { o.value = t.buy; });
-      }
-      var income = t.rent * (12 - t.vacancy), tax = rentTax(income), costs = t.admin * t.vacancy + t.other;
-      var noi = income - tax - costs, invested = t.price + t.buy + t.reno;
-      out('income', fmt(income)); out('tax', fmt(tax)); out('costs', fmt(costs)); out('noi', fmt(noi));
-      out('invested', fmt(invested));
-      out('gross', t.price ? dec(t.rent * 12 / t.price * 100) : '–');
-      out('net', invested ? dec(noi / invested * 100) : '–');
-      out('monthly', fmt(noi / 12));
-      out('payback', noi > 0 ? dec(invested / noi) : '–');
-      out('vacancyTxt', t.vacancy + ' mies.'); out('downTxt', t.down + '%');
-      out('rateTxt', dec(t.rate) + '%'); out('yearsTxt', t.years + ' ' + lata(t.years));
-      $$('[data-only-mortgage]').forEach(function (el) { el.hidden = !t.mortgage; });
-      if (t.mortgage) {
-        var loan = t.price * (1 - t.down / 100), inst = annuity(loan, t.rate, t.years);
-        var own = t.price * t.down / 100 + t.buy + t.reno, cf = noi / 12 - inst;
-        out('inst', fmt(inst)); out('cashflow', (cf > 0 ? '+' : '') + fmt(cf)); out('own', fmt(own));
-        out('coc', own ? dec((noi - inst * 12) / own * 100) : '–');
-      }
-      priceLinks(t.price);
-    };
-    bindInputs(t, renderRent);
-    renderRent();
   }
 })();

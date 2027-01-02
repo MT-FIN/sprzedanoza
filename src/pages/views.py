@@ -439,8 +439,9 @@ def calc_capacity(request):
 
 def calculators(price):
     """Karty kalkulatorów z przykładowym wynikiem – liczonym tymi samymi funkcjami co same kalkulatory."""
-    rate, tys = float(param("mortgage_rate_example", 7.0)), fmt_int(price / 1000)
-    rent = rent_defaults(price)
+    _, median, city = default_price()
+    tys = fmt_int(price / 1000)
+    rent, _ = rent_defaults(price, median, city)
     rent_res = costs.rent_metrics(price, rent["buy"], rent["reno"], rent["rent"], rent["admin"], rent["vacancy"],
                                   rent["other"])
     return [
@@ -457,7 +458,7 @@ def calculators(price):
          "ex": f"{fmt_int(costs.purchase_costs(price, 'wtorny', agent_pct=2.0)['total'])} zł",
          "ex_d": f"ponad cenę mieszkania za {tys} tys. zł (rynek wtórny, z prowizją)"},
         {"url": "/kalkulatory/oplacalnosc-najmu/", "icon": "najem", "t": "Opłacalność najmu", "cta": "Policz rentowność",
-         "d": "Rentowność brutto i netto, okres zwrotu i wynik miesięczny przy kredycie.",
+         "d": "Rentowność netto, wynik po racie i zysk po latach w porównaniu z obligacjami.",
          "ex": f"{fmt_pct(rent_res['net']).lstrip('+')} netto",
          "ex_d": f"rocznie przy najmie za {fmt_int(rent['rent'])} zł/mies."},
     ]
@@ -527,19 +528,28 @@ COSTS_FAQ = [
           "doliczyć własne opłaty, np. za wycenę nieruchomości – tych kalkulator nie obejmuje."},
 ]
 
+# Stawki najmu z ogłoszeń, zł za m² miesięcznie, VI 2026 (https://cenacheck.pl/poradnik/ceny-wynajmu-mieszkan).
+# Podobne wartości w marcu 2026: znajdznajem.pl/raporty/2026-03. To ceny ofertowe, nie z RCN – odświeżać co pół roku.
+RENT_PPM = {"warszawa": 83, "krakow": 69, "gdansk": 69, "wroclaw": 68, "poznan": 60}
+RENT_HORIZONS = (10, 15, 20, 25)
+
 RENT_FAQ = [
     {"q": "Czym różni się rentowność brutto od netto?",
      "a": "Rentowność brutto to roczny czynsz podzielony przez cenę mieszkania. Netto uwzględnia pustostany, "
           "koszty właściciela i podatek oraz dzieli wynik przez całą wydaną kwotę: cenę, koszty zakupu i remont."},
-    {"q": "Jak opodatkowany jest najem prywatny?",
+    {"q": "Jaka rentowność najmu jest dobra?",
+     "a": "Porównaj ją z tym, co te same pieniądze zarobią bez ryzyka i bez pracy, np. na obligacjach skarbowych po "
+          "podatku. Sam czynsz zwykle daje mniej, więc o wyniku decyduje zmiana ceny mieszkania. Tej nikt nie zna "
+          "z góry, dlatego warto sprawdzić też wariant bez wzrostu cen."},
+    {"q": "Jak opodatkowany jest najem prywatny w 2027 roku?",
      "a": "Ryczałtem od przychodów: 8,5% do 100 000 zł przychodu w roku i 12,5% od nadwyżki. Kosztów nie "
           "odliczasz. Małżonkowie mogą rozliczać przychód osobno – kalkulator liczy dla jednej osoby."},
     {"q": "Skąd wziąć stawkę czynszu najmu?",
      "a": "Z ogłoszeń podobnych mieszkań w tej samej okolicy. Rejestr Cen Nieruchomości zawiera tylko ceny "
-          "sprzedaży, dlatego stawkę najmu wpisujesz sam – domyślna wartość jest przykładem."},
+          "sprzedaży, dlatego podpowiadamy średnią stawkę z ogłoszeń w mieście. Rzeczywisty czynsz bywa niższy."},
     {"q": "Czy kredyt poprawia opłacalność najmu?",
-     "a": "Może podnieść zwrot z własnego wkładu, ale tylko wtedy, gdy dochód z najmu pokrywa ratę. Część raty "
-          "to spłata kapitału, który zostaje Twoim majątkiem, ale gotówki co miesiąc może brakować."},
+     "a": "Tylko wtedy, gdy mieszkanie zarabia rocznie więcej, niż kosztuje kredyt. W przeciwnym razie obniża wynik, "
+          "a do raty trzeba co miesiąc dopłacać. Część raty to spłata kapitału, który zostaje Twoim majątkiem."},
 ]
 
 
@@ -560,29 +570,47 @@ def calc_costs(request):
     return render(request, "site/calc_costs.html", ctx)
 
 
-def rent_defaults(price):
-    rent = int(round(float(param("rent_example_ppm", 60)) * data.DEFAULT_M2, -2))
-    return {"price": price, "buy": costs.purchase_costs(price, "wtorny")["total"], "reno": 30000, "rent": rent,
-            "admin": 600, "vacancy": 1, "other": 1500, "down": 20,
-            "rate": float(param("mortgage_rate_example", 7.0)), "years": 25}
+def rent_defaults(price, median=None, city=None):
+    """Dane startowe. Metraż zgadujemy z ceny i mediany miasta, żeby czynsz pasował do ceny z linku ?cena=."""
+    m2 = min(200, max(15, round(price / float(median)))) if median else data.DEFAULT_M2
+    ppm = RENT_PPM.get(city.slug if city else "", 60)
+    return {"price": price, "buy": costs.purchase_costs(price, "wtorny")["total"], "reno": 30000,
+            "rent": int(round(ppm * m2 / 50) * 50), "admin": 600, "vacancy": 1, "other": 1500, "down": MORTGAGE_DOWN,
+            "rate": MORTGAGE_RATE, "years": MORTGAGE_YEARS, "horizon": 10, "grow_rent": 2.5, "grow_price": 2.5,
+            "alt": 4.6}, m2
+
+
+def rent_cities(cards):
+    """Mieszkanie 50 m² w cenie mediany w każdym z miast: cena, czynsz z ogłoszeń i rentowność."""
+    out = []
+    for c in cards:
+        if c["city"].slug not in RENT_PPM:
+            continue
+        price = int(round(float(c["stat"].median) * data.DEFAULT_M2, -3))
+        p, _ = rent_defaults(price, c["stat"].median, c["city"])
+        m = costs.rent_metrics(price, p["buy"], p["reno"], p["rent"], p["admin"], p["vacancy"], p["other"])
+        out.append({**c, "median": round(float(c["stat"].median)), "ppm": RENT_PPM[c["city"].slug], "price": price,
+                    "rent": p["rent"], "gross": m["gross"], "net": m["net"]})
+    return sorted(out, key=lambda c: -c["net"])
 
 
 @require_safe
 def calc_rent(request):
     if not site_open(request):
         raise Http404
-    price = price_param(request, default_price()[0])
-    m2 = data.DEFAULT_M2
-    inputs = rent_defaults(price)
-    rent = inputs["rent"]
+    default, median, city = default_price()
+    price = price_param(request, default)
+    inputs, m2 = rent_defaults(price, median, city)
     ctx = calc_common(request, price)
-    ctx.update({"in": inputs, "m2": m2, "faq": RENT_FAQ,
-                "result": costs.rent_metrics(price, inputs["buy"], inputs["reno"], rent, inputs["admin"], inputs["vacancy"],
-                                             inputs["other"]),
-                "meta": calc_meta("/kalkulatory/oplacalnosc-najmu/", "Kalkulator opłacalności najmu mieszkania – "
-                                  "rentowność i okres zwrotu",
-                                  "Policz rentowność brutto i netto wynajmu mieszkania, okres zwrotu i przepływ "
-                                  "gotówki przy kredycie. Ryczałt 8,5% i ceny z aktów notarialnych.", RENT_FAQ)})
+    plan = costs.rent_plan(**inputs)
+    ctx.update({"in": inputs, "m2": m2, "faq": RENT_FAQ, "horizons": RENT_HORIZONS, "plan": plan, "last": plan["rows"][-1],
+                "cities": rent_cities(ctx["area_links"]), "needed": costs.rent_needed(inputs, "bonds"),
+                "result": costs.rent_metrics(price, inputs["buy"], inputs["reno"], inputs["rent"], inputs["admin"],
+                                             inputs["vacancy"], inputs["other"]),
+                "meta": calc_meta("/kalkulatory/oplacalnosc-najmu/", "Kalkulator opłacalności najmu mieszkania 2027 – "
+                                  "rentowność i zysk po latach",
+                                  "Policz rentowność netto wynajmu mieszkania, wynik po racie kredytu i zysk po 10–25 "
+                                  "latach w porównaniu z obligacjami. Ceny z aktów notarialnych.", RENT_FAQ)})
     return render(request, "site/calc_rent.html", ctx)
 
 

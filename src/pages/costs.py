@@ -1,6 +1,6 @@
 """Koszty zakupu mieszkania i opłacalność najmu: stawki i obliczenia.
 
-Stawki są tylko tutaj. Szablon przekazuje RULES do przeglądarki (calc-tools.js liczy tak samo),
+Stawki są tylko tutaj. Szablon przekazuje RULES do przeglądarki (calc-tools.js i rent.js liczą tak samo),
 a serwer wylicza wynik startowy, widoczny także bez JavaScriptu.
 
 Źródła (sprawdzone 8.12.2026):
@@ -196,7 +196,7 @@ def income_needed(loan, adults, kids, rate=6.0, years=25, rules=CAPACITY):
 
 
 def rent_metrics(price, buy_costs, renovation, rent, admin, vacancy, other, mortgage=False, down=20,
-                 rate=7.0, years=25, rules=RULES):
+                 rate=6.0, years=25, rules=RULES):
     """Opłacalność najmu w pierwszym roku. Czynsz administracyjny płaci najemca, właściciel – w pustostanie."""
     income = rent * (12 - vacancy)
     tax = rent_tax(income, rules)
@@ -217,3 +217,67 @@ def rent_metrics(price, buy_costs, renovation, rent, admin, vacancy, other, mort
         out.update({"loan": loan, "inst": inst, "own": own, "cashflow": noi / 12 - inst,
                     "coc": (noi - inst * 12) / own * 100 if own else 0})
     return out
+
+
+BELKA = 0.19  # podatek od odsetek
+
+
+def debt_after(loan, rate, years, months):
+    """Dług po `months` ratach równych."""
+    i, n = rate / 1200, years * 12
+    if months >= n:
+        return 0
+    return loan * ((1 + i) ** n - (1 + i) ** months) / ((1 + i) ** n - 1) if i > 0 else loan * (1 - months / n)
+
+
+def rent_plan(price, buy, reno, rent, admin, vacancy, other, mortgage=False, down=20, rate=6.0, years=25,
+              horizon=10, grow_rent=2.5, grow_price=2.5, alt=4.6, rules=RULES):
+    """Najem rok po roku i te same pieniądze na obligacjach lub lokacie (`alt` % rocznie, minus 19% podatku).
+    Dopłaty do najmu w słabszych latach trafiają w porównaniu także na obligacje, a nadwyżki z najmu są odkładane
+    na ten sam procent – obie drogi kosztują właściciela tyle samo. Koszty rosną tak jak czynsz.
+    `irr`: średni roczny zysk z gotówki włożonej w mieszkanie, gdyby je sprzedać po `horizon` latach.
+    Ten sam algorytm liczy static/site/js/rent.js – przy zmianie poprawić oba miejsca."""
+    loan = price * (1 - down / 100) if mortgage else 0
+    own = price - loan + buy + reno
+    inst = annuity(loan, rate, years) if loan else 0
+    a, side, bonds, paid, rows, flows = alt * (1 - BELKA) / 100, 0, own, own, [], [-own]
+    for y in range(1, horizon + 1):
+        k = (1 + grow_rent / 100) ** (y - 1)
+        income = rent * (12 - vacancy) * k
+        noi = income - rent_tax(income, rules) - (admin * vacancy + other) * k
+        pay = inst * 12 if y <= years else 0
+        cash = noi - pay
+        side = side * (1 + a) + max(cash, 0)
+        bonds = bonds * (1 + a) + max(-cash, 0)
+        paid += max(-cash, 0)
+        value = price * (1 + grow_price / 100) ** y
+        debt = debt_after(loan, rate, years, y * 12) if loan else 0
+        rows.append({"y": y, "income": income, "noi": noi, "pay": pay, "cash": cash, "value": value, "debt": debt,
+                     "flat": value - debt + side, "bonds": bonds, "paid": paid})
+        flows.append(cash)
+    last = rows[-1]
+    flows[-1] += last["value"] - last["debt"]
+    lo, hi = -0.9, 1.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if sum(c / (1 + mid) ** n for n, c in enumerate(flows)) > 0:
+            lo = mid
+        else:
+            hi = mid
+    return {"rows": rows, "own": own, "loan": loan, "inst": inst, "irr": lo * 100, "alt_net": a * 100,
+            "flat_gain": last["flat"] - last["paid"], "bonds_gain": last["bonds"] - last["paid"]}
+
+
+def rent_needed(p, goal):
+    """Najniższy czynsz, przy którym: goal="zero" – najem w 1. roku pokrywa koszty i ratę;
+    goal="bonds" – po całym okresie mieszkanie dorównuje obligacjom. None, gdy nie wystarcza nawet 5% ceny miesięcznie."""
+    def ok(rent):
+        r = rent_plan(**{**p, "rent": rent})
+        return r["rows"][0]["cash"] >= 0 if goal == "zero" else r["flat_gain"] >= r["bonds_gain"]
+    lo, hi = 0, p["price"] * 0.05
+    if not ok(hi):
+        return None
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if ok(mid) else (mid, hi)
+    return hi

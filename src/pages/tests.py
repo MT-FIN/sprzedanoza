@@ -611,6 +611,31 @@ class CostsTests(TestCase):
         self.assertAlmostEqual(k["inst"], 3392.5, delta=1)
         self.assertLess(k["cashflow"], 0)
 
+    def test_rent_plan(self):
+        from pages.costs import debt_after, rent_needed, rent_plan
+        p = dict(price=600_000, buy=14_873, reno=30_000, rent=3000, admin=600, vacancy=1, other=1500, horizon=10)
+        # bez wzrostów i bez oprocentowania: zysk = 10 × dochód netto − koszty zakupu i remont
+        flat = rent_plan(**p, grow_rent=0, grow_price=0, alt=0)
+        self.assertAlmostEqual(flat["flat_gain"], 10 * 28_095 - 44_873)
+        self.assertAlmostEqual(flat["bonds_gain"], 0)
+        # obligacje: procent składany po 19% podatku
+        r = rent_plan(**p)
+        self.assertAlmostEqual(r["bonds_gain"], 644_873 * (1.03726 ** 10 - 1), places=2)
+        self.assertAlmostEqual(r["alt_net"], 3.726)
+        # z kredytem: dopłaty do raty trafiają także na obligacje, a IRR równy stopie obligacji oznacza remis
+        k = {**p, "mortgage": True}
+        m = rent_plan(**k)
+        self.assertLess(m["rows"][0]["cash"], 0)
+        self.assertAlmostEqual(m["own"], 120_000 + 44_873)
+        need = rent_needed(k, "bonds")
+        even = rent_plan(**{**k, "rent": need})
+        self.assertAlmostEqual(even["flat_gain"], even["bonds_gain"], delta=1)
+        self.assertAlmostEqual(even["irr"], even["alt_net"], places=3)
+        self.assertAlmostEqual(rent_plan(**{**k, "rent": rent_needed(k, "zero")})["rows"][0]["cash"], 0, delta=0.01)
+        self.assertEqual(debt_after(480_000, 6, 25, 300), 0)
+        self.assertAlmostEqual(debt_after(480_000, 6, 25, 0), 480_000)
+        self.assertEqual(rent_plan(**{**k, "years": 5})["rows"][5]["pay"], 0)  # po spłacie kredytu bez rat
+
     @override_settings(SITE_PUBLIC=True)
     def test_pages(self):
         r = self.client.get("/kalkulatory/koszty-zakupu/?cena=600000")
@@ -620,6 +645,8 @@ class CostsTests(TestCase):
         self.assertContains(r, "Założenie księgi wieczystej")
         r = self.client.get("/kalkulatory/oplacalnosc-najmu/?cena=600000")
         self.assertContains(r, "Rentowność netto")
+        self.assertContains(r, "data-rent-plan")
+        self.assertContains(r, "js/rent.js")
         self.assertEqual(self.client.get("/sitemap.xml").content.count(b"/kalkulatory/"), 5)
         r = self.client.get("/kalkulatory/")  # strona zbiorcza zamiast przekierowania
         self.assertEqual(r.status_code, 200)

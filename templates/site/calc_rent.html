@@ -5,119 +5,169 @@
     <nav aria-label="Okruszki"><ol class="crumbs"><li><a href="/">Strona główna</a></li><li><a href="/kalkulatory/">Kalkulatory</a></li><li><span aria-current="page">Opłacalność najmu</span></li></ol></nav>
     <div class="stack">
       <div class="eyebrow">Kalkulator</div>
-      <h1 id="h1" class="h1">Opłacalność najmu mieszkania</h1>
-      <p class="calc-lead">Rentowność brutto i netto, okres zwrotu i miesięczny wynik po racie kredytu. Cenę zakupu podpowiedzą mediany z aktów notarialnych.</p>
+      <h1 id="h1" class="h1">Kalkulator opłacalności najmu</h1>
+      <p class="calc-lead">Sprawdź, ile zarobisz na wynajmie mieszkania, ile zostanie po racie i czy po latach wyjdziesz lepiej niż na obligacjach. Ceny zakupu z aktów notarialnych.</p>
     </div>
     {% include "site/inc/calc_nav.html" with active="najem" price=in.price %}
   </div>
 </section>
 
-<main class="wrap calc-main" data-rent>
+<main class="wrap calc-main" data-rent-plan data-horizon="{{ in.horizon }}">
   <script type="application/json" id="calc-rules">{{ rules_json|safe }}</script>
-  <div class="calc-grid">
+  <div class="calc-grid loan">
     <section class="calc-in" aria-label="Dane do obliczeń">
+      {% if cities %}<div class="field"><div class="fl"><span id="miasto-l">Wstaw przykład z miasta</span></div>
+        <div class="quick rn-city" role="group" aria-labelledby="miasto-l">{% for c in cities %}<button type="button" aria-pressed="false" data-city="{{ c.city.slug }}" data-median="{{ c.median|stringformat:'d' }}" data-ppm="{{ c.ppm }}">{{ c.city.label }}</button>{% endfor %}</div>
+        <div class="rn-m2"><label for="m2">Metraż</label><div class="num sm"><input id="m2" type="number" inputmode="numeric" min="10" max="300" step="any" value="{{ m2 }}" data-in="m2"><span>m²</span></div></div>
+        <div class="cap">Cena: mediana z aktów notarialnych. Czynsz: średnia z ogłoszeń w czerwcu 2026.</div></div>{% endif %}
       <div class="field">
         <label for="cena">Cena mieszkania</label>
-        <div class="num"><input id="cena" type="number" inputmode="numeric" min="50000" step="10000" value="{{ in.price }}" data-in="price"><span>zł</span></div>
+        <div class="num"><input id="cena" type="number" inputmode="numeric" min="50000" step="any" value="{{ in.price }}" data-in="price"><span>zł</span></div>
         <input type="range" aria-label="Cena mieszkania – suwak" min="200000" max="2000000" step="10000" value="{{ in.price }}" data-in="price">
-        {% if city %}<div class="hint">Mediana {{ city.locative }} × {{ m2 }} m² – sprawdź <a href="{{ city_url|default:'/' }}">ceny dzielnic i osiedli</a></div>{% endif %}
       </div>
       <div class="field">
-        <label for="koszt">Koszty zakupu <small><a href="/kalkulatory/koszty-zakupu/?cena={{ in.price }}" data-link="koszty">policz dokładnie</a></small></label>
-        <div class="num sm"><input id="koszt" type="number" inputmode="numeric" min="0" step="500" value="{{ in.buy }}" data-in="buy"><span>zł</span></div>
-        <div class="cap">Podpowiedź: rynek wtórny bez pośrednika (PCC, notariusz, sąd). Zmienia się razem z ceną, dopóki nie wpiszesz własnej kwoty.</div>
+        <label for="czynsz">Czynsz najmu miesięcznie <small>dla Ciebie, bez opłat</small></label>
+        <div class="num"><input id="czynsz" type="number" inputmode="numeric" min="0" step="any" value="{{ in.rent }}" data-in="rent"><span>zł</span></div>
+        <input type="range" aria-label="Czynsz najmu – suwak" min="500" max="12000" step="50" value="{{ in.rent }}" data-in="rent">
       </div>
-      <div class="field">
-        <label for="remont">Remont i wyposażenie</label>
-        <div class="num sm"><input id="remont" type="number" inputmode="numeric" min="0" step="1000" value="{{ in.reno }}" data-in="reno"><span>zł</span></div>
-      </div>
-      <div class="field">
-        <label for="czynsz">Czynsz najmu miesięcznie</label>
-        <div class="num"><input id="czynsz" type="number" inputmode="numeric" min="0" step="100" value="{{ in.rent }}" data-in="rent"><span>zł</span></div>
-        <div class="cap">Przykład dla {{ m2 }} m². Wpisz stawkę z ogłoszeń podobnych mieszkań – rejestr cen nie zawiera czynszów najmu.</div>
-      </div>
-      <div class="field">
-        <label for="admin">Czynsz administracyjny miesięcznie</label>
-        <div class="num sm"><input id="admin" type="number" inputmode="numeric" min="0" step="50" value="{{ in.admin }}" data-in="admin"><span>zł</span></div>
-        <div class="cap">Zwykle płaci go najemca. Ty – w miesiącach bez najemcy.</div>
-      </div>
-      <div class="field">
-        <label for="pusto">Pustostan <small><strong data-out="vacancyTxt">{{ in.vacancy }} mies.</strong> w roku</small></label>
-        <input id="pusto" type="range" min="0" max="6" step="1" value="{{ in.vacancy }}" data-in="vacancy">
-      </div>
-      <div class="field">
-        <label for="inne">Inne koszty roczne</label>
-        <div class="num sm"><input id="inne" type="number" inputmode="numeric" min="0" step="100" value="{{ in.other }}" data-in="other"><span>zł</span></div>
-        <div class="cap">Naprawy, ubezpieczenie, podatek od nieruchomości.</div>
-      </div>
-      <div class="field">
-        <label class="chk"><input type="checkbox" data-in="mortgage"><span>Kupuję z kredytem<small>Pokaże ratę i miesięczny wynik po racie.</small></span></label>
-      </div>
-      <div class="field" data-only-mortgage hidden>
+      <div class="field"><div class="fl"><span id="jak-l">Jak kupujesz</span></div>
+        <div class="seg light ln-mode" role="group" aria-labelledby="jak-l"><button type="button" aria-pressed="true" data-set="mortgage" data-val="0">Za gotówkę</button><button type="button" aria-pressed="false" data-set="mortgage" data-val="1">Z kredytem</button></div></div>
+      <div class="field" data-show="loan" hidden>
         <label for="wklad">Wkład własny <small><strong data-out="downTxt">{{ in.down }}%</strong></small></label>
         <input id="wklad" type="range" min="10" max="80" step="1" value="{{ in.down }}" data-in="down">
       </div>
-      <div class="field" data-only-mortgage hidden>
-        <label for="opr">Oprocentowanie roczne <small><strong data-out="rateTxt">{{ in.rate|floatformat:1 }}%</strong></small></label>
-        <input id="opr" type="range" min="3" max="12" step="0.1" value="{{ in.rate|stringformat:'.1f' }}" data-in="rate">
+      <div class="two" data-show="loan" hidden>
+        <div class="field"><label for="opr">Oprocentowanie</label><div class="num sm"><input id="opr" type="number" inputmode="decimal" min="0.1" max="25" step="any" value="{{ in.rate|stringformat:'.1f' }}" data-in="rate"><span>%</span></div></div>
+        <div class="field"><label for="okres">Okres kredytu</label><div class="num sm"><input id="okres" type="number" inputmode="numeric" min="5" max="35" step="1" value="{{ in.years }}" data-in="years"><span>lat</span></div></div>
       </div>
-      <div class="field" data-only-mortgage hidden>
-        <label for="okres">Okres kredytowania <small><strong data-out="yearsTxt">{{ in.years }} lat</strong></small></label>
-        <input id="okres" type="range" min="5" max="35" step="1" value="{{ in.years }}" data-in="years">
+      <div class="field"><div class="fl"><span id="hor-l">Na ile lat</span></div>
+        <div class="quick" role="group" aria-labelledby="hor-l">{% for y in horizons %}<button type="button" aria-pressed="{% if y == in.horizon %}true{% else %}false{% endif %}" data-set="horizon" data-val="{{ y }}">{{ y }}</button>{% endfor %}</div></div>
+      <div class="ln-opts">
+        <details><summary><b>Koszty</b><span>pustostan <span data-out="vacancyTxt">{{ in.vacancy }} mies.</span></span></summary>
+          <div class="ln-opt">
+            <div class="field"><label for="pusto">Bez najemcy <small><strong data-out="vacancyTxt">{{ in.vacancy }} mies.</strong> w roku</small></label>
+              <input id="pusto" type="range" min="0" max="6" step="1" value="{{ in.vacancy }}" data-in="vacancy"></div>
+            <div class="two">
+              <div class="field"><label for="koszt">Koszty zakupu</label><div class="num sm"><input id="koszt" type="number" inputmode="numeric" min="0" step="any" value="{{ in.buy }}" data-in="buy"><span>zł</span></div></div>
+              <div class="field"><label for="remont">Remont i meble</label><div class="num sm"><input id="remont" type="number" inputmode="numeric" min="0" step="any" value="{{ in.reno }}" data-in="reno"><span>zł</span></div></div>
+            </div>
+            <div class="cap">Koszty zakupu: podatek PCC, notariusz i sąd, bez pośrednika. Zmieniają się z ceną, dopóki nie wpiszesz własnej kwoty.</div>
+            <div class="two">
+              <div class="field"><label for="admin">Opłaty na miesiąc</label><div class="num sm"><input id="admin" type="number" inputmode="numeric" min="0" step="any" value="{{ in.admin }}" data-in="admin"><span>zł</span></div></div>
+              <div class="field"><label for="inne">Inne koszty na rok</label><div class="num sm"><input id="inne" type="number" inputmode="numeric" min="0" step="any" value="{{ in.other }}" data-in="other"><span>zł</span></div></div>
+            </div>
+            <div class="cap">Opłaty na miesiąc to czynsz dla wspólnoty lub spółdzielni. Zwykle pokrywa je najemca, a Ty tylko w miesiącach bez najemcy. Inne koszty to naprawy, ubezpieczenie i podatek od nieruchomości.</div>
+          </div></details>
+        <details><summary><b>Co będzie dalej</b><span data-out="optSum">czynsz +2,5%, ceny +2,5%</span></summary>
+          <div class="ln-opt">
+            <div class="two">
+              <div class="field"><label for="wz">Czynsz rocznie</label><div class="num sm"><input id="wz" type="number" inputmode="text" min="-10" max="15" step="any" value="{{ in.grow_rent|stringformat:'.1f' }}" data-in="grow_rent"><span>%</span></div></div>
+              <div class="field"><label for="wc">Ceny rocznie</label><div class="num sm"><input id="wc" type="number" inputmode="text" min="-10" max="15" step="any" value="{{ in.grow_price|stringformat:'.1f' }}" data-in="grow_price"><span>%</span></div></div>
+            </div>
+            <div class="cap">O ile co roku rosną czynsze i ceny mieszkań. Zakładamy 2,5%, czyli tyle, ile wynosi cel inflacyjny NBP. Spadek wpisz z minusem.</div>
+            <div class="field"><label for="obl">Oprocentowanie obligacji lub lokaty</label><div class="num sm"><input id="obl" type="number" inputmode="decimal" min="0" max="20" step="any" value="{{ in.alt|stringformat:'.1f' }}" data-in="alt"><span>% rocznie</span></div>
+              <div class="cap">Przed podatkiem. Obligacje 10-letnie EDO ze stycznia 2027: 5,35% w pierwszym roku, potem inflacja + 2%. Przy inflacji 2,5% to średnio 4,6%.</div></div>
+          </div></details>
       </div>
+      <div class="ln-stick" aria-hidden="true"><span>Netto</span><b><span data-out="net">{{ result.net|pl_dec }}</span>%</b><a href="#wynik" tabindex="-1">Zobacz wynik</a></div>
     </section>
 
-    <div class="calc-out">
-      <section class="calc-res" aria-live="polite" aria-label="Wynik">
-        <div class="stack-6"><div class="res-k">Rentowność netto · rocznie</div>
+    <div class="calc-out" id="wynik">
+      <section class="calc-res" aria-label="Wynik">
+        <div class="stack-6" aria-live="polite"><div class="res-k">Rentowność netto · pierwszy rok</div>
           <div class="res-v"><span data-out="net">{{ result.net|pl_dec }}</span><small>%</small></div></div>
-        <div class="res-list">
-          <div><span>Rentowność brutto</span><b><span data-out="gross">{{ result.gross|pl_dec }}</span>%</b></div>
-          <div><span>Zysk miesięcznie</span><b><span data-out="monthly">{{ result.monthly|pl_int }}</span> zł</b></div>
-          <div><span>Okres zwrotu</span><b><span data-out="payback">{% if result.payback %}{{ result.payback|pl_dec }}{% else %}–{% endif %}</span> lat</b></div>
+        <div class="res-list ln-list">
+          <div><span data-out="cashK">Zysk co miesiąc</span><b><span data-out="cash">+{{ result.monthly|pl_int }}</span> zł</b><small data-out="cashNote">po podatku i kosztach</small></div>
+          <div><span>Wkładasz na start</span><b><span data-out="own">{{ plan.own|pl_int }}</span> zł</b><small data-out="ownNote">cena, zakup i remont</small></div>
+          <div><span>Rentowność brutto</span><b><span data-out="gross">{{ result.gross|pl_dec }}</span>%</b><small>czynsz do ceny</small></div>
+          <div><span>Zwrot z czynszu po</span><b data-out="payback">{% if result.payback %}{{ result.payback|pl_dec }} lat{% else %}brak{% endif %}</b><small>bez podwyżek i kredytu</small></div>
         </div>
-        <div class="brk">
-          <div class="brk-g"><ul>
-            <li><span>Przychód z najmu w roku</span><span><span data-out="income">{{ result.income|pl_int }}</span> zł</span></li>
-            <li><span>Ryczałt od najmu</span><span>−<span data-out="tax">{{ result.tax|pl_int }}</span> zł</span></li>
-            <li><span>Koszty właściciela</span><span>−<span data-out="costs">{{ result.costs|pl_int }}</span> zł</span></li>
-            <li class="b"><span>Dochód netto w roku</span><span><span data-out="noi">{{ result.noi|pl_int }}</span> zł</span></li>
-            <li><span>Wydane razem (cena, zakup, remont)</span><span><span data-out="invested">{{ result.invested|pl_int }}</span> zł</span></li>
-          </ul></div>
-          <div class="brk-g" data-only-mortgage hidden><h3><span>Z kredytem</span></h3><ul>
-            <li><span>Rata kredytu (raty równe)</span><span><span data-out="inst">–</span> zł</span></li>
-            <li class="b"><span>Miesięcznie po racie</span><span><span data-out="cashflow">–</span> zł</span></li>
-            <li><span>Twój wkład (wkład własny, zakup, remont)</span><span><span data-out="own">–</span> zł</span></li>
-            <li><span>Zwrot z Twojego wkładu w 1. roku</span><span><span data-out="coc">–</span>%</span></li>
-          </ul></div>
+        <div class="rn-vs">
+          <div class="rn-h"><span data-out="hIn">Po {{ in.horizon }} latach</span> zarobisz</div>
+          <div class="rn-row"><span>na mieszkaniu</span><i><b data-w="flat"></b></i><strong data-out="flatGain">{{ plan.flat_gain|pl_tys }} tys. zł</strong></div>
+          <div class="rn-row o"><span>na obligacjach</span><i><b data-w="bonds"></b></i><strong data-out="bondsGain">{{ plan.bonds_gain|pl_tys }} tys. zł</strong></div>
+          <p data-out="verdict"></p>
+          <p class="sm">Średnio rocznie po podatku: mieszkanie <span data-out="irr">{{ plan.irr|pl_dec }}</span>%, obligacje <span data-out="altNet">{{ plan.alt_net|pl_dec }}</span>%. <span data-out="priceNote"></span></p>
         </div>
-        <div class="cap-dark">Wynik dla pierwszego roku, bez wzrostu czynszów i wartości mieszkania. Ryczałt 8,5% do 100 000 zł przychodu w roku, 12,5% od nadwyżki – dla jednej osoby. Część raty to spłata kapitału, która zostaje Twoim majątkiem.</div>
+        <div class="ln-act"><button type="button" data-copy><span>Udostępnij</span></button><button type="button" data-reset><span>Od nowa</span></button></div>
       </section>
-      <div class="calcs">
-        <a class="ccard" href="/kalkulatory/koszty-zakupu/?cena={{ in.price }}" data-link="koszty"><span class="t">Koszty zakupu</span><span class="d">PCC, notariusz, księga wieczysta.</span></a>
-        <a class="ccard" href="/kalkulatory/rata-kredytu/?cena={{ in.price }}" data-link="rata"><span class="t">Rata kredytu</span><span class="d">Rata, odsetki i zdolność.</span></a>
-      </div>
+      <p class="cap">Wynik zależy od założeń o przyszłości i ma charakter poglądowy. To nie jest porada inwestycyjna.</p>
     </div>
   </div>
 
+  <section class="card ln-card" aria-labelledby="lata-h">
+    <div class="sec-h"><div class="label">Rok po roku</div><h2 id="lata-h" class="h2 sm">Mieszkanie czy obligacje</h2></div>
+    <div class="ln-flow">
+      <div class="ln-plot">
+        <div class="ln-chart rn-chart" data-chart></div>
+        <input type="range" aria-label="Wybierz rok" min="1" max="{{ in.horizon }}" step="1" value="{{ in.horizon }}" data-year>
+        <p class="cap-13">Ile będziesz mieć, gdybyś w danym roku sprzedał mieszkanie i spłacił kredyt. Kliknij wykres albo przesuń suwak.</p>
+      </div>
+      <div class="ln-read">
+        <div class="ln-when" data-out="yWhen">Po {{ in.horizon }} latach</div>
+        <div class="ln-big rn-big"><span><i></i>mieszkanie</span><b><span data-out="yFlat">{{ last.flat|pl_int }}</span> zł</b></div>
+        <div class="ln-big rn-big o"><span><i></i>obligacje</span><b><span data-out="yBonds">{{ last.bonds|pl_int }}</span> zł</b></div>
+        <dl>
+          <div><dt>wartość mieszkania</dt><dd><span data-out="yValue">{{ last.value|pl_int }}</span> zł</dd></div>
+          <div data-show="loan" hidden><dt>dług w banku</dt><dd><span data-out="yDebt">0</span> zł</dd></div>
+          <div><dt>odłożone z czynszu</dt><dd><span data-out="ySide"></span> zł</dd></div>
+          <div><dt>Twoje wpłaty razem</dt><dd><span data-out="yPaid">{{ last.paid|pl_int }}</span> zł</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <div class="calc-grid ln-pair">
+    <section class="card" aria-labelledby="co-h">
+      <div class="sec-h"><div class="label">Ryzyko</div><h2 id="co-h" class="h2 sm">Co, jeśli pójdzie inaczej</h2></div>
+      <p class="cap-13">Każdy wiersz liczymy osobno. Kolor pokazuje, czy to więcej, czy mniej niż obligacje (<span data-out="altNet">{{ plan.alt_net|pl_dec }}</span>% po podatku).</p>
+      <div class="tbl-wrap"><table class="ln-t cp-ch"><thead><tr><th scope="col">Zmiana</th><th scope="col">Co miesiąc</th><th scope="col" class="wrap-th">Średnio rocznie</th></tr></thead><tbody data-what></tbody></table></div>
+    </section>
+    <section class="card" aria-labelledby="prog-h">
+      <div class="sec-h"><div class="label">Próg opłacalności</div><h2 id="prog-h" class="h2 sm">Jaki czynsz się opłaca</h2></div>
+      <div class="rn-edge" data-show="loan" hidden><span>Najem sam spłaca ratę i koszty od</span><b data-out="zero"></b><small data-out="zeroNote"></small></div>
+      <div class="rn-edge"><span>Mieszkanie dorównuje obligacjom po <span data-out="hTxt">{{ in.horizon }} lat</span> od</span><b data-out="even">{{ needed|pl_int }} zł</b><small data-out="evenNote"></small></div>
+      <div class="rn-first"><h3>Skąd wynik w pierwszym roku</h3><dl>
+        <div><dt>Czynsz w roku</dt><dd><span data-out="income">{{ result.income|pl_int }}</span> zł</dd></div>
+        <div><dt>Ryczałt od najmu</dt><dd>−<span data-out="tax">{{ result.tax|pl_int }}</span> zł</dd></div>
+        <div><dt>Koszty właściciela</dt><dd>−<span data-out="costs">{{ result.costs|pl_int }}</span> zł</dd></div>
+        <div class="b"><dt>Dochód netto</dt><dd><span data-out="noi">{{ result.noi|pl_int }}</span> zł</dd></div>
+        <div data-show="loan" hidden><dt>Raty kredytu (<span data-out="inst"></span> zł × 12)</dt><dd>−<span data-out="pay"></span> zł</dd></div>
+        <div class="b" data-show="loan" hidden><dt>Po ratach</dt><dd><span data-out="cashY"></span> zł</dd></div>
+      </dl></div>
+    </section>
+  </div>
+
+  {% if cities %}<section class="card ln-card" aria-labelledby="miasta-h">
+    <div class="sec-h"><div class="label">Ceny transakcyjne i czynsze</div><h2 id="miasta-h" class="h2 sm">Gdzie najem daje najwięcej</h2></div>
+    <p class="cap-13">Mieszkanie 50 m² kupione za gotówkę po medianie z ostatnich 12 miesięcy, remont 30 tys. zł, miesiąc w roku bez najemcy.</p>
+    <div class="tbl-wrap"><table class="ln-t"><thead><tr><th scope="col">Miasto</th><th scope="col">Cena</th><th scope="col">Czynsz</th><th scope="col" class="u">Brutto</th><th scope="col">Netto</th></tr></thead>
+      <tbody>{% for c in cities %}<tr><th scope="row">{% if c.url %}<a href="{{ c.url }}">{{ c.city.label }}</a>{% else %}{{ c.city.label }}{% endif %}</th><td>{{ c.price|pl_tys }} tys. zł</td><td>{{ c.rent|pl_int }} zł</td><td class="u">{{ c.gross|pl_dec }}%</td><td><b>{{ c.net|pl_dec }}%</b></td></tr>{% endfor %}</tbody></table></div>
+    <p class="cap">Czynsze to średnie stawki za m² z ogłoszeń z czerwca 2026 (<a href="https://cenacheck.pl/poradnik/ceny-wynajmu-mieszkan" rel="nofollow noopener" target="_blank">CenaCheck</a>), a nie z podpisanych umów.</p>
+  </section>{% endif %}
+
   <div style="margin-top:32px">{% include "site/inc/ad.html" with slot="calc-mid" %}</div>
 
-  <div class="calc-grid" style="margin-top:32px">
-    <section class="card" aria-labelledby="jak-h" style="flex:1 1 360px">
-      <div class="sec-h"><div class="label">Metoda</div><h2 id="jak-h" class="h2 sm">Jak liczymy</h2></div>
-      <div class="prose" style="font-size:15px">
-        <p><strong>Rentowność brutto</strong> = czynsz × 12 ÷ cena mieszkania.</p>
-        <p><strong>Rentowność netto</strong> = dochód netto ÷ wydane razem. Dochód netto to czynsz za miesiące z najemcą minus ryczałt od najmu, czynsz administracyjny w pustostanie i inne koszty roczne. Wydane razem: cena, koszty zakupu, remont i wyposażenie.</p>
-        <p><strong>Okres zwrotu</strong> = wydane razem ÷ dochód netto w roku.</p>
-        <p><strong>Z kredytem:</strong> rata równa jak w kalkulatorze raty; zwrot z wkładu = (dochód netto − raty w roku) ÷ Twój wkład.</p>
-      </div>
-    </section>
-    {% if area_links %}<section class="card" aria-labelledby="ceny-h" style="flex:1 1 360px;gap:12px">
-      <div class="sec-h"><div class="label">Ceny transakcyjne</div><h2 id="ceny-h" class="h2 sm">Ile naprawdę kosztuje m²</h2></div>
-      {% for c in area_links %}{% if c.url %}<a class="scard" href="{{ c.url }}"><span class="t">{{ c.city.label }}</span><span class="v">{{ c.stat.median|pl_int }} <small>zł/m² · mediana 12 mies.</small></span></a>{% endif %}{% endfor %}
-    </section>{% endif %}
+  <section class="card ln-card" aria-labelledby="tab-h">
+    <div class="sec-h"><div class="label">Tabela</div><h2 id="tab-h" class="h2 sm">Wszystkie lata w liczbach</h2></div>
+    <div class="tbl-wrap"><table class="ln-t"><thead><tr><th scope="col">Rok</th><th scope="col" class="u">Czynsz</th><th scope="col">Dochód netto</th><th scope="col" data-show="loan" hidden>Po ratach</th><th scope="col" class="u" data-show="loan" hidden>Dług</th><th scope="col" class="u">Wartość mieszkania</th><th scope="col">Masz z mieszkania</th><th scope="col">Masz z obligacji</th></tr></thead>
+      <tbody data-years>{% for r in plan.rows %}<tr><th scope="row">{{ r.y }}</th><td class="u">{{ r.income|pl_int }}</td><td>{{ r.noi|pl_int }}</td><td class="u">{{ r.value|pl_int }}</td><td><b>{{ r.flat|pl_int }}</b></td><td>{{ r.bonds|pl_int }}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+
+  <section class="card ln-card" aria-labelledby="jak-h">
+    <div class="sec-h"><div class="label">Metoda</div><h2 id="jak-h" class="h2 sm">Jak liczymy</h2></div>
+    <div class="prose" style="font-size:15px">
+      <p><strong>Rentowność netto</strong> = dochód netto ÷ wydane razem. Dochód netto to czynsz za miesiące z najemcą minus ryczałt (8,5% do 100 000 zł w roku, 12,5% od nadwyżki, dla jednej osoby), opłaty do wspólnoty w miesiącach bez najemcy i inne koszty. Wydane razem to cena, koszty zakupu i remont. Kredyt nie zmienia tej liczby.</p>
+      <p><strong>Porównanie z obligacjami</strong> zakłada, że obie drogi kosztują Cię tyle samo. Na obligacje trafia to, co wkładasz w mieszkanie na start, i każda dopłata do raty. Nadwyżki z czynszu odkładasz na ten sam procent. Od odsetek odejmujemy co roku 19% podatku.</p>
+      <p><strong>Średnio rocznie</strong> to stopa zwrotu (IRR) z pieniędzy włożonych w mieszkanie, gdy sprzedajesz je na koniec okresu.</p>
+      <p><strong>Czego nie liczymy:</strong> kosztów sprzedaży, kolejnych remontów, Twojego czasu i opóźnień w płaceniu czynszu. Koszty rosną w tym samym tempie co czynsz.</p>
+    </div>
+  </section>
+  <div class="calcs" style="margin-top:20px">
+    <a class="ccard" href="/kalkulatory/koszty-zakupu/?cena={{ in.price }}" data-link="koszty"><span class="t">Koszty zakupu</span><span class="d">PCC, notariusz, księga wieczysta.</span></a>
+    <a class="ccard" href="/kalkulatory/rata-kredytu/?cena={{ in.price }}" data-link="rata"><span class="t">Rata kredytu</span><span class="d">Rata, nadpłaty i harmonogram.</span></a>
   </div>
   <div style="margin:32px 0 64px">{% include "site/inc/faq.html" with num="FAQ" %}</div>
 </main>
 {% endblock %}
-{% block scripts %}<script src="{% static 'site/js/calc-tools.js' %}" defer></script>{% endblock %}
+{% block scripts %}<script src="{% static 'site/js/calc-tools.js' %}" defer></script><script src="{% static 'site/js/rent.js' %}" defer></script>{% endblock %}
