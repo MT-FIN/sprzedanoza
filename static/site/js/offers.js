@@ -14,7 +14,17 @@
     var inst = loan ? env.credit.annuity(loan, P.rate, P.years * 12) : 0;
     return { loan: loan, fees: fees, reno: reno, total: o.price + fees + reno, cash: cash, inst: inst, month: inst + (o.rent || 0), miss: P.have === null ? null : cash - P.have };
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { cost: cost, autoReno: autoReno }; return; }
+  function copy(o, x) { var r = {}, k; for (k in o) r[k] = o[k]; for (k in x) r[k] = x[k]; return r; }
+  // różnica wobec mediany podobnych transakcji; res.median zawiera już kwotę za garaż lub komórkę
+  function toMedian(o, price) { var e = o.extras || 0; return ((price - e) / (o.res.median - e) - 1) * 100; }
+  // start suwaka: mediana, ale od 2% do 10% poniżej ceny z ogłoszenia
+  function firstBid(o) { return Math.round(Math.min(o.price * 0.98, Math.max(o.price * 0.9, o.res ? o.res.median : 0)) / 1000) * 1000; }
+  // co zmienia propozycja: pełny koszt, rata, gotówka i położenie wobec mediany
+  function deal(o, bid, P, env) {
+    var a = cost(copy(o, { reno: o.reno === null || o.reno === undefined ? autoReno(o, env.conf) : o.reno }), P, env), b = cost(copy(o, { price: bid, reno: a.reno }), P, env);
+    return { off: (1 - bid / o.price) * 100, save: a.total - b.total, inst: a.inst - b.inst, cash: a.cash - b.cash, miss: b.miss, med: toMedian(o, bid) };
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { cost: cost, autoReno: autoReno, deal: deal, firstBid: firstBid }; return; }
 
   var root = document.querySelector('[data-offers]'), A = window.adTools;
   if (!root || !A || !window.purchaseCosts || !window.creditCapacity) return;
@@ -40,6 +50,7 @@
     var r = { name: String(o.name || '').slice(0, 120), path: o.path, price: o.price, m2: o.m2, market: o.market === 'pierwotny' ? 'pierwotny' : 'wtorny', noagent: !!o.noagent, link: safeLink(o.link || ''), res: o.res && typeof o.res === 'object' ? o.res : null };
     r.cond = CONDS[r.market].indexOf(o.cond) >= 0 ? o.cond : r.market === 'wtorny' ? 'dobry' : 'deweloperski';
     ['floor', 'rooms', 'rent', 'reno', 'extras'].forEach(function (k) { r[k] = okNum(o[k], LIM[k][0], LIM[k][1]) ? o[k] : null; });
+    r.bid = okNum(o.bid, o.price * 0.5, o.price) ? o.bid : null;
     return r;
   }
   var saved = read(KEY) || {}, offers = (Array.isArray(saved.list) ? saved.list : []).map(clean).filter(Boolean).slice(0, MAX);
@@ -102,7 +113,7 @@
     $('[data-add]').classList.toggle('solo', n > 0);
     $('[data-add]').hidden = n > 0 && edit === -1;
     $('[data-new]').hidden = n >= MAX || edit !== -1 || demo;
-    if (!n) return;
+    if (!n) { $('[data-neg]').hidden = true; return; }
     function row(label, note, vals, cell, tag) {
       var b = vals && tag !== '' ? best(vals) : [];
       return '<tr><th scope="row">' + label + (note ? '<small>' + note + '</small>' : '') + '</th>' + offers.map(function (o, i) {
@@ -122,6 +133,7 @@
       return '<b class="' + (o.res.diff >= 1 ? 'up' : o.res.diff <= -1 ? 'dn' : '') + '">' + (Math.abs(o.res.diff) < 1 ? 'jak mediana' : pct(o.res.diff) + ' od mediany') + '</b>' + scale(o.res) + '<small>' + esc(o.res.verdict_txt) + '. Podstawa: ' + esc(o.res.n_txt) + ' ' + esc(o.res.where) + '.</small>';
     }, near.length && diffs[near[0]] < 1 ? 'najtaniej' : '');
     h += row('Typowo płacono', 'połowa podobnych transakcji', null, function (o) { return o.res ? '<b>' + fmt(o.res.lo / 1000) + '–' + fmt(o.res.hi / 1000) + NB + 'tys.' + NB + 'zł</b><small>' + (o.price > o.res.median ? 'oferta o ' + fmt((o.price - o.res.median) / 1000) + NB + 'tys. zł powyżej mediany' : o.price < o.res.median ? 'oferta o ' + fmt((o.res.median - o.price) / 1000) + NB + 'tys. zł poniżej mediany' : '') + '</small>' : '–'; });
+    h += row('Rozmowa o cenie', '', null, function (o, k, i) { return o.res ? '<button type="button" class="po-deal" data-deal="' + i + '" aria-label="Przygotuj rozmowę o cenie oferty ' + L[i] + '">Przygotuj</button>' + (o.bid ? '<small>propozycja ' + zl(o.bid) + '</small>' : '') : '–'; });
     h += row('Koszty zakupu', 'podatek, notariusz, sąd, pośrednik, bank', col(function (o, k) { return k.fees; }), function (o, k) { return '<b>' + ok100(k.fees) + '</b>' + (o.noagent && o.market === 'wtorny' ? '<small>bez prowizji</small>' : ''); });
     h += row('Remont i meble', '', col(function (o, k) { return k.reno; }), function (o, k) { return '<b>' + ok100(k.reno) + '</b><small>' + (o.reno === null ? 'nasz szacunek' : 'Twoja kwota') + '</small>'; });
     h += row('Pełny koszt', 'cena, koszty i remont', col(function (o, k) { return k.total; }), function (o, k) { return '<b class="big">' + ok100(k.total) + '</b><small>' + ok100(k.total / o.m2) + '/m²</small>'; }).replace('<tr>', '<tr class="sum">');
@@ -141,8 +153,73 @@
     $('[data-notes]').textContent = 'Niższa cena na tle aktów nie znaczy, że mieszkanie jest lepsze. Rejestr nie zna widoku, układu ani wykończenia.' + (P.cap !== null ? ' Kredyt ograniczamy do zdolności z Twojego planu.' : '');
     $('[data-plan-link]').textContent = plan ? 'Wróć do planu zakupu' : 'Ułóż plan zakupu';
     $('[data-wipe]').textContent = demo ? 'Zamknij przykład' : 'Usuń wszystkie oferty';
+    renderNeg();
     $$('[data-opt]').forEach(function (e) { var k = e.dataset.opt; if (e.type === 'checkbox') e.checked = !!opt[k]; else if (e !== document.activeElement) e.value = opt[k]; });
   }
+
+  /* --- rozmowa o cenie --- */
+  var cur = 0, own_txt = false;
+  function tysr(n) { return fmt(n / 1000) + NB + 'tys.' + NB + 'zł'; }
+  function args(o) {
+    var r = o.res, d = toMedian(o, o.price), e = o.extras || 0, out = [], g = o.price - r.median, base = r.n_txt + ' ' + r.where + ', akty do ' + r.until;
+    if (d >= 1) out.push('<b>Cena jest o ' + tysr(Math.max(1000, g)) + ' wyższa od mediany podobnych mieszkań.</b> Podstawa: ' + esc(base) + '.');
+    if (o.price > r.hi) out.push('<b>Trzy czwarte podobnych mieszkań sprzedano za mniej niż ' + tysr(r.hi) + '.</b> Zapytaj, co uzasadnia wyższą cenę.');
+    else if (d >= 1) out.push('<b>Typowy przedział to ' + fmt(r.lo / 1000) + '–' + tysr(r.hi) + '.</b> Oferta mieści się w jego górnej części.');
+    else out.push('<b>Cena nie przekracza mediany, więc dane dają mniej argumentów.</b> Ustal, skąd taka cena, i licz raczej na niewielką obniżkę.');
+    if (o.cond === 'remont' || o.cond === 'odswiezenie') out.push('<b>Remont to ok. ' + tysr(o.reno === null ? autoReno(o, C) : o.reno) + '.</b> Wycena od fachowca wzmocni rozmowę. Pamiętaj, że porównanie z aktami uwzględnia już stan mieszkania.');
+    if (o.market === 'pierwotny') out.push('<b>Deweloper może ustąpić w czymś innym niż cena metra.</b> Zapytaj o garaż lub komórkę w cenie, rabat i harmonogram wpłat.');
+    else out.push('<b>Szybki i pewny zakup też ma wartość.</b> Powiedz o sprawdzonej zdolności kredytowej i elastycznym terminie, jeśli to prawda.');
+    if (e) out.push('Od ceny odejmujemy ' + tysr(e) + ' za garaż lub komórkę. Sprawdź, czy ta kwota jest realna.');
+    return out;
+  }
+  function asks(o) {
+    return o.market === 'pierwotny' ? ['Jak zmieniała się cena tego lokalu? Deweloper publikuje historię cen.', 'Co dokładnie obejmuje cena: garaż, komórkę, balkon?', 'Ile podobnych lokali jest jeszcze wolnych?', 'Kiedy odbiór i co, jeśli się opóźni?']
+      : ['Od kiedy mieszkanie jest na sprzedaż i czy cena się zmieniała?', 'Dlaczego właściciel sprzedaje i na kiedy mu zależy?', 'Jaki remont czeka budynek i ile wynosi fundusz remontowy?', 'Czy na mieszkaniu jest kredyt, lokator albo inna osoba z prawem do niego?'];
+  }
+  function message(o, bid) {
+    var r = o.res, over = toMedian(o, bid) > 1;
+    return 'Dzień dobry,\n\ndziękuję za informacje o mieszkaniu ' + dot(o.m2) + ' m² (' + o.name + ', ' + r.city + '). Chcę je kupić i proponuję ' + zl(bid) + '.\n\n'
+      + (o.price > r.median ? 'Podobne mieszkania w okolicy sprzedawano zwykle za ' + fmt(r.lo / 1000) + '–' + tysr(r.hi) + '. To dane z Rejestru Cen Nieruchomości (' + r.n_txt + ', akty do ' + r.until + ').' + (over ? ' Moja propozycja jest nadal powyżej mediany.' : '') + '\n\n' : '')
+      + 'Chętnie porozmawiam o terminie i warunkach umowy. Czy taka cena jest do przyjęcia?\n\nPozdrawiam';
+  }
+  function renderNeg(keep) {
+    var box = $('[data-neg]'); box.hidden = !offers.length || edit !== -1;
+    if (box.hidden) return;
+    if (cur >= offers.length) cur = 0;
+    var o = offers[cur], none = $('[data-neg-none]');
+    $('[data-neg-tabs]').hidden = offers.length < 2;
+    $('[data-neg-tabs]').innerHTML = offers.map(function (x, i) { return '<button type="button" data-neg-tab="' + i + '" aria-pressed="' + (i === cur) + '" aria-label="Oferta ' + L[i] + ': ' + esc(x.name) + '">' + (offers.length > 2 ? '' : 'Oferta ') + L[i] + '</button>'; }).join('');
+    none.hidden = !!o.res; $('[data-neg-body]').hidden = !o.res;
+    if (!o.res) { none.textContent = o.wait ? 'Porównujemy z aktami…' : 'Dla tej oferty nie mamy porównania z aktami, więc nie podpowiemy kwoty.'; return; }
+    var bid = o.bid || firstBid(o), lo = Math.floor(o.price * 0.75 / 1000) * 1000, r = o.res, P = params(), D = deal(o, bid, P, ENV), rg = $('[data-bid-range]');
+    rg.min = lo; rg.max = o.price; rg.value = bid; rg.setAttribute('aria-valuetext', zl(bid));
+    if (keep !== 'text') $('[data-bid]').value = fmt(bid);
+    function at(v) { return ((v - lo) / (o.price - lo) * 100).toFixed(2); }
+    var a = Math.max(lo, r.lo), b = Math.min(o.price, r.hi), m = r.median;
+    $('[data-neg-scale]').innerHTML = (b > a ? '<i class="r" style="left:' + at(a) + '%;width:' + (at(b) - at(a)).toFixed(2) + '%"></i>' : '') + (m >= lo && m <= o.price ? '<i class="m" style="left:' + at(m) + '%"><span' + (at(m) > 50 ? ' class="l"' : '') + '>mediana ' + tysr(m) + '</span></i>' : '');
+    $('[data-neg-eff]').innerHTML = [
+      ['Obniżka', bid < o.price ? tysr(o.price - bid) + ', czyli ' + dot(Math.round(D.off * 10) / 10) + '%' : 'bez obniżki'],
+      ['Na tle aktów', Math.abs(D.med) < 1 ? 'jak mediana' : pct(D.med) + ' od mediany'],
+      ['Pełny koszt niższy o', ok100(D.save)],
+      P.cap === 0 || opt.down >= 100 ? null : ['Rata niższa o', zl(Math.round(D.inst / 10) * 10)],
+      ['Gotówka na start niższa o', ok100(D.cash) + (D.miss === null ? '' : D.miss > 0 ? ', nadal brakuje ' + ok100(D.miss) : ', oszczędności wystarczą')]
+    ].filter(Boolean).map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('');
+    $('[data-neg-args]').innerHTML = args(o).map(function (x) { return '<li>' + x + '</li>'; }).join('');
+    $('[data-neg-ask]').innerHTML = asks(o).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('');
+    if (!own_txt) $('[data-neg-txt]').value = message(o, bid);
+  }
+  function setBid(v, src) { var o = offers[cur]; o.bid = Math.min(o.price, Math.max(Math.ceil(o.price * 0.5), Math.round(v))); own_txt = false; save(); renderNeg(src); }
+  $('[data-bid-range]').addEventListener('input', function () { var o = offers[cur], v = +this.value; setBid(o.price - v < 1000 ? o.price : v); });
+  $('[data-bid]').addEventListener('input', function () { var v = Number(this.value.replace(/[\s\u00a0]/g, '').replace(',', '.')), o = offers[cur]; if (okNum(v, o.price * 0.5, o.price)) setBid(v, 'text'); });
+  $('[data-bid]').addEventListener('change', function () { renderNeg(); });
+  $('[data-neg-tabs]').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; cur = +b.dataset.negTab; own_txt = false; renderNeg(); $('[data-neg-tab="' + cur + '"]').focus({ preventScroll: true }); });
+  $('[data-neg-txt]').addEventListener('input', function () { own_txt = true; });
+  $('[data-neg-copy]').addEventListener('click', function () {
+    var t = $('[data-neg-txt]'), say = $('[data-neg-copied]');
+    function manual() { t.focus(); t.select(); say.textContent = 'Zaznaczyliśmy tekst, skopiuj go.'; }
+    if (!navigator.clipboard) return manual();
+    navigator.clipboard.writeText(t.value).then(function () { say.textContent = 'Skopiowano.'; }, manual);
+  });
 
   /* --- formularz --- */
   var form = $('[data-form]'), F = {};
@@ -212,21 +289,23 @@
     if (bad.length) { $('[data-errs]').scrollIntoView({ block: 'center' }); return; }
     o.err = '';
     if (edit >= 0) offers[edit] = o; else offers.push(o);
-    edit = -1; rate(o).then(save); save(); render(); focus('#po-h');
+    own_txt = false; edit = -1; rate(o).then(save); save(); render(); focus('#po-h');
   });
   $('[data-cancel]').addEventListener('click', function () { edit = -1; render(); focus('#po-h'); });
   $('[data-new]').addEventListener('click', function () { open(-2); focus('#po-fh'); });
   $('[data-table]').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.edit) { open(+b.dataset.edit); focus('#po-fh'); }
-    else if (b.dataset.del) { offers.splice(+b.dataset.del, 1); save(); if (offers.length) { edit = -1; render(); focus('#po-h'); } else { open(-1); focus('#po-fh'); } }
+    if (b.dataset.deal) { cur = +b.dataset.deal; own_txt = false; renderNeg(); focus('#ng-h'); }
+    else if (b.dataset.edit) { open(+b.dataset.edit); focus('#po-fh'); }
+    else if (b.dataset.del) { offers.splice(+b.dataset.del, 1); cur = 0; own_txt = false; save(); if (offers.length) { edit = -1; render(); focus('#po-h'); } else { open(-1); focus('#po-fh'); } }
   });
   $('[data-wipe]').addEventListener('click', function () {
+    cur = 0; own_txt = false;
     if (demo) { demo = false; offers = (Array.isArray((read(KEY) || {}).list) ? read(KEY).list : []).map(clean).filter(Boolean).slice(0, MAX); } else { offers = []; save(); }
     open(-1); focus(offers.length ? '#po-h' : '#po-fh');
   });
   $('[data-demo]').addEventListener('click', function () {
-    demo = true;
+    demo = true; cur = 0; own_txt = false;
     offers = [{ name: 'Dębniki', path: '/krakow/dzielnica/debniki/', price: 865000, m2: 52, market: 'wtorny', cond: 'po-remoncie', floor: 2, rooms: 3, rent: 820 },
       { name: 'Prądnik Biały', path: '/krakow/dzielnica/pradnik-bialy/', price: 729000, m2: 50, market: 'wtorny', cond: 'remont', floor: 4, rooms: 2, rent: 690, noagent: true },
       { name: 'Bieżanów-Prokocim', path: '/krakow/dzielnica/biezanow-prokocim/', price: 698000, m2: 54, market: 'pierwotny', cond: 'deweloperski', floor: 1, rooms: 3, rent: 560 }].map(clean);

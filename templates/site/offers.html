@@ -29,6 +29,26 @@
     <div class="po-foot"><p class="cap-13" data-notes></p><div class="po-act"><a class="btn-o" href="/plan-zakupu/" data-plan-link>Ułóż plan zakupu</a><button type="button" class="btn-o" data-wipe>Usuń wszystkie oferty</button></div></div>
   </section>
 
+  <section class="card po-neg" data-neg id="negocjacje" aria-labelledby="ng-h" hidden>
+    <div class="ng-top"><h2 class="h2" id="ng-h" tabindex="-1">Przygotuj się do rozmowy o cenie</h2>
+      <div class="seg light" role="group" aria-label="Oferta" data-neg-tabs></div></div>
+    <p class="ng-none" data-neg-none hidden></p>
+    <div class="ng-body" data-neg-body>
+      <div class="ng-l">
+        <div class="field"><label for="ng-bid">Ile chcesz zaproponować?</label>
+          <div class="num"><input id="ng-bid" type="text" inputmode="numeric" data-bid><span>zł</span></div>
+          <div class="ng-rng"><input type="range" aria-label="Twoja propozycja – suwak" step="1000" data-bid-range><div class="ng-sc" data-neg-scale></div></div></div>
+        <dl class="ng-eff" data-neg-eff aria-live="polite"></dl>
+      </div>
+      <div class="ng-r">
+        <h3>Argumenty z danych</h3><ul data-neg-args></ul>
+        <h3>Zapytaj przed złożeniem propozycji</h3><ul data-neg-ask></ul>
+      </div>
+      <div class="ng-msg"><label for="ng-txt">Wiadomość do sprzedającego</label><textarea id="ng-txt" rows="12" data-neg-txt></textarea>
+        <div class="po-act"><button type="button" class="btn-o" data-neg-copy>Kopiuj wiadomość</button><span class="cap" data-neg-copied aria-live="polite">Możesz ją zmienić przed skopiowaniem.</span></div></div>
+    </div>
+  </section>
+
   <div class="po-add" data-add>
     <form class="calc-in" data-form novalidate aria-labelledby="po-fh">
       <h2 class="h2" id="po-fh" tabindex="-1" data-form-title>Dodaj pierwszą ofertę</h2>
@@ -77,7 +97,8 @@
     <section class="card" aria-labelledby="jak-h"><h2 id="jak-h" class="h2 sm">Jak to liczymy</h2>
       <div class="prose"><p><strong>Cena na tle aktów:</strong> tak jak w narzędziu <a href="/sprawdz-cene/">Sprawdź cenę</a>. Bierzemy co najmniej {{ min_n }} podobnych transakcji z okolicy i przeliczamy je na metraż, piętro i stan oferty.</p>
         <p><strong>Pełny koszt:</strong> cena, podatek, notariusz, sąd, pośrednik, opłaty w banku i remont. Koszty liczymy jak w <a href="/kalkulatory/koszty-zakupu/">kalkulatorze kosztów zakupu</a>.</p>
-        <p><strong>Remont:</strong> {{ conf.finish|pl_int }} zł za m² przy generalnym remoncie i stanie deweloperskim, {{ conf.reno|pl_int }} zł przy odświeżeniu, zero w pozostałych stanach. To szacunek, więc wpisz własną kwotę, jeśli ją znasz.</p></div></section>
+        <p><strong>Remont:</strong> {{ conf.finish|pl_int }} zł za m² przy generalnym remoncie i stanie deweloperskim, {{ conf.reno|pl_int }} zł przy odświeżeniu, zero w pozostałych stanach. To szacunek, więc wpisz własną kwotę, jeśli ją znasz.</p>
+        <p><strong>Propozycja ceny:</strong> suwak startuje od mediany podobnych transakcji, ale najwyżej 10% poniżej ceny z ogłoszenia. To punkt wyjścia do rozmowy, a nie prognoza, na co zgodzi się sprzedający. Tego rejestr nie pokazuje.</p></div></section>
     {% include "site/inc/faq.html" with num="Oferty" %}
   </div>
   <script type="application/json" id="po-conf">{{ conf_json|safe }}</script>

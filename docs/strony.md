@@ -290,6 +290,7 @@ Do 4 ofert obok siebie: cena na tle aktów, typowy przedział, koszty zakupu, re
 - Oszczędności, dochód i kredyt bierze z planu (`sz-plan`), jeśli jest. Oferty zapisuje w localStorage `sz-oferty`.
 - Remont: generalny i deweloperski `FINISH_PER_M2` × m², odświeżenie `RENOVATION`, pozostałe stany 0 zł. Szacunek redakcyjny.
 - „Sprawdź cenę” ma przy wyniku przycisk „Dodaj do porównania ofert”.
+- **Rozmowa o cenie** (`#negocjacje`): propozycja na suwaku, skutek dla kosztu, raty i gotówki, argumenty z danych, pytania i wiadomość do skopiowania. Suwak startuje od mediany, ale od 2% do 10% poniżej ceny z ogłoszenia (założenie redakcyjne). Nie podajemy „typowej zniżki”, bo nie mamy danych o cenie ofertowej i końcowej tego samego mieszkania.
 
 ## Statystyki odwiedzin
 
