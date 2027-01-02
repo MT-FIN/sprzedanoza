@@ -1,13 +1,13 @@
 """„Formalności przy zakupie mieszkania” (/formalnosci-zakupu/) – lista kroków do odhaczania.
 
-Treść prawna: PUBLISHED=None → tylko podgląd (dla odwiedzających 404, bez linków i mapy strony). Datę wpisujemy dopiero
-po sprawdzeniu przez notariusza albo prawnika. Podstawy prawne i data sprawdzenia: LAWS i LAW_DATE, opis w docs/strony.md.
+Treść prawna: PUBLISHED=None → tylko podgląd (dla odwiedzających 404, bez linków i mapy strony). Opublikowana decyzją
+właściciela 2.01.2027, prawnik sprawdza treść pod publicznym adresem. Podstawy prawne i data sprawdzenia: LAWS i LAW_DATE, opis w docs/strony.md.
 Punkt: (klucz, co zrobić, dlaczego, rynek "w"/"p"/"", "k" = tylko z kredytem). Kluczy nie zmieniamy – są w zapisach użytkowników.
 """
 from datetime import date
 
 PATH = "/formalnosci-zakupu/"
-PUBLISHED: date | None = None
+PUBLISHED: date | None = date(2027, 1, 2)
 LAW_DATE = date(2027, 1, 2)
 
 STAGES = (

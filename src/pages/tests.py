@@ -265,8 +265,8 @@ class SitePagesTests(TestCase):
         from pages import formalities
         keys = [i[0] for s in formalities.STAGES for i in s["items"]]
         self.assertEqual(len(keys), len(set(keys)))  # klucze są w zapisach użytkowników
-        with override_settings(SITE_PUBLIC=True):
-            self.assertEqual(self.client.get(formalities.PATH).status_code, 404)  # do zatwierdzenia przez prawnika
+        with override_settings(SITE_PUBLIC=True), patch.object(formalities, "PUBLISHED", None):
+            self.assertEqual(self.client.get(formalities.PATH).status_code, 404)  # wycofana = tylko podgląd
             self.assertNotContains(self.client.get("/sitemap.xml"), formalities.PATH)
             Page.objects.filter(path="/krakow/").update(status="approved", eligible=True)
             self.assertNotContains(self.client.get("/plan-zakupu/"), formalities.PATH)  # szkic bez linków
@@ -275,8 +275,10 @@ class SitePagesTests(TestCase):
                 self.assertContains(self.client.get(formalities.PATH), 'content="index, follow"')
                 self.assertContains(self.client.get("/sitemap.xml"), formalities.PATH)
         self.client.force_login(self.staff)
+        with patch.object(formalities, "PUBLISHED", None):
+            self.assertContains(self.client.get(formalities.PATH), "nie jest jeszcze zatwierdzona")
         r = self.client.get(formalities.PATH)
-        self.assertContains(r, "nie jest jeszcze zatwierdzona")
+        self.assertNotContains(r, "nie jest jeszcze zatwierdzona")
         self.assertContains(r, 'data-k="kw-wzmianka"')
         self.assertContains(self.client.get("/plan-zakupu/"), formalities.PATH)
 
